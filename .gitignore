@@ -1,0 +1,45 @@
+# Dependencies
+node_modules/
+
+# Environment & local secrets (NEVER commit!)
+.env
+.env.local
+.env.*.local
+config.env
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Runtime temp & generated files
+tmp/*
+!tmp/.gitkeep
+controllers/dashboard.json
+public/json/dashboard.json
+public/img/queue_*.pdf
+
+# Production SQL dumps containing secrets / real data
+# (Use sql/init_admin_tables.sql for clean schema setup)
+sql/kios_settings.sql
+sql/kios_admin_users.sql
+sql/kios_heartbeat.sql
+
+# Backups & archives
+*.rar
+*.zip
+*.7z
+*.bak
+public/bak/
+public/bak_*/
+public/UPDATE_*/
+controllers/BAK/
+
+# AI / IDE / OS scratch files
+.manus/
+.work/
+.zcode/
+*.tmp
+.DS_Store
+Thumbs.db
+.idea/

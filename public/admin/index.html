@@ -1,0 +1,2862 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KIOS Admin | ระบบตู้ลงทะเบียนอัตโนมัติ</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/public/plugins/fontawesome-free/css/all.min.css">
+  <link rel="stylesheet" href="/public/dist/css/adminlte.min.css">
+  <link rel="stylesheet" href="/public/plugins/toastr/toastr.min.css">
+  <link rel="stylesheet" href="/public/plugins/tabulator/css/tabulator_bootstrap4.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+  /* ============================================================
+     KIOS Admin — Modern Enterprise UI
+     Design: Clean slate, deep navy sidebar, blue primary accent
+  ============================================================ */
+
+  /* ─── Design Tokens ─── */
+  :root {
+    --bg:          #F1F5F9;
+    --surface:     #FFFFFF;
+    --border:      #E2E8F0;
+    --sidebar:     #0F172A;
+    --sidebar-act: rgba(59,130,246,.18);
+    --primary:     #3B82F6;
+    --primary-h:   #2563EB;
+    --success:     #10B981;
+    --warning:     #F59E0B;
+    --danger:      #EF4444;
+    --info:        #06B6D4;
+    --text:        #0F172A;
+    --muted:       #64748B;
+    --light:       #F8FAFC;
+    --r-sm:        6px;
+    --r:           10px;
+    --r-lg:        16px;
+    --sh-sm:       0 1px 2px rgba(15,23,42,.05);
+    --sh:          0 1px 3px rgba(15,23,42,.08), 0 1px 2px rgba(15,23,42,.04);
+    --sh-md:       0 4px 6px rgba(15,23,42,.07), 0 2px 4px rgba(15,23,42,.04);
+    --sh-lg:       0 10px 25px rgba(15,23,42,.1), 0 4px 8px rgba(15,23,42,.05);
+  }
+
+  /* ─── Reset & Base ─── */
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    font-family: 'Prompt', 'Inter', 'Segoe UI', system-ui, sans-serif !important;
+    background: var(--bg) !important;
+    color: var(--text) !important;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* ─── Top Navbar ─── */
+  .main-header.navbar {
+    background: var(--surface) !important;
+    border-bottom: 1px solid var(--border) !important;
+    box-shadow: var(--sh-sm) !important;
+    min-height: 35px !important;
+    padding: 0 1.375rem !important;
+    z-index: 1035 !important;
+  }
+  .main-header .navbar-nav .nav-link {
+    color: var(--muted) !important;
+    font-size: .875rem !important;
+    padding: .425rem .65rem !important;
+    border-radius: var(--r-sm) !important;
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    transition: background .14s, color .14s !important;
+  }
+  .main-header .navbar-nav .nav-link:hover {
+    background: var(--bg) !important;
+    color: var(--primary) !important;
+  }
+  .main-header .dropdown-menu {
+    border: 1px solid var(--border) !important;
+    box-shadow: var(--sh-md) !important;
+    border-radius: var(--r) !important;
+    padding: .35rem !important;
+    margin-top: 6px !important;
+    min-width: 195px !important;
+  }
+  .main-header .dropdown-item {
+    border-radius: var(--r-sm) !important;
+    font-size: .84rem !important;
+    padding: .5rem .8rem !important;
+    color: var(--text) !important;
+    transition: background .12s !important;
+  }
+  .main-header .dropdown-item:hover {
+    background: var(--bg) !important;
+    color: var(--primary) !important;
+  }
+  .main-header .dropdown-divider {
+    border-color: var(--border) !important;
+    margin: .3rem 0 !important;
+  }
+
+  /* ─── Sidebar ─── */
+  .main-sidebar,
+  .main-sidebar.elevation-4 {
+    background: var(--sidebar) !important;
+    box-shadow: 1px 0 0 rgba(255,255,255,.05) !important;
+    width: 252px !important;
+  }
+  .brand-link,
+  .brand-link:hover {
+    background: transparent !important;
+    border-bottom: 1px solid rgba(255,255,255,.07) !important;
+    padding: 1.1rem 1.375rem !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: .625rem !important;
+    text-decoration: none !important;
+  }
+  .brand-text {
+    color: #F8FAFC !important;
+    font-size: .95rem !important;
+    font-weight: 700 !important;
+    letter-spacing: .005em !important;
+    white-space: nowrap !important;
+  }
+  .brand-text i { color: var(--primary) !important; }
+
+  .sidebar { padding-top: .5rem !important; background: transparent !important; }
+
+  .nav-sidebar > .nav-item { margin: 0 !important; }
+  .nav-sidebar > .nav-item > .nav-link {
+    display: flex !important;
+    align-items: center !important;
+    gap: .65rem !important;
+    margin: 2px .6rem !important;
+    padding: .6rem .9rem !important;
+    border-radius: var(--r-sm) !important;
+    color: #94A3B8 !important;
+    font-size: .845rem !important;
+    font-weight: 400 !important;
+    line-height: 1.4 !important;
+    transition: background .15s, color .15s !important;
+    position: relative !important;
+  }
+  .nav-sidebar > .nav-item > .nav-link:hover {
+    background: rgba(255,255,255,.07) !important;
+    color: #E2E8F0 !important;
+  }
+  .nav-sidebar > .nav-item > .nav-link.active {
+    background: var(--sidebar-act) !important;
+    color: #93C5FD !important;
+    font-weight: 500 !important;
+  }
+  .nav-sidebar > .nav-item > .nav-link.active::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 18%; bottom: 18%;
+    width: 3px;
+    background: var(--primary);
+    border-radius: 0 3px 3px 0;
+  }
+  .nav-sidebar .nav-icon {
+    font-size: .875rem !important;
+    width: 18px !important;
+    text-align: center !important;
+    margin-right: 0 !important;
+    flex-shrink: 0 !important;
+  }
+
+  /* ─── Content Wrapper ─── */
+  .content-wrapper { background: var(--bg) !important; }
+  .content-header {
+    background: var(--surface) !important;
+    border-bottom: 1px solid var(--border) !important;
+    padding: .9rem 1.5rem !important;
+    display: flex;
+    align-items: center;
+  }
+  #page-title {
+    font-size: 1.075rem !important;
+    font-weight: 700 !important;
+    color: var(--text) !important;
+    margin: 0 !important;
+    letter-spacing: -.01em;
+  }
+  .content { padding: 1.5rem !important; }
+
+  /* ─── Cards ─── */
+  .card {
+    background: var(--surface) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: var(--r) !important;
+    box-shadow: var(--sh) !important;
+    overflow: hidden;
+    margin-bottom: 1.25rem !important;
+  }
+  .card-header {
+    background: var(--surface) !important;
+    border-bottom: 1px solid var(--border) !important;
+    padding: .875rem 1.25rem !important;
+    font-size: .875rem !important;
+    font-weight: 600 !important;
+    color: var(--text) !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: .5rem !important;
+    min-height: 52px !important;
+  }
+  .card-header i { color: var(--muted) !important; font-size: .875rem !important; }
+  .card-body { padding: 1.25rem !important; }
+  .card-body.p-0 { padding: 0 !important; }
+
+  /* ─── Stat Cards ─── */
+  .small-box {
+    background: var(--surface) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: var(--r) !important;
+    box-shadow: var(--sh) !important;
+    padding: 1.25rem 1.25rem 1.25rem 1.5rem !important;
+    position: relative !important;
+    overflow: hidden !important;
+    margin-bottom: 1rem !important;
+    transition: box-shadow .2s, transform .2s !important;
+    min-height: 108px;
+    display: block !important;
+  }
+  .small-box:hover {
+    box-shadow: var(--sh-md) !important;
+    transform: translateY(-2px) !important;
+  }
+  /* Left accent stripe */
+  .small-box::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 4px;
+  }
+  .small-box.bg-info::before    { background: var(--info); }
+  .small-box.bg-success::before { background: var(--success); }
+  .small-box.bg-warning::before { background: var(--warning); }
+  .small-box.bg-primary::before { background: var(--primary); }
+
+  .small-box.bg-info,
+  .small-box.bg-success,
+  .small-box.bg-warning,
+  .small-box.bg-primary {
+    background: var(--surface) !important;
+    color: var(--text) !important;
+  }
+  .small-box .inner h4 {
+    font-size: 2rem !important;
+    font-weight: 700 !important;
+    line-height: 1.15 !important;
+    margin-bottom: .25rem !important;
+    color: var(--text) !important;
+  }
+  .small-box.bg-info    .inner h4 { color: var(--info) !important; }
+  .small-box.bg-success .inner h4 { color: var(--success) !important; }
+  .small-box.bg-warning .inner h4 { color: var(--warning) !important; }
+  .small-box.bg-primary .inner h4 { color: var(--primary) !important; }
+  .small-box .inner p {
+    font-size: .795rem !important;
+    font-weight: 500 !important;
+    color: var(--muted) !important;
+    margin: 0 !important;
+  }
+  .stat-card .icon {
+    position: absolute !important;
+    right: 1.1rem !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    font-size: 3.25rem !important;
+    opacity: .06 !important;
+    color: var(--text) !important;
+    pointer-events: none;
+  }
+  .small-box-footer, .small-box > a.small-box-footer { display: none !important; }
+
+  /* ─── Badges ─── */
+  .badge {
+    font-size: .69rem !important;
+    font-weight: 600 !important;
+    padding: .3em .65em !important;
+    border-radius: 5px !important;
+    letter-spacing: .01em;
+  }
+  .badge-success   { background: #D1FAE5 !important; color: #065F46 !important; }
+  .badge-danger    { background: #FEE2E2 !important; color: #991B1B !important; }
+  .badge-primary   { background: #DBEAFE !important; color: #1E40AF !important; }
+  .badge-secondary { background: #F1F5F9 !important; color: #475569 !important; }
+  .badge-info      { background: #CFFAFE !important; color: #155E75 !important; }
+  .badge-warning   { background: #FEF3C7 !important; color: #92400E !important; }
+  .online-badge { font-size: .7rem !important; }
+
+  /* ─── Tables ─── */
+  .table {
+    color: var(--text) !important;
+    font-size: .875rem !important;
+    margin-bottom: 0 !important;
+  }
+  .table thead th {
+    background: var(--light) !important;
+    border-top: none !important;
+    border-bottom: 2px solid var(--border) !important;
+    color: var(--muted) !important;
+    font-size: .715rem !important;
+    font-weight: 600 !important;
+    text-transform: uppercase !important;
+    letter-spacing: .055em !important;
+    padding: .72rem 1rem !important;
+    white-space: nowrap;
+  }
+  .table td {
+    padding: .72rem 1rem !important;
+    border-top: none !important;
+    border-bottom: 1px solid var(--border) !important;
+    vertical-align: middle !important;
+    color: var(--text) !important;
+  }
+  .table tbody tr:last-child td { border-bottom: none !important; }
+  .table-hover tbody tr:hover td { background: var(--bg) !important; }
+  .table-sm td, .table-sm th { padding: .5rem .875rem !important; }
+
+  /* ─── Buttons ─── */
+  .btn {
+    font-family: 'Prompt', 'Inter', sans-serif !important;
+    font-weight: 500 !important;
+    font-size: .8125rem !important;
+    border-radius: var(--r-sm) !important;
+    padding: .45rem 1rem !important;
+    letter-spacing: .01em !important;
+    line-height: 1.5 !important;
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    transition: background .13s, border-color .13s, box-shadow .13s, transform .1s !important;
+  }
+  .btn:hover   { transform: translateY(-1px); }
+  .btn:active  { transform: translateY(0) !important; }
+  .btn-sm  { padding: .35rem .72rem !important; font-size: .78rem !important; }
+  .btn-xs  { padding: .2rem .45rem !important; font-size: .72rem !important; border-radius: 5px !important; }
+
+  .btn-primary { background: var(--primary) !important; border-color: var(--primary) !important; color: #fff !important; box-shadow: 0 1px 3px rgba(59,130,246,.25) !important; }
+  .btn-primary:hover, .btn-primary:focus { background: var(--primary-h) !important; border-color: var(--primary-h) !important; color: #fff !important; box-shadow: 0 3px 10px rgba(59,130,246,.3) !important; }
+  .btn-success { background: var(--success) !important; border-color: var(--success) !important; color: #fff !important; }
+  .btn-success:hover { background: #059669 !important; border-color: #059669 !important; color: #fff !important; box-shadow: 0 3px 10px rgba(16,185,129,.3) !important; }
+  .btn-danger  { background: var(--danger) !important; border-color: var(--danger) !important; color: #fff !important; }
+  .btn-danger:hover  { background: #DC2626 !important; border-color: #DC2626 !important; color: #fff !important; }
+
+  .btn-outline-primary  { color: var(--primary) !important; border-color: var(--primary) !important; background: transparent !important; }
+  .btn-outline-primary:hover, .btn-outline-primary.active { background: var(--primary) !important; color: #fff !important; }
+  .btn-outline-secondary { color: var(--muted) !important; border-color: var(--border) !important; background: var(--surface) !important; }
+  .btn-outline-secondary:hover { background: var(--bg) !important; color: var(--text) !important; border-color: #CBD5E1 !important; }
+  .btn-outline-danger  { color: var(--danger) !important; border-color: rgba(239,68,68,.4) !important; background: transparent !important; }
+  .btn-outline-danger:hover  { background: #FEE2E2 !important; color: #991B1B !important; border-color: rgba(239,68,68,.55) !important; }
+  .btn-outline-warning { color: #D97706 !important; border-color: rgba(245,158,11,.4) !important; background: transparent !important; }
+  .btn-outline-warning:hover { background: #FEF3C7 !important; color: #92400E !important; }
+  .btn-outline-success { color: #059669 !important; border-color: rgba(16,185,129,.4) !important; background: transparent !important; }
+  .btn-outline-success:hover { background: #D1FAE5 !important; color: #065F46 !important; }
+  .btn-default { background: var(--light) !important; border-color: var(--border) !important; color: var(--muted) !important; }
+  .btn-default:hover { background: #E2E8F0 !important; color: var(--text) !important; }
+
+  /* btn-group: flatten inner radii */
+  .btn-group > .btn { border-radius: 0 !important; transform: none !important; }
+  .btn-group > .btn:first-child { border-radius: var(--r-sm) 0 0 var(--r-sm) !important; }
+  .btn-group > .btn:last-child  { border-radius: 0 var(--r-sm) var(--r-sm) 0 !important; }
+  .btn-group > .btn:only-child  { border-radius: var(--r-sm) !important; }
+  .btn-group > .btn:hover, .btn-group > .btn.active { transform: none !important; }
+  .input-group > .form-control:first-child { border-radius: var(--r-sm) 0 0 var(--r-sm) !important; }
+  .input-group > .input-group-append > .btn { border-radius: 0 var(--r-sm) var(--r-sm) 0 !important; transform: none !important; }
+  .input-group > .input-group-append > .btn:hover { transform: none !important; }
+
+  /* ─── Forms ─── */
+  .form-control {
+    font-family: 'Prompt', 'Inter', sans-serif !important;
+    font-size: .875rem !important;
+    color: var(--text) !important;
+    background: var(--surface) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: var(--r-sm) !important;
+    padding: .475rem .8rem !important;
+    line-height: 1.5 !important;
+    transition: border-color .15s, box-shadow .15s !important;
+  }
+  .form-control:focus {
+    border-color: var(--primary) !important;
+    box-shadow: 0 0 0 3px rgba(59,130,246,.12) !important;
+    background: var(--surface) !important;
+    outline: none !important;
+  }
+  .form-control-sm { padding: .33rem .65rem !important; font-size: .8125rem !important; }
+  .form-control::placeholder { color: #9CA3AF !important; }
+  select.form-control {
+    -webkit-appearance: none; appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2364748B' d='M6 8L1 3h10z'/%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important;
+    background-position: right .75rem center !important;
+    padding-right: 2.25rem !important;
+  }
+  label {
+    font-size: .8rem !important;
+    font-weight: 600 !important;
+    color: var(--muted) !important;
+    margin-bottom: .35rem !important;
+    letter-spacing: .01em !important;
+    display: block;
+  }
+  .form-group { margin-bottom: 1.1rem !important; }
+
+  /* ─── Alerts ─── */
+  .alert {
+    border-radius: var(--r-sm) !important;
+    font-size: .84rem !important;
+    padding: .75rem 1rem !important;
+    border-width: 1px !important;
+  }
+  .alert-warning  { background: #FFFBEB !important; border-color: #FDE68A !important; color: #92400E !important; }
+  .alert-danger   { background: #FEF2F2 !important; border-color: #FECACA !important; color: #991B1B !important; }
+  .alert-success  { background: #ECFDF5 !important; border-color: #A7F3D0 !important; color: #065F46 !important; }
+  .alert-info     { background: #F0F9FF !important; border-color: #BAE6FD !important; color: #075985 !important; }
+
+  /* ─── Modals ─── */
+  .modal-content {
+    border: none !important;
+    border-radius: var(--r-lg) !important;
+    box-shadow: var(--sh-lg), 0 0 0 1px rgba(15,23,42,.04) !important;
+    overflow: hidden;
+  }
+  .modal-header {
+    background: var(--surface) !important;
+    border-bottom: 1px solid var(--border) !important;
+    padding: 1.2rem 1.5rem !important;
+  }
+  .modal-header.bg-danger {
+    background: var(--danger) !important;
+    border-bottom: none !important;
+  }
+  .modal-header.bg-danger .modal-title,
+  .modal-header.bg-danger .close { color: #fff !important; opacity: 1 !important; }
+  .modal-title {
+    font-size: .975rem !important;
+    font-weight: 700 !important;
+    color: var(--text) !important;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+  }
+  .modal-body { padding: 1.5rem !important; }
+  .modal-footer {
+    padding: 1rem 1.5rem !important;
+    border-top: 1px solid var(--border) !important;
+    background: var(--light) !important;
+    gap: .5rem;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+  }
+  .modal-content.border-danger { border: none !important; }
+  .close {
+    color: var(--muted) !important;
+    opacity: .75 !important;
+    font-size: 1.15rem !important;
+    padding: .35rem .5rem !important;
+    border-radius: 5px !important;
+    background: transparent !important;
+    line-height: 1;
+    transition: background .12s, opacity .12s !important;
+  }
+  .close:hover { opacity: 1 !important; background: var(--bg) !important; }
+  #confirm-delete-hcode {
+    font-size: 1.4rem !important;
+    letter-spacing: .4rem !important;
+    font-weight: 700 !important;
+    text-align: center !important;
+  }
+
+  /* ─── Settings section ─── */
+  .settings-group .hint {
+    font-size: .75rem !important;
+    color: var(--muted) !important;
+    margin-top: .3rem !important;
+  }
+  .secret-state { font-size: .68rem !important; }
+
+  /* ─── Tabulator overrides ─── */
+  .tabulator {
+    font-family: 'Prompt', 'Inter', sans-serif !important;
+    font-size: .875rem !important;
+    border: none !important;
+    background: transparent !important;
+  }
+  .tabulator-header {
+    background: var(--light) !important;
+    border-bottom: 2px solid var(--border) !important;
+  }
+  .tabulator-col {
+    background: var(--light) !important;
+    border-right: 1px solid var(--border) !important;
+    color: var(--muted) !important;
+    font-size: .71rem !important;
+    font-weight: 600 !important;
+    text-transform: uppercase !important;
+    letter-spacing: .055em !important;
+  }
+  .tabulator-col-title { padding: .72rem 1rem !important; }
+  .tabulator-col:hover { background: #EEF2F7 !important; }
+  .tabulator-row { background: var(--surface) !important; border-bottom: 1px solid var(--border) !important; }
+  .tabulator-row.tabulator-row-even { background: var(--surface) !important; }
+  .tabulator-row:hover,
+  .tabulator-row.tabulator-row-even:hover { background: var(--bg) !important; }
+  .tabulator-cell {
+    color: var(--text) !important;
+    padding: .68rem 1rem !important;
+    border-right: 1px solid transparent !important;
+  }
+  .tabulator-footer {
+    background: var(--surface) !important;
+    border-top: 1px solid var(--border) !important;
+    padding: .625rem 1rem !important;
+  }
+  .tabulator-page-size {
+    border: 1px solid var(--border) !important;
+    border-radius: var(--r-sm) !important;
+    font-size: .8rem !important;
+    padding: .25rem .5rem !important;
+    color: var(--text) !important;
+    font-family: 'Prompt', 'Inter', sans-serif !important;
+  }
+  .tabulator-page {
+    background: var(--surface) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: var(--r-sm) !important;
+    color: var(--text) !important;
+    font-size: .8rem !important;
+    padding: .25rem .55rem !important;
+    margin: 0 2px !important;
+    transition: background .12s !important;
+  }
+  .tabulator-page:not(.disabled):hover { background: var(--bg) !important; }
+  .tabulator-page.active {
+    background: var(--primary) !important;
+    border-color: var(--primary) !important;
+    color: #fff !important;
+  }
+  .tabulator-header-filter input {
+    border: 1px solid var(--border) !important;
+    border-radius: var(--r-sm) !important;
+    font-size: .8rem !important;
+    padding: .25rem .5rem !important;
+  }
+
+  /* ─── SweetAlert2 ─── */
+  .swal2-popup {
+    font-family: 'Prompt', 'Inter', sans-serif !important;
+    border-radius: var(--r-lg) !important;
+    font-size: .875rem !important;
+    box-shadow: var(--sh-lg) !important;
+  }
+  .swal2-title { font-size: 1.1rem !important; font-weight: 700 !important; color: var(--text) !important; }
+  .swal2-content { color: var(--muted) !important; font-size: .875rem !important; }
+  .swal2-input, .swal2-select, .swal2-textarea {
+    font-family: 'Prompt', 'Inter', sans-serif !important;
+    border-radius: var(--r-sm) !important;
+    border-color: var(--border) !important;
+    font-size: .875rem !important;
+    color: var(--text) !important;
+  }
+  .swal2-input:focus, .swal2-select:focus {
+    border-color: var(--primary) !important;
+    box-shadow: 0 0 0 3px rgba(59,130,246,.12) !important;
+  }
+  .swal2-confirm {
+    background: var(--primary) !important;
+    border-radius: var(--r-sm) !important;
+    font-family: 'Prompt', 'Inter', sans-serif !important;
+    font-size: .875rem !important;
+    font-weight: 600 !important;
+    padding: .5rem 1.25rem !important;
+  }
+  .swal2-cancel {
+    background: var(--light) !important;
+    color: var(--text) !important;
+    border-radius: var(--r-sm) !important;
+    font-family: 'Prompt', 'Inter', sans-serif !important;
+    font-size: .875rem !important;
+    padding: .5rem 1.25rem !important;
+    border: 1px solid var(--border) !important;
+  }
+
+  /* ─── Toastr ─── */
+  #toast-container > .toast {
+    border-radius: var(--r) !important;
+    box-shadow: var(--sh-lg) !important;
+    font-family: 'Prompt', 'Inter', sans-serif !important;
+    font-size: .875rem !important;
+    padding: .875rem 1.25rem .875rem 3.375rem !important;
+    opacity: 1 !important;
+  }
+  #toast-container .toast-success { background-color: #059669 !important; }
+  #toast-container .toast-error   { background-color: var(--danger) !important; }
+  #toast-container .toast-info    { background-color: var(--primary) !important; }
+  #toast-container .toast-warning { background-color: #D97706 !important; }
+
+  /* ─── Scrollbar ─── */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+  /* ─── Utilities ─── */
+  .table-section { display: none; }
+  .table-section.active { display: block; }
+  .cursor-pointer { cursor: pointer; }
+  .text-muted    { color: var(--muted) !important; }
+  .text-success  { color: var(--success) !important; }
+  .text-danger   { color: var(--danger) !important; }
+  .text-primary  { color: var(--primary) !important; }
+  .text-warning  { color: var(--warning) !important; }
+
+  /* ─── Responsive ─── */
+  @media (max-width: 767.98px) {
+    .content { padding: 1rem !important; }
+    .content-header { padding: .75rem 1rem !important; }
+    .card-header { flex-wrap: wrap; gap: .5rem; min-height: auto !important; }
+  }
+
+  /* ============================================================
+     Design-system additions (additive only — extends the tokens
+     above, does not redefine any selector the app logic depends on)
+  ============================================================ */
+
+  /* ─── Global AJAX progress bar (pure UX feedback, no logic change) ─── */
+  #ajax-progress {
+    position: fixed; top: 0; left: 0; height: 2.5px; width: 0%;
+    background: var(--primary); z-index: 2000;
+    transition: width .25s ease, opacity .2s ease;
+    opacity: 0; pointer-events: none;
+  }
+  #ajax-progress.is-active { opacity: 1; }
+
+  /* ─── Additional button variants (spec calls for full set) ─── */
+  .btn-warning { background: var(--warning) !important; border-color: var(--warning) !important; color: #fff !important; }
+  .btn-warning:hover { background: #D97706 !important; border-color: #D97706 !important; color: #fff !important; box-shadow: 0 3px 10px rgba(245,158,11,.3) !important; }
+  .btn-info    { background: var(--info) !important; border-color: var(--info) !important; color: #fff !important; }
+  .btn-info:hover { background: #0891B2 !important; border-color: #0891B2 !important; color: #fff !important; box-shadow: 0 3px 10px rgba(6,182,212,.3) !important; }
+  .btn-outline-info { color: var(--info) !important; border-color: rgba(6,182,212,.4) !important; background: transparent !important; }
+  .btn-outline-info:hover { background: #CFFAFE !important; color: #155E75 !important; }
+  .btn-ghost { background: transparent !important; border-color: transparent !important; color: var(--muted) !important; box-shadow: none !important; }
+  .btn-ghost:hover { background: var(--bg) !important; color: var(--text) !important; }
+  .btn:disabled, .btn.disabled { opacity: .55 !important; cursor: not-allowed !important; box-shadow: none !important; }
+  .btn-xs[aria-label], .btn-sm[aria-label] { line-height: 1; }
+
+  /* ─── Toggle switch for boolean settings (visual only; still a native checkbox) ─── */
+  .settings-group input[type="checkbox"][data-type="bool"] {
+    appearance: none; -webkit-appearance: none;
+    width: 40px; height: 22px;
+    border-radius: 999px;
+    background: #CBD5E1;
+    border: none;
+    position: relative;
+    cursor: pointer;
+    outline-offset: 3px;
+    transition: background .15s ease;
+    vertical-align: middle;
+  }
+  .settings-group input[type="checkbox"][data-type="bool"]::before {
+    content: '';
+    position: absolute; top: 2px; left: 2px;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(15,23,42,.25);
+    transition: transform .15s ease;
+  }
+  .settings-group input[type="checkbox"][data-type="bool"]:checked {
+    background: var(--primary);
+  }
+  .settings-group input[type="checkbox"][data-type="bool"]:checked::before {
+    transform: translateX(18px);
+  }
+  .settings-group .hint { display: inline-block; }
+
+  /* ─── Empty / loading state text (applies to existing bare text-muted placeholders) ─── */
+  .card-body > .text-muted:only-child,
+  .card-body > p.text-muted:only-child {
+    display: block;
+    text-align: center;
+    padding: 1.25rem 0;
+    font-size: .85rem;
+  }
+
+  /* ─── Table: numeric-looking cells align right (Tabulator auto-adds .tabulator-cell) ─── */
+  .tabulator-cell[data-numeric="true"] { text-align: right !important; }
+
+  /* ─── Focus visibility for keyboard navigation ─── */
+  a:focus-visible,
+  button:focus-visible,
+  .nav-link:focus-visible,
+  .btn:focus-visible {
+    outline: 2px solid var(--primary) !important;
+    outline-offset: 2px !important;
+  }
+
+  /* ─── Section transition (subtle, respects reduced motion) ─── */
+  .table-section.active { animation: kios-fade-in .18s ease; }
+  @keyframes kios-fade-in { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .btn, .small-box, .table-section.active, .form-control, .nav-sidebar > .nav-item > .nav-link {
+      transition: none !important;
+      animation: none !important;
+    }
+    .btn:hover { transform: none !important; }
+    .small-box:hover { transform: none !important; }
+  }
+
+  /* ─── Small-screen table/card safety net (prevents accidental horizontal overflow) ─── */
+  @media (max-width: 575.98px) {
+    .login-visual-points { gap: .6rem; }
+    .btn-group.btn-group-sm { flex-wrap: wrap; }
+    .card-header.d-flex { align-items: flex-start !important; }
+  }
+
+  /* ─── Kiosk status: card view ─── */
+  .card-footer {
+    background: var(--light) !important;
+    border-top: 1px solid var(--border) !important;
+    padding: .75rem 1.25rem !important;
+  }
+  .kios-card {
+    border-left: 4px solid var(--border) !important;
+    transition: box-shadow .2s, transform .2s !important; 
+  }
+  .kios-card:hover { box-shadow: var(--sh-md) !important; transform: translateY(-2px); }
+  .kios-card.is-online  { border-left-color: var(--success) !important; }
+  .kios-card.is-offline { border-left-color: var(--danger) !important; }
+  .kios-card-title { font-size: .95rem; font-weight: 700; color: var(--text); margin: 0 0 .15rem; }
+  .kios-card-ip { font-size: .78rem; color: var(--muted); font-family: 'Inter', monospace; }
+  .kios-card-meta { list-style: none; margin: .85rem 0 0; padding: 0; display: flex; flex-direction: column; gap: .5rem; }
+  .kios-card-meta li { font-size: .8rem; color: var(--text); display: flex; align-items: center; gap: .55rem; }
+  .kios-card-meta li i { width: 14px; flex-shrink: 0; color: var(--muted); font-size: .75rem; text-align: center; }
+  .kios-card-updated { color: var(--muted) !important; font-size: .73rem !important; padding-top: .35rem; border-top: 1px dashed var(--border); }
+  .kios-card-footer { display: flex; justify-content: flex-end; }
+  </style>
+</head>
+<body class="hold-transition sidebar-mini layout-fixed">
+<div id="ajax-progress" aria-hidden="true"></div>
+<div class="wrapper">
+
+  <!-- Navbar -->
+  <nav class="main-header navbar navbar-expand navbar-white navbar-light">
+    <ul class="navbar-nav">
+      <li class="nav-item"><a class="nav-link" data-widget="pushmenu" href="#" role="button" aria-label="เปิด/ปิดเมนู"><i class="fas fa-bars"></i></a></li>
+    </ul>
+    <ul class="navbar-nav ml-auto">
+      <li class="nav-item dropdown">
+        <a class="nav-link" href="#" data-toggle="dropdown">
+          <i class="far fa-user-circle mr-1"></i><span id="nav-username">ผู้ดูแล</span>
+        </a>
+        <div class="dropdown-menu dropdown-menu-right">
+          <a class="dropdown-item" href="#" id="btn-change-pass"><i class="fas fa-key mr-2"></i>เปลี่ยนรหัสผ่าน</a>
+          <div class="dropdown-divider"></div>
+          <a class="dropdown-item" href="#" id="btn-logout"><i class="fas fa-sign-out-alt mr-2 text-danger"></i>ออกจากระบบ</a>
+        </div>
+      </li>
+    </ul>
+  </nav>
+
+  <!-- Sidebar -->
+  <aside class="main-sidebar sidebar-dark-primary elevation-4">
+    <a href="/admin" class="brand-link text-center py-2">
+      <span class="brand-text font-weight-light" style="font-size:1.05rem;"><i class="fas fa-hospital-user mr-1"></i> KIOS Admin</span>
+    </a>
+    <div class="sidebar">
+      <nav class="mt-2">
+        <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu">
+          <li class="nav-item"><a class="nav-link" href="#dashboard"><i class="nav-icon fas fa-tachometer-alt"></i><p>แดชบอร์ด</p></a></li>
+          <li class="nav-item"><a class="nav-link" href="#kios"><i class="nav-icon fas fa-desktop"></i><p>สถานะตู้ KIOS</p></a></li>
+          <li class="nav-item"><a class="nav-link" href="#map"><i class="nav-icon fas fa-id-card"></i><p>จัดการข้อมูลสิทธิ์</p></a></li>
+          <li class="nav-item"><a class="nav-link" href="#queue-group"><i class="nav-icon fas fa-layer-group"></i><p>คิวรวมคลินิก</p></a></li>
+          <li class="nav-item"><a class="nav-link" href="#settings"><i class="nav-icon fas fa-cogs"></i><p>ตั้งค่าระบบ</p></a></li>
+          <li class="nav-item"><a class="nav-link" href="#designer"><i class="nav-icon fas fa-ticket-alt"></i><p>ออกแบบบัตรคิว</p></a></li>
+          <li class="nav-item"><a class="nav-link" href="#manual"><i class="nav-icon fas fa-book"></i><p>คู่มือการใช้งาน</p></a></li>
+          <li class="nav-item"><a class="nav-link" href="#users"><i class="nav-icon fas fa-users-cog"></i><p>ผู้ใช้งาน</p></a></li>
+        </ul>
+      </nav>
+    </div>
+  </aside>
+
+  <!-- Content -->
+  <div class="content-wrapper">
+    <section class="content-header px-3 py-2">
+      <h1 id="page-title" class="mb-0" style="font-size:1.4rem;">แดชบอร์ด</h1>
+    </section>
+
+    <section class="content px-3 pb-4">
+
+      <!-- ============ DASHBOARD ============ -->
+      <div class="table-section active" id="section-dashboard">
+        <div class="row">
+          <div class="col-lg-3 col-6">
+            <div class="small-box bg-info stat-card"><div class="inner"><h4 id="d-cVn">-</h4><p>ผู้รับบริการวันนี้ (VN)</p></div><div class="icon"><i class="fas fa-user-injured"></i></div></div>
+          </div>
+          <div class="col-lg-3 col-6">
+            <div class="small-box bg-success stat-card"><div class="inner"><h4 id="d-cHN">-</h4><p>ผู้ป่วย (HN) วันนี้</p></div><div class="icon"><i class="fas fa-users"></i></div></div>
+          </div>
+          <div class="col-lg-3 col-6">
+            <div class="small-box bg-warning stat-card"><div class="inner"><h4 id="d-finish">-</h4><p>ตรวจเสร็จแล้ว</p></div><div class="icon"><i class="fas fa-clipboard-check"></i></div></div>
+          </div>
+          <div class="col-lg-3 col-6">
+            <div class="small-box bg-primary stat-card"><div class="inner"><h4 id="d-kiosks">-</h4><p>ตู้ KIOS ออนไลน์</p></div><div class="icon"><i class="fas fa-desktop"></i></div></div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col-lg-7">
+            <div class="card">
+              <div class="card-header"><i class="fas fa-chart-bar mr-1"></i> ผู้รับบริการแยกตามช่วงเวลา (วันนี้)</div>
+              <div class="card-body"><canvas id="time-chart" height="120"></canvas></div>
+            </div>
+            <div class="card mt-3">
+              <div class="card-header"><i class="fas fa-desktop mr-1"></i> ตู้ KIOS ทั้งหมด</div>
+              <div class="card-body p-0"><div class="table-responsive"><table class="table table-sm table-hover mb-0" id="dash-kiosks-table">
+                <thead><tr><th>ตู้</th><th>IP</th><th>สถานะ</th><th>ระยะเวลา</th><th>อัปเดตล่าสุด</th></tr></thead>
+                <tbody></tbody>
+              </table></div></div>
+            </div>
+          </div>
+          <div class="col-lg-5">
+            <div class="card">
+              <div class="card-header"><i class="fas fa-bell mr-1"></i> แจ้งเตือนล่าสุด</div>
+              <div class="card-body" id="dash-alerts" style="max-height:420px;overflow:auto;"><span class="text-muted">ไม่มีแจ้งเตือน</span></div>
+            </div>
+            <div class="card mt-3">
+              <div class="card-header"><i class="fas fa-heartbeat mr-1"></i> สถานะระบบ</div>
+              <div class="card-body" id="dash-health"><span class="text-muted">กำลังโหลด...</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ KIOS STATUS ============ -->
+      <div class="table-section" id="section-kios">
+        <div class="card">
+          <div class="card-header d-flex justify-content-between align-items-center flex-wrap">
+            <span><i class="fas fa-desktop mr-1"></i> สถานะการทำงานของแต่ละตู้ (อัปเดตอัตโนมัติทุก 30 วินาที)</span>
+            <div class="d-flex align-items-center">
+              <div class="btn-group btn-group-sm mr-2" role="group" aria-label="สลับมุมมองสถานะตู้">
+                <button class="btn btn-primary active" id="kios-view-table" data-kiosview="table" aria-label="มุมมองตาราง" title="มุมมองตาราง"><i class="fas fa-table"></i></button>
+                <button class="btn btn-outline-primary" id="kios-view-cards" data-kiosview="card" aria-label="มุมมองการ์ด" title="มุมมองการ์ด"><i class="fas fa-th-large"></i></button>
+              </div>
+              <button class="btn btn-sm btn-outline-primary" id="btn-refresh-kios"><i class="fas fa-sync mr-1"></i>รีเฟรช</button>
+            </div>
+          </div>
+          <div class="card-body p-0">
+            <div id="kios-status-table"></div>
+            <div id="kios-status-cards" class="row m-0" style="display:none; padding: 1rem;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ จัดการข้อมูลสิทธิ์ (kios_pttype_map / kios_pttype_map_cln) ============ -->
+      <div class="table-section" id="section-map">
+        <div class="card">
+          <div class="card-header d-flex justify-content-between align-items-center flex-wrap">
+            <div>
+              <div class="btn-group btn-group-sm">
+                <button class="btn btn-primary active" data-maptable="kios_pttype_map">แผนที่สิทธิ์ สปสช. (kios_pttype_map)</button>
+                <button class="btn btn-outline-primary" data-maptable="kios_pttype_map_cln">สิทธิ์ ↔ คลินิก (kios_pttype_map_cln)</button>
+              </div>
+            </div>
+            <div class="d-flex">
+              <div class="input-group input-group-sm mr-2" style="width:240px;">
+                <input class="form-control" id="map-search" placeholder="ค้นหา...">
+                <div class="input-group-append"><button class="btn btn-outline-secondary" id="map-search-btn" aria-label="ค้นหา"><i class="fas fa-search"></i></button></div>
+              </div>
+              <button class="btn btn-sm btn-success mr-2" id="map-add"><i class="fas fa-plus mr-1"></i>เพิ่ม</button>
+              <button class="btn btn-sm btn-outline-secondary" id="map-refresh" aria-label="รีเฟรชตาราง"><i class="fas fa-sync"></i></button>
+            </div>
+          </div>
+          <div class="card-body p-0">
+            <div id="map-tabulator"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ คิวรวมคลินิก (Shared Queue Group) ============ -->
+      <div class="table-section" id="section-queue-group">
+        <div class="alert alert-info py-2 mb-3" style="font-size:.9rem;">
+          <i class="fas fa-info-circle mr-1"></i>
+          <b>ระบบคิวรวมคลินิก:</b> คลินิกที่อยู่ใน <b>รหัสกลุ่ม (`group_code`)</b> เดียวกันจะรันเลขคิวต่อเนื่องกัน โดยระบบยังบันทึก <code>ovst.cln</code> และพิมพ์ชื่อคลินิกจริงบนบัตรคิวตามปกติ
+          <span class="ml-2 badge badge-primary">โหมด q4u</span> ส่งรหัสกลุ่มให้ Q4U รันคิวรวม
+          <span class="ml-1 badge badge-success">โหมด local</span> ให้ Kiosk รันเลขเอง (เช่น ต001, ต002, ต003)
+        </div>
+
+        <div class="row mb-2" id="qg-summary-cards"></div>
+
+        <div class="card">
+          <div class="card-header d-flex justify-content-between align-items-center flex-wrap">
+            <div class="d-flex align-items-center">
+              <span class="font-weight-bold mr-3"><i class="fas fa-layer-group mr-1"></i> รายการคลินิกในกลุ่มคิวรวม</span>
+              <select class="form-control form-control-sm" id="qg-filter-group" style="width:200px;">
+                <option value="">แสดงทุกกลุ่ม</option>
+              </select>
+            </div>
+            <div class="d-flex mt-2 mt-sm-0">
+              <input class="form-control form-control-sm mr-2" id="qg-search" placeholder="ค้นหารหัส/ชื่อคลินิก..." style="width:200px;">
+              <button class="btn btn-sm btn-success mr-2" id="qg-add"><i class="fas fa-plus mr-1"></i>เพิ่มคลินิกเข้ากลุ่ม</button>
+              <button class="btn btn-sm btn-outline-secondary" id="qg-refresh" aria-label="รีเฟรช"><i class="fas fa-sync"></i></button>
+            </div>
+          </div>
+          <div class="card-body p-0">
+            <div class="table-responsive">
+              <table class="table table-hover mb-0">
+                <thead>
+                  <tr>
+                    <th style="width:140px;">กลุ่มคิว</th>
+                    <th style="width:110px;">รหัสคลินิก</th>
+                    <th>ชื่อคลินิก</th>
+                    <th style="width:130px;">โหมดคิว</th>
+                    <th style="width:160px;">รูปแบบเลขคิว</th>
+                    <th style="width:110px;" class="text-center">เปิดใช้งาน</th>
+                    <th style="width:130px;" class="text-right">จัดการ</th>
+                  </tr>
+                </thead>
+                <tbody id="qg-tbody">
+                  <tr><td colspan="7" class="text-center text-muted py-4">กำลังโหลดข้อมูล...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ SETTINGS ============ -->
+      <div class="table-section" id="section-settings">
+        <div id="settings-container"><p class="text-muted">กำลังโหลดการตั้งค่า...</p></div>
+      </div>
+
+      <!-- ============ TICKET DESIGNER ============ -->
+      <div class="table-section" id="section-designer">
+        <style>
+          @font-face { font-family:'THSarabunAdmin'; src:url('/fonts/THSarabun Bold.ttf') format('truetype'); font-weight:bold; }
+          @font-face { font-family:'THSarabunAdmin'; src:url('/fonts/THSarabunNew.ttf') format('truetype'); font-weight:normal; }
+          #td-canvas { position:relative; width:421px; height:595px; background:#fff; border:1px solid #999;
+                       box-shadow:0 0 10px rgba(0,0,0,.25); margin:auto; overflow:hidden; }
+          /* พื้นหลัง = PDF จริงจาก pdfkit (render ด้วย PDF.js) — พรีวิวตรงกับบัตรจริง 100% */
+          #td-bg { position:absolute; left:0; top:0; width:100%; height:100%; pointer-events:none; z-index:0; }
+          .td-el { position:absolute; cursor:move; border:1px dashed transparent; white-space:pre-wrap; z-index:1; }
+          #td-canvas.bg-ready .td-el { border:1px dashed rgba(0,123,255,.45); }
+          #td-canvas.bg-ready .td-el.sel { border:2px solid #007bff; }
+          #td-canvas.bg-ready .td-el::after { content: attr(data-label); position:absolute; left:0; top:-13px;
+            font-size:9px; line-height:12px; color:#fff; background:rgba(0,123,255,.65); padding:0 4px;
+            border-radius:2px; white-space:nowrap; z-index:2; }
+          .td-el.sel { border:2px dashed #007bff !important; }
+          /* จุดจับมุมย่อขยาย / กรอบกลุ่ม / กรอบลากคลุม */
+          .td-handle { width:10px; height:10px; background:#007bff; border:2px solid #fff !important;
+            border-radius:50%; cursor:nwse-resize; z-index:6 !important; box-shadow:0 0 3px rgba(0,0,0,.4); }
+          .td-handle::after { content: '' !important; }
+          .td-gbox { position:absolute; border:1px dashed #007bff; pointer-events:none; z-index:4; }
+          .td-marquee { position:absolute; border:1px dashed #007bff; background:rgba(0,123,255,.08);
+            pointer-events:none; z-index:5; }
+          .td-param { cursor:grab; font-size:12px; user-select:none; }
+          #td-props label { font-size:.8rem; margin-bottom:0; }
+          #td-props .form-control { font-size:.8rem; }
+        </style>
+        <div class="card">
+          <div class="card-header d-flex justify-content-between align-items-center flex-wrap">
+            <div class="d-flex align-items-center flex-wrap">
+              <div class="btn-group btn-group-sm mr-3 mb-1">
+                <button class="btn btn-primary tab-ticket" data-type="queue">บัตรปกติ</button>
+                <button class="btn btn-outline-primary tab-ticket" data-type="queue30">บัตร 30 บาท</button>
+                <button class="btn btn-outline-primary tab-ticket" data-type="hislot">บัตรนัด Hislot</button>
+              </div>
+              <div class="custom-control custom-switch mb-1">
+                <input type="checkbox" class="custom-control-input" id="td-enabled">
+                <label class="custom-control-label" for="td-enabled" style="font-size:.9rem;">เปิดใช้แบบที่ออกแบบ (ปิด = แบบปัจจุบัน)</label>
+              </div>
+            </div>
+            <div class="mb-1">
+              <button class="btn btn-sm btn-success" id="td-save"><i class="fas fa-save mr-1"></i>บันทึก</button>
+              <button class="btn btn-sm btn-primary" id="td-preview"><i class="fas fa-print mr-1"></i>พรีวิว PDF</button>
+              <button class="btn btn-sm btn-outline-secondary" id="td-reset"><i class="fas fa-undo mr-1"></i>รีเซ็ตแบบปัจจุบัน</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="row">
+              <div class="col-md-3">
+                <div class="card card-outline card-secondary mb-2"><div class="card-header py-1"><b>ขนาดกระดาษ</b></div><div class="card-body p-2">
+                  <select id="td-page-size" class="form-control form-control-sm mb-1">
+                    <option value="A3">A3 (842×1190 pt)</option>
+                    <option value="A4">A4 (595×842 pt)</option>
+                    <option value="A5">A5 (420×595 pt)</option>
+                    <option value="letter">Letter (612×792 pt)</option>
+                    <option value="legal">Legal (612×1008 pt)</option>
+                    <option value="custom">กำหนดเอง</option>
+                  </select>
+                  <div id="td-page-custom" class="d-flex mb-1 d-none">
+                    <input type="number" id="td-page-w" class="form-control form-control-sm mr-1" placeholder="กว้าง (pt)" title="ความกว้าง (pt)">
+                    <input type="number" id="td-page-h" class="form-control form-control-sm" placeholder="สูง (pt)" title="ความสูง (pt)">
+                  </div>
+                  <div class="form-group mb-0"><label class="mb-0 small">ระยะขอบ (pt)</label><input type="number" id="td-page-margin" class="form-control form-control-sm" title="ระยะขอบกระดาษ (pt)"></div>
+                </div></div>
+                <div class="card card-outline card-secondary mb-2"><div class="card-header py-1"><b>เครื่องมือ</b></div><div class="card-body p-2">
+                  <button class="btn btn-sm btn-outline-secondary btn-block mb-1" id="td-add-text"><i class="fas fa-font mr-1"></i>+ ข้อความ</button>
+                  <button class="btn btn-sm btn-outline-secondary btn-block mb-1" id="td-add-qr"><i class="fas fa-qrcode mr-1"></i>+ QR Code</button>
+                  <button class="btn btn-sm btn-outline-secondary btn-block mb-1" id="td-add-logo"><i class="fas fa-image mr-1"></i>+ โลโก้ (เลือกไฟล์)</button>
+                  <button class="btn btn-sm btn-outline-secondary btn-block mb-1" id="td-add-notebox"><i class="fas fa-sticky-note mr-1"></i>+ กล่องหมายเหตุ</button>
+                  <button class="btn btn-sm btn-outline-danger btn-block mb-1" id="td-del"><i class="fas fa-trash mr-1"></i>ลบที่เลือก</button>
+                  <button class="btn btn-sm btn-outline-secondary btn-block" id="td-dup"><i class="fas fa-copy mr-1"></i>ทำซ้ำ</button>
+                  <input type="file" id="td-logo-file" accept="image/png,image/jpeg" class="d-none">
+                </div></div>
+                <div class="card card-outline card-info mb-2"><div class="card-header py-1"><b>Param — คลิก = แทรกในข้อความที่เลือก, ลากลงกระดาษ = สร้างข้อความใหม่</b></div><div class="card-body p-2" id="td-params"></div></div>
+                <div class="card card-outline card-warning"><div class="card-header py-1"><b>คุณสมบัติ</b></div><div class="card-body p-2" id="td-props"><p class="text-muted small mb-0">คลิกเลือก element บนกระดาษก่อน</p></div></div>
+              </div>
+              <div class="col-md-9">
+                <div style="overflow:auto;"><div id="td-canvas"><canvas id="td-bg" width="421" height="595"></canvas></div></div>
+                <p class="text-muted small text-center mt-1 mb-0">ขนาดจริง A3 842×1190 pt (แสดงที่สเกล 50%) — ลาก element ด้วยเมาส์เพื่อจัดวาง</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ MANUAL (คู่มือการใช้งาน) ============ -->
+      <div class="table-section" id="section-manual">
+        <style>
+          #section-manual .m-code { background:#1e2229; color:#d7dae0; border-radius:6px; padding:10px 14px;
+            font-family:Consolas,Monaco,monospace; font-size:.85rem; overflow-x:auto; white-space:pre; margin:6px 0 12px; }
+          #section-manual .m-code .c { color:#7ec699; }
+          #section-manual table.m-tbl { font-size:.85rem; }
+          #section-manual table.m-tbl th { background:#f4f6f9; }
+          #section-manual table.m-tbl td, #section-manual table.m-tbl th { vertical-align: top; }
+          #section-manual code.k { background:#eef2f7; border:1px solid #dfe6ee; border-radius:4px; padding:1px 6px;
+            font-family:Consolas,monospace; font-size:.82rem; color:#0b5aa5; }
+          #section-manual .m-step { display:flex; margin-bottom:10px; }
+          #section-manual .m-step .n { flex:0 0 28px; height:28px; border-radius:50%; background:#007bff; color:#fff;
+            display:flex; align-items:center; justify-content:center; font-weight:700; margin-right:10px; }
+          #section-manual .m-note { background:#fff8e1; border:1px solid #ffe08a; border-radius:6px; padding:8px 12px; font-size:.85rem; margin:8px 0; }
+          #section-manual .m-warn { background:#fdecea; border:1px solid #f5b4ae; border-radius:6px; padding:8px 12px; font-size:.85rem; margin:8px 0; }
+          #section-manual .nav-tabs .nav-link { font-size:.9rem; }
+        </style>
+        <div class="card">
+          <div class="card-header">
+            <b><i class="fas fa-book mr-1"></i> คู่มือการใช้งานระบบตู้ KIOS (KIOS.V3 — Docker + หน้า Admin จัดการระบบ)</b>
+          </div>
+          <div class="card-body">
+            <ul class="nav nav-tabs" role="tablist">
+              <li class="nav-item"><a class="nav-link active" data-toggle="tab" href="#m-overview">ภาพรวมระบบ</a></li>
+              <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#m-install">การติดตั้ง (Docker / PM2)</a></li>
+              <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#m-admin">หน้า Admin จัดการระบบ</a></li>
+              <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#m-kiosk">ตั้งค่าเฉพาะตู้</a></li>
+              <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#m-chrome">ตั้งค่า Chrome Desktop</a></li>
+            </ul>
+            <div class="tab-content pt-3">
+
+              <!-- ================= 1. ภาพรวมระบบ ================= -->
+              <div class="tab-pane fade show active" id="m-overview">
+                <h5>การทำงานเบื้องต้นของตู้</h5>
+                <p class="text-muted small">ผู้ป่วยเสียบบัตรประชาชนที่หน้าตู้ → ระบบอ่านข้อมูล เชื่อมสิทธิการรักษา ลงทะเบียน ขอ Authencode ออกคิว และปริ้นบัตรคิวพร้อมส่ง LINE อัตโนมัติ</p>
+                <table class="table table-bordered m-tbl">
+                  <tr><th style="width:45px;">1</th><td><b>ลงทะเบียนด้วยการเสียบบัตรประชาชน (รายเก่า)</b> — อ่านข้อมูลผ่านโปรแกรมบริการอ่านบัตรที่เครื่องตู้ (<code class="k">http://localhost:8189</code>) แล้วดึงประวัติ HN เดิมจากระบบ รพ.</td></tr>
+                  <tr><th>2</th><td><b>ลงทะเบียนนัด LAB / X-RAY (กรณีมาตามวันนัด)</b> — ตรวจวันนัดและลงทะเบียนส่งตรวจให้อัตโนมัติ</td></tr>
+                  <tr><th>3</th><td><b>เชื่อมต่อสิทธิการรักษาของโรงพยาบาล และสิทธิ สปสช.</b> — แผนที่สิทธิ์ตั้งได้ในหน้า Admin (เมนู "จัดการข้อมูลสิทธิ์": <code class="k">kios_pttype_map</code> / <code class="k">kios_pttype_map_cln</code>)</td></tr>
+                  <tr><th>4</th><td><b>ขอ AUTHENCODE อัตโนมัติ</b> — ยืนยันตัวตนกับ สปสช. ผ่านโปรแกรมอ่านบัตร</td></tr>
+                  <tr><th>5</th><td><b>รองรับระบบคิว Q4U และ hi7 Queue</b> — สลับได้จากหน้า Admin (ตั้งค่าระบบ → "ระบบคิว (Q4U / hi7)") มีผลกับทุกตู้ภายใน ~30 วินาที</td></tr>
+                  <tr><th>6</th><td><b>รองรับระบบ LINE หมอพร้อม (บัตรคิวออนไลน์)</b> — ส่งบัตรคิวเป็นข้อความ LINE พร้อมลิงก์ติดตามคิว ให้ผู้ป่วยที่ยืนยันตัวตนด้วยเลขบัตร</td></tr>
+                  <tr><th>7</th><td><b>บัตรคิวแสดง QRCODE</b> — สแกนติดตามคิวจาก URL ที่ตั้งค่าไว้ และรองรับการเชื่อมต่ออุปกรณ์เครื่องวัดความดัน / เครื่องวัดส่วนสูงที่เครื่องตู้</td></tr>
+                  <tr><th>8</th><td><b>เช็คเคสที่ขอ Authen ไม่สำเร็จ แล้วส่งใหม่อัตโนมัติ</b> — งานพื้นหลัง (Reclaim code) รันตามรอบที่ตั้งค่า</td></tr>
+                  <tr><th>9</th><td><b>ส่งจองเคลม FDH</b> — สำหรับสิทธิ์ WEL / UCS / STP หลังลงทะเบียน</td></tr>
+                  <tr><th>10</th><td><b>ออกแบบบัตรคิวเองได้ (หน้า Admin)</b> — ลากวางข้อความ/โลโก้/QR, แทรก param, เลือกขนาดกระดาษ, พรีวิว PDF จริง แยกบัตรปกติ / บัตร 30 บาท</td></tr>
+                  <tr><th>11</th><td><b>หน้า Admin จัดการระบบ</b> — แดชบอร์ด, สถานะตู้ทั้งหมด (heartbeat), จัดการ map สิทธิ์, ตั้งค่าระบบกลาง, ผู้ใช้งาน</td></tr>
+                </table>
+                <div class="m-note"><b>การเชื่อมต่อที่ต้องมี:</b> MySQL ระบบ รพ. (DB1 สำหรับเขียน / DB2 สำหรับอ่าน), อินเทอร์เน็ต (สปสช. / LINE หมอพร้อม / Q4U), เครื่องอ่านบัตรประชาชน + โปรแกรมบริการอ่านบัตรที่เครื่องตู้, เครื่องปริ้นบัตร</div>
+              </div>
+
+              <!-- ================= 2. การติดตั้ง ================= -->
+              <div class="tab-pane fade" id="m-install">
+                <h5>ขั้นตอนติดตั้ง</h5>
+
+                <div class="m-step"><div class="n">1</div><div>
+                  <b>นำเข้า SQL เพิ่มตาราง</b> (ไฟล์อยู่ในโฟลเดอร์ <code class="k">sql/</code> ของโปรเจกต์) ลงฐานข้อมูล <code class="k">hi</code>:
+                  <div class="m-code">kios_admin_users.sql      <span class="c">— บัญชีผู้ใช้หน้า Admin</span>
+kios_heartbeat.sql        <span class="c">— สถานะตู้ (heartbeat)</span>
+kios_pttype_map.sql       <span class="c">— แผนที่สิทธิ์ สปสช.</span>
+kios_pttype_map_cln.sql   <span class="c">— สิทธิ์ ↔ คลินิก</span>
+kios_settings.sql         <span class="c">— การตั้งค่าระบบกลาง</span>
+q4u_queue.sql             <span class="c">— Q4U (ถ้ามีตารางอยู่แล้ว ให้เซ็ตค่าตามไฟล์นี้)</span></div>
+                  <span class="text-muted small">* ตาราง hi7_queue* ของโหมด hi7 และ q4u_priorities เป็นตารางของระบบ รพ. ที่มีอยู่แล้ว — ถ้ายังไม่มีให้ขอ DBA สร้างตามระบบหลัก</span>
+                </div></div>
+
+                <div class="m-step"><div class="n">2</div><div>
+                  <b>ตั้งค่า <code class="k">config.env</code></b> ในโฟลเดอร์โปรเจกต์:
+                  <div class="m-code">DB_HOST=192.168.x.x        <span class="c">— DB1 สำหรับเขียน</span>
+DB_USER=...   DB_PASSWORD=...   DB_NAME=hi   DB_PORT=3306
+
+DB2_HOST=192.168.x.x       <span class="c">— DB2 สำหรับอ่าน (ถ้ามี Server ตัวเดียว ให้ใส่ host เดียวกัน)</span>
+DB2_USER=...  DB2_PASSWORD=...  DB2_NAME=hi  DB2_PORT=3306
+
+PORT=40004                 <span class="c">— พอร์ตของระบบ</span>
+HOST=0.0.0.0
+JWT_SECRET=...             <span class="c">— ควรเปลี่ยนเป็นค่าสุ่มของ รพ.</span>
+ADMIN_USERNAME=admin       <span class="c">— บัญชี Admin เริ่มต้น</span>
+ADMIN_PASSWORD=...         <span class="c">— เปลี่ยนหลังเข้าระบบครั้งแรก</span></div>
+                  <span class="text-muted small">* การรันผ่าน Docker: สร้างไฟล์ <code class="k">.env</code> คู่กันด้วย (docker-compose อ่านค่าจาก .env — คัดลอกจาก config.env ได้)</span>
+                </div></div>
+
+                <div class="m-step"><div class="n">3</div><div>
+                  <b>รันด้วย Docker</b> (ต้องมี Dockerfile + docker-compose.yml ในโฟลเดอร์โปรเจกต์):
+                  <div class="m-code">docker-compose --env-file config.env up -d --build    <span class="c"># start ครั้งแรก (build รูปภาพใหม่)</span>
+docker-compose --env-file config.env down             <span class="c"># หยุด/ถอด container</span>
+docker-compose --env-file config.env up -d            <span class="c"># start ปกติ</span>
+docker logs -f kios-api                               <span class="c"># ดู log</span></div>
+                  <ul class="small mb-0 mt-1">
+                    <li>ตรวจสถานะระบบ: <code class="k">http://localhost:40004/health</code> (ตอบ <code class="k">"status":"ok"</code> = พร้อมใช้)</li>
+                    <li>ไฟล์ dashboard.json / รูปภาพ public อยู่ใน docker volume — rebuild แล้วข้อมูลไม่หาย</li>
+                  </ul>
+                </div></div>
+
+                <div class="m-step"><div class="n">4</div><div>
+                  <b>หรือรันด้วย PM2</b> (เครื่องที่ไม่ใช้ Docker — ต้องมี Node.js 18+):
+                  <div class="m-code">npm ci --omit=dev
+pm2 start app.js --name kios-api
+pm2 save
+pm2 startup            <span class="c"># ให้เปิดเองหลังบูตเครื่อง (ทำตามคำสั่งที่แสดง)</span>
+pm2 logs kios-api      <span class="c"># ดู log</span></div>
+                </div></div>
+              </div>
+
+              <!-- ================= 3. หน้า Admin ================= -->
+              <div class="tab-pane fade" id="m-admin">
+                <h5>หน้าตั้งค่า Server Admin</h5>
+                <p>เข้าใช้งานที่ <code class="k">http://&lt;IP-Server&gt;:40004/admin</code> — เข้าสู่ระบบด้วย <b>รหัสผ่าน HCODE ของ รพ.</b> หรือบัญชีผู้ใช้งาน (สร้างได้ในเมนู "ผู้ใช้งาน")</p>
+                <table class="table table-bordered m-tbl">
+                  <tr><th style="width:220px;">แดชบอร์ด</th><td>สรุปผู้รับบริการวันนี้ (VN / HN), ตรวจเสร็จแล้ว, ตู้ออนไลน์</td></tr>
+                  <tr><th>สถานะตู้ KIOS</th><td>ตู้ทั้งหมด + heartbeat แบบเรียลไทม์ (ออนไลน์/ออฟไลน์, สถานะเครื่องอ่านบัตร, เวลาเปิด-ปิดบริการของแต่ละตู้)</td></tr>
+                  <tr><th>จัดการข้อมูลสิทธิ์</th><td>แก้ไขตาราง <code class="k">kios_pttype_map</code> (สิทธิ์ สปสช.) และ <code class="k">kios_pttype_map_cln</code> (สิทธิ์ ↔ คลินิกที่ตู้รับ)</td></tr>
+                  <tr><th>ตั้งค่าระบบ</th><td>การตั้งค่ากลางทุกกลุ่ม (ดูตารางด้านล่าง) — มีผลกับทุกตู้ทันที</td></tr>
+                  <tr><th>ออกแบบบัตรคิว</th><td>ตัวออกแบบบัตรคิวแบบลากวาง (ดูรายละเอียดด้านล่าง)</td></tr>
+                  <tr><th>ผู้ใช้งาน</th><td>สร้าง/แก้ไขบัญชีผู้ดูแล (admin แก้ได้ทุกอย่าง / viewer ดูอย่างเดียว)</td></tr>
+                </table>
+
+                <h6 class="mt-3"><i class="fas fa-cog mr-1"></i> กลุ่มการตั้งค่าระบบที่สำคัญ</h6>
+                <table class="table table-bordered m-tbl">
+                  <tr><th style="width:250px;">ระบบคิว (Q4U / hi7)</th><td><code class="k">ระบบคิวที่ใช้ (q4u / hi7)</code> — เลือกระบบคิวของทุกตู้ · <code class="k">ประเภทคิวเริ่มต้น hi7</code> — priority_id เมื่อใช้โหมด hi7 (1 = ปกติ)</td></tr>
+                  <tr><th>LINE หมอพร้อม (MOPH API)</th><td>Token API / User / Password Hash / รหัสสถานพยาบาล (hcode) / Send URL — ใช้ส่งบัตรคิวออนไลน์</td></tr>
+                  <tr><th>โรงพยาบาล / รูปภาพ / URL</th><td>ชื่อ รพ., โลโก้, <code class="k">URL ติดตามคิว (QR/ปุ่ม)</code> — ใช้สร้าง QR บนบัตรคิวโหมด track และปุ่มใน LINE</td></tr>
+                  <tr><th>ข้อความบัตรคิว (PDF)</th><td>ข้อความ 2 บรรทัดในกล่องหมายเหตุบัตร 30 บาท (ใช้ได้เป็น param <code class="k">{queue30_note1}</code> / <code class="k">{queue30_note2}</code> ในหน้าออกแบบ) · <code class="k">จำนวนใบที่ปริ้นบัตรคิว</code> — เลือก <b>1 ใบ</b> หรือ <b>2 ใบ (บัตร 2 ส่วน, ค่าเริ่มต้น)</b> — มีผลกับทุกตู้</td></tr>
+                  <tr><th>ค่าเริ่มต้นการลงทะเบียน</th><td>รหัสผู้บันทึกลงทะเบียน, ข้อความคัดกรอง, หมายเหตุ visitlogs</td></tr>
+                  <tr><th>MinIO (รูปผู้ป่วย)</th><td>Endpoint / Access key / Bucket สำหรับเก็บรูปผู้ป่วย</td></tr>
+                  <tr><th>Smart Card Service</th><td>URL โปรแกรมอ่านบัตรที่เครื่องตู้ (default <code class="k">http://localhost:8189</code>)</td></tr>
+                  <tr><th>งานพื้นหลัง / สถานะตู้</th><td>รอบรัน Dashboard, Reclaim code (ส่ง authen ซ้ำ), ตรวจ Authen PCU, จำนวนวินาทีนับว่าตู้ offline</td></tr>
+                  <tr><th>LINE Notify (แจ้งเตือนผู้ดูแล)</th><td>เปิด/ปิด + Token — แจ้งเตือนเมื่อตู้ offline</td></tr>
+                </table>
+                <div class="m-note">การตั้งค่าทุกกลุ่มมีผลกับ<b>ทุกตู้</b> (เก็บกลางในตาราง <code class="k">kios_settings</code>) — กด "บันทึกกลุ่มนี้" ท้ายการ์ดแต่ละกลุ่ม</div>
+
+                <h6 class="mt-3"><i class="fas fa-ticket-alt mr-1"></i> ออกแบบบัตรคิว</h6>
+                <ul class="small">
+                  <li>แท็บ <b>บัตรปกติ / บัตร 30 บาท</b> — ออกแบบแยกกัน ค่า default คือแบบที่ใช้อยู่ปัจจุบัน (A3)</li>
+                  <li>ลาก element วางบนกระดาษ, <b>ลากคลุม</b>เลือกหลายอัน, <b>จุดจับมุมขวาล่าง</b>ย่อขยายเดี่ยว/ทั้งกลุ่ม (กด Shift คลิก = เพิ่ม/ถอดจากการเลือก)</li>
+                  <li><b>Param</b>: คลิก = แทรกในข้อความ, ลากลงกระดาษ = สร้างข้อความใหม่ — เช่น <code class="k">{hn}</code> <code class="k">{fullname}</code> <code class="k">{queueNumber}</code> <code class="k">{pttype}</code> <code class="k">{queue30_note1}</code></li>
+                  <li>เพิ่ม <b>ข้อความ / QR Code / โลโก้ (เลือกไฟล์ PNG-JPG) / กล่องหมายเหตุ</b> ได้, เลือก<b>ขนาดกระดาษ</b> A3/A4/A5/Letter/Legal/กำหนดเอง + ระยะขอบ</li>
+                  <li>QR 2 โหมด: <b>track</b> = ใช้ "URL ติดตามคิว" จากหน้าตั้งค่าอัตโนมัติ · <b>text</b> = ข้อความที่พิมพ์เอง เช่น <code class="k">{vn}</code></li>
+                  <li>พื้นหลังกระดาษคือ <b>ไฟล์ PDF จริง</b>ที่จะปริ้น — แก้แล้วเห็นผลทันที กด "พรีวิว PDF" เปิดไฟล์จริงดูได้</li>
+                  <li>กด <b>"เปิดใช้แบบที่ออกแบบ"</b> + บันทึก = ตู้ทุกตู้เริ่มใช้แบบใหม่ · ปิดสวิตช์ = กลับแบบปัจจุบันทันที · JSON พัง = ระบบกลับไปใช้แบบเดิมเองอัตโนมัติ</li>
+                  <li class="text-warning">ถ้าตั้งปริ้น <b>1 ใบ</b> (ในกลุ่ม "ข้อความบัตรคิว (PDF)") แนะนำแก้ข้อความท้ายบัตร "** บัตร 2 ส่วน...**" ในหน้าออกแบบให้สอดคล้องด้วย</li>
+                </ul>
+              </div>
+
+              <!-- ================= 4. ตั้งค่าเฉพาะตู้ ================= -->
+              <div class="tab-pane fade" id="m-kiosk">
+                <h5>ตั้งค่าเฉพาะตู้ (ที่หน้าจอตู้)</h5>
+                <div class="m-step"><div class="n">1</div><div>กดที่เมนู <b>ตั้งค่า (รูปเฟือง)</b> ที่หน้าตู้</div></div>
+                <div class="m-step"><div class="n">2</div><div>ใส่รหัสผ่าน <b>HCODE ของ รพ.</b> (ตัวเลข เช่น 10954) แล้วกดตกลง</div></div>
+                <div class="m-step"><div class="n">3</div><div>
+                  ตั้งค่าเฉพาะตู้ที่เก็บไว้ในเครื่องตู้นั้น ๆ:
+                  <ul class="small mb-0 mt-1">
+                    <li><b>ชื่อจุดบริการ (ชื่อตู้)</b> — แสดงบนบัตรคิว ("ระบบตู้ KIOS : ...") และใช้รายงานสถานะในหน้า Admin</li>
+                    <li><b>เวลาเปิด / ปิดบริการ</b> — หน้าตู้จะเข้าโหมดปิดบริการนอกเวลาอัตโนมัติ</li>
+                    <li><b>แนวจอ</b> — แนวตั้ง / แนวนอน</li>
+                    <li><b>ทดสอบปริ้นบัตร</b> — ยืนยันเครื่องปริ้นและฟอร์แมตก่อนใช้งาน</li>
+                  </ul>
+                </div></div>
+                <div class="m-note">การตั้งค่าเฉพาะตู้เก็บในเครื่องตู้ (localStorage) — ส่วนที่ตั้งจากหน้า Admin เป็นค่ากลางที่มีผลทุกตู้ ทั้งสองส่วนทำงานร่วมกัน</div>
+              </div>
+
+              <!-- ================= 5. Chrome Desktop ================= -->
+              <div class="tab-pane fade" id="m-chrome">
+                <h5>การนำไปเซ็ต Chrome Desktop ที่เครื่องตู้</h5>
+                <div class="m-step"><div class="n">1</div><div>
+                  <b>สร้าง Shortcut Chrome แบบ Kiosk Mode</b> — คลิกขวาที่ Desktop → New → Shortcut แล้วใส่ Target:
+                  <div class="m-code">"C:\Program Files\Google\Chrome\Application\chrome.exe" --kiosk "http://&lt;IP-Server&gt;:40004" <b>--kiosk-printing</b> --noerrdialogs --disable-session-crashed-bubble --disable-features=TranslateUI</div>
+                  <ul class="small mb-0">
+                    <li><code class="k">--kiosk</code> — เปิดเต็มจอ ไม่มีแถบเครื่องมือ (ผู้ป่วยปิดออกเองไม่ได้)</li>
+                    <li><code class="k">--kiosk-printing</code> — <b>จำเป็น</b>: ปริ้นบัตรคิวอัตโนมัติโดยไม่ขึ้นหน้าต่างยืนยัน (จำนวนใบที่ปริ้นตั้งได้จากหน้า Admin: 1 ใบ หรือ 2 ใบ — default 2 ใบ/บัตร 2 ส่วน)</li>
+                    <li>ใช้ IP Server แทน localhost เมื่อ API รันอยู่เครื่องอื่น</li>
+                  </ul>
+                </div></div>
+                <div class="m-step"><div class="n">2</div><div><b>ให้เปิดเองหลังบูตเครื่อง</b> — กด Win+R พิมพ์ <code class="k">shell:startup</code> แล้วลาก Shortcut ที่สร้างไว้ทิ้งในโฟลเดอร์</div></div>
+                <div class="m-step"><div class="n">3</div><div><b>ตั้งค่าเครื่องปริ้น</b> — ตั้งเครื่องปริ้นบัตรเป็น Default printer และเลือกขนาดกระดาษให้ตรงกับที่ออกแบบไว้ (default ของระบบคือ A3)</div></div>
+                <div class="m-step"><div class="n">4</div><div><b>โปรแกรมอ่านบัตรประชาชน</b> — เปิดโปรแกรมบริการอ่านบัตร (Smart Card Service พอร์ต <code class="k">8189</code>) ไว้ที่เครื่องตู้เสมอ และตั้งให้เริ่มอัตโนมัติหลังบูตด้วย</div></div>
+                <div class="m-step"><div class="n">5</div><div><b>ตั้งค่าเครื่อง</b> — ปิด Sleep/Hibernate (Control Panel → Power Options), ปิดหน้าจอไม่ให้ดับ, เชื่อมต่ออุปกรณ์เครื่องวัดความดัน / เครื่องวัดส่วนสูงตามคู่มืออุปกรณ์</div></div>
+                <div class="m-warn"><b>ตรวจสอบก่อนเปิดใช้งาน:</b> เปิด <code class="k">http://&lt;IP-Server&gt;:40004/health</code> ในเบราว์เซอร์ต้องขึ้น ok · เสียบบัตรทดสอบ 1 รอบจนได้บัตรคิวจริง · ทดสอบปริ้นจากหน้าตั้งค่าตู้</div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ USERS ============ -->
+      <div class="table-section" id="section-users">
+        <div class="card">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <span><i class="fas fa-users-cog mr-1"></i> ผู้ใช้งานระบบผู้ดูแล</span>
+            <button class="btn btn-sm btn-success" id="user-add"><i class="fas fa-plus mr-1"></i>เพิ่มผู้ใช้</button>
+          </div>
+          <div class="card-body p-0"><div class="table-responsive">
+            <table class="table table-hover mb-0"><thead><tr>
+              <th>ชื่อผู้ใช้</th><th>ชื่อ-นามสกุล</th><th>สิทธิ์</th><th>สถานะ</th><th>เข้าใช้ล่าสุด</th><th style="width:130px;"></th>
+            </tr></thead><tbody id="users-tbody"></tbody></table>
+          </div></div>
+        </div>
+      </div>
+
+    </section>
+  </div>
+</div>
+
+<!-- Modal: เพิ่ม/แก้ไข คิวรวมคลินิก -->
+<div class="modal fade" id="qgModal">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h4 class="modal-title" id="qgModal-title">เพิ่มคลินิกเข้ากลุ่มคิวรวม</h4>
+        <button type="button" class="close" data-dismiss="modal" aria-label="ปิด">&times;</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="qg-id">
+        <div class="form-group">
+          <label>เลือกคลินิกจาก HIS (ไม่บังคับ — เลือกเพื่อกรอกอัตโนมัติ)</label>
+          <select class="form-control" id="qg-cln-picker">
+            <option value="">-- เลือกคลินิก หรือพิมพ์รหัสเองด้านล่าง --</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <div class="form-group col-md-4">
+            <label>รหัสคลินิก (cln) <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" id="qg-cln" placeholder="เช่น k0200">
+          </div>
+          <div class="form-group col-md-8">
+            <label>ชื่อคลินิก (อ้างอิง)</label>
+            <input type="text" class="form-control" id="qg-cln-name" placeholder="เช่น คลินิกล้างไตทางช่องท้อง">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group col-md-4">
+            <label>รหัสกลุ่มคิวรวม <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" id="qg-group-code" list="qg-group-datalist" placeholder="เช่น O7">
+            <datalist id="qg-group-datalist"></datalist>
+          </div>
+          <div class="form-group col-md-8">
+            <label>ชื่อกลุ่มคิวรวม</label>
+            <input type="text" class="form-control" id="qg-group-name" placeholder="เช่น กลุ่มคลินิกโรคไต">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>โหมดการรันคิว</label>
+          <select class="form-control" id="qg-mode">
+            <option value="q4u">q4u — ส่งรหัสกลุ่ม (group_code) ให้ระบบ Q4U รันคิวรวม</option>
+            <option value="local">local — รันเลขคิวรายวันเองใน Kiosk (เช่น ต001, ต002, ต003)</option>
+          </select>
+        </div>
+        <div class="form-row" id="qg-local-fields">
+          <div class="form-group col-md-6">
+            <label>ตัวอักษรนำหน้าคิว (Prefix)</label>
+            <input type="text" class="form-control" id="qg-prefix" value="ต" placeholder="เช่น ต หรือ A">
+          </div>
+          <div class="form-group col-md-6">
+            <label>จำนวนหลักตัวเลข</label>
+            <input type="number" class="form-control" id="qg-pad" value="3" min="1" max="6">
+          </div>
+          <div class="col-12">
+            <div class="alert alert-light border py-2 mb-2" style="font-size:.88rem;">
+              ตัวอย่างเลขคิว: <b class="text-primary" id="qg-preview">ต001, ต002, ต003</b>
+            </div>
+          </div>
+        </div>
+        <div class="custom-control custom-switch mt-2">
+          <input type="checkbox" class="custom-control-input" id="qg-active" checked>
+          <label class="custom-control-label" for="qg-active">เปิดใช้งานคิวรวมสำหรับคลินิกนี้</label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-default" data-dismiss="modal">ยกเลิก</button>
+        <button type="button" class="btn btn-primary" id="qg-save"><i class="fas fa-save mr-1"></i>บันทึก</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: row editor (generic) -->
+<div class="modal fade" id="rowModal">
+  <div class="modal-dialog modal-lg"><div class="modal-content">
+    <div class="modal-header"><h4 class="modal-title" id="rowModal-title">แก้ไขข้อมูล</h4><button type="button" class="close" data-dismiss="modal" aria-label="ปิด">&times;</button></div>
+    <div class="modal-body"><form id="rowModal-form"></form><div id="rowModal-note" class="text-warning small"></div></div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-default" data-dismiss="modal">ยกเลิก</button>
+      <button type="button" class="btn btn-primary" id="rowModal-save"><i class="fas fa-save mr-1"></i>บันทึก</button>
+    </div>
+  </div></div>
+</div>
+
+<!-- Modal: ยืนยันการลบด้วย hcode -->
+<div class="modal fade" id="confirmDeleteModal" data-backdrop="static">
+  <div class="modal-dialog">
+    <div class="modal-content border-danger">
+      <div class="modal-header bg-danger text-white">
+        <h4 class="modal-title"><i class="fas fa-exclamation-triangle mr-2"></i>ยืนยันการลบ</h4>
+        <button type="button" class="close text-white" data-dismiss="modal" aria-label="ปิด">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="confirmDeleteDetail" class="mb-3" style="font-size:.95rem;"></div>
+        <div class="alert alert-warning py-2 mb-3" style="font-size:.85rem;">
+          <i class="fas fa-key mr-1"></i> การลบต้องยืนยันด้วย <b>hcode ของโรงพยาบาล</b> (รหัสเดียวกับที่ใช้เข้าสู่ระบบ)
+        </div>
+        <div class="form-group mb-1">
+          <label for="confirm-delete-hcode" style="font-weight:500;">hcode ของโรงพยาบาล</label>
+          <input type="password" inputmode="numeric" autocomplete="off" id="confirm-delete-hcode"
+                 class="form-control text-center" style="font-size:1.4rem;letter-spacing:.4rem;font-weight:600;" placeholder="กรอก hcode">
+        </div>
+        <div class="text-danger" id="confirm-delete-error" style="display:none;font-size:.85rem;"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-default" data-dismiss="modal">ยกเลิก</button>
+        <button type="button" class="btn btn-danger" id="confirmDeleteOk"><i class="fas fa-trash mr-1"></i>ยืนยันการลบ</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: change password -->
+<div class="modal fade" id="passModal">
+  <div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header"><h4 class="modal-title">เปลี่ยนรหัสผ่าน</h4><button type="button" class="close" data-dismiss="modal" aria-label="ปิด">&times;</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label>รหัสผ่านปัจจุบัน</label><input type="password" class="form-control" id="pass-old"></div>
+      <div class="form-group"><label>รหัสผ่านใหม่ (อย่างน้อย 6 ตัวอักษร)</label><input type="password" class="form-control" id="pass-new"></div>
+      <div class="form-group"><label>ยืนยันรหัสผ่านใหม่</label><input type="password" class="form-control" id="pass-new2"></div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-default" data-dismiss="modal">ยกเลิก</button>
+      <button type="button" class="btn btn-primary" id="pass-save">บันทึก</button>
+    </div>
+  </div></div>
+</div>
+
+<script src="/public/plugins/jquery/jquery.min.js"></script>
+<script src="/public/plugins/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script src="/public/dist/js/adminlte.min.js"></script>
+<script src="/public/plugins/toastr/toastr.min.js"></script>
+<script src="/public/plugins/sweetalert2/sweetalert2.min.js"></script>
+<script src="/public/plugins/tabulator/tabulator.min.js"></script>
+<script src="/public/plugins/chart.js/Chart.min.js"></script>
+<script src="/public/plugins/pdfjs/pdf.min.js"></script>
+<script>
+/*==================== Base helpers ====================*/
+const TOKEN_KEY = 'kios_admin_token';
+function token() { return sessionStorage.getItem(TOKEN_KEY); }
+function api(opts) {
+  opts = opts || {};
+  return $.ajax($.extend({
+    headers: { Authorization: 'Bearer ' + token() },
+    contentType: 'application/json',
+  }, opts)).fail(function (xhr) {
+    if (xhr.status === 401) { sessionStorage.removeItem(TOKEN_KEY); window.location.href = '/admin/login'; }
+  });
+}
+function toastOk(msg) { toastr.success(msg); }
+function toastErr(msg) { toastr.error(msg || 'เกิดข้อผิดพลาด'); }
+
+/* Modal ยืนยันการลบด้วย hcode (Bootstrap modal) — คืนค่า hcode ที่กรอก หรือ null ถ้ายกเลิก
+   (server จะตรวจซ้ำอีกครั้งก่อนลบจริง) */
+function confirmHcodeModal(detailHtml) {
+  return new Promise((resolve) => {
+    const $modal = $('#confirmDeleteModal');
+    $('#confirmDeleteDetail').html(detailHtml);
+    $('#confirm-delete-hcode').val('');
+    $('#confirm-delete-error').hide();
+
+    $modal.off('shown.bs.modal').on('shown.bs.modal', () => $('#confirm-delete-hcode').trigger('focus'));
+    $modal.off('click', '#confirmDeleteOk').on('click', '#confirmDeleteOk', () => {
+      const val = $('#confirm-delete-hcode').val().trim();
+      if (!val) {
+        $('#confirm-delete-error').text('กรุณากรอก hcode เพื่อยืนยันการลบ').show();
+        return;
+      }
+      $modal.modal('hide');
+      resolve(val);
+    });
+    // ปิด modal โดยไม่กดยืนยัน (กดยกเลิก / X / กดปิด) = ยกเลิกการลบ (resolve ซ้ำไม่มีผลแล้ว)
+    $modal.off('hidden.bs.modal').on('hidden.bs.modal', () => resolve(null));
+    // กด Enter ในช่อง hcode = ยืนยัน
+    $('#confirm-delete-hcode').off('keypress').on('keypress', e => {
+      if (e.key === 'Enter') { e.preventDefault(); $('#confirmDeleteOk').trigger('click'); }
+    });
+
+    $modal.modal('show');
+  });
+}
+function esc(s) { return $('<div>').text(s === null || s === undefined ? '' : String(s)).html(); }
+function fmtDT(s) { return s ? String(s).replace('T', ' ').substring(0, 19) : '-'; }
+
+let ME = null;
+let CURRENT_MAP_TABLE = 'kios_pttype_map';
+
+/*==================== Router ====================*/
+const SECTION_TITLES = {
+  dashboard: 'แดชบอร์ด', kios: 'สถานะตู้ KIOS',
+  map: 'จัดการข้อมูลสิทธิ์ (kios_pttype_map / kios_pttype_map_cln)',
+  'queue-group': 'คิวรวมคลินิก (Shared Queue Group)',
+  settings: 'ตั้งค่าระบบ', designer: 'ออกแบบบัตรคิว', manual: 'คู่มือการใช้งานระบบ', users: 'ผู้ใช้งาน',
+};
+function route() {
+  let hash = (location.hash || '#dashboard').replace('#', '') || 'dashboard';
+  if (!SECTION_TITLES[hash]) hash = 'dashboard';
+  $('.table-section').removeClass('active');
+  $('#section-' + hash).addClass('active');
+  $('#page-title').text(SECTION_TITLES[hash]);
+  $('.nav-sidebar .nav-link').removeClass('active');
+  $('.nav-sidebar .nav-link[href="#' + hash + '"]').addClass('active');
+  if (hash === 'dashboard') loadDashboard();
+  if (hash === 'kios') loadKiosStatus();
+  if (hash === 'map') { MAPPER.ensure(); }
+  if (hash === 'queue-group') loadQueueGroups();
+  if (hash === 'settings') loadSettings();
+  if (hash === 'designer') DESIGNER.ensure();
+  if (hash === 'users') loadUsers();
+}
+window.addEventListener('hashchange', route);
+
+/*==================== Dashboard ====================*/
+let timeChart = null;
+async function loadDashboard() {
+    try {
+    const d = await api({ url: '/admin/api/dashboard', method: 'GET' });
+    const today = Array.isArray(d.today) ? (d.today[0] || {}) : (d.today || {});
+    const t = today.error ? {} : today;
+    $('#d-cVn').text(t.cVn ?? '-');
+    $('#d-cHN').text(t.cHN ?? '-');
+    $('#d-finish').text(t.finish ?? '-');
+    $('#d-kiosks').html(`${d.kiosks.online}<small style="font-size:.55em">/${d.kiosks.total} ตู้</small>`);
+
+    const labels = ['00:00-06:59', '07:00-15:59', '16:00-19:59', '16:00-23:59'];
+    const data = [Number(t.time_00_07 || 0), Number(t.time_07_16 || 0), Number(t.time_16_20 || 0), Number(t.time_16_00 || 0)];
+    if (timeChart) timeChart.destroy();
+    timeChart = new Chart($('#time-chart'), {
+      type: 'bar',
+      data: { labels, datasets: [{ label: 'จำนวนผู้รับบริการ', data, backgroundColor: 'rgba(60,141,188,.75)' }] },
+      options: { legend: { display: false }, scales: { yAxes: [{ ticks: { beginAtZero: true, precision: 0 } }] } },
+    });
+
+    $('#dash-kiosks-table tbody').html(d.kiosks_detail.length === 0
+      ? '<tr><td colspan="5" class="text-muted text-center py-3">ยังไม่มีตู้ส่งสัญญาณ (heartbeat) — เปิดหน้าตู้ KIOS เพื่อเริ่มการทำงาน</td></tr>'
+      : d.kiosks_detail.map(k => `<tr>
+          <td><b>${esc(k.kios_name)}</b></td><td>${esc(k.ip || '-')}</td>
+          <td>${k.online ? '<span class="badge badge-success online-badge">ออนไลน์</span>' : '<span class="badge badge-danger online-badge">ออฟไลน์</span>'}</td>
+          <td>${k.online ? `<span class="text-success">${esc(k.online_duration || '-')}</span>` : `<span class="text-danger">${esc(k.offline_duration || '-')}</span>`}</td>
+          <td>${esc(fmtDT(k.last_seen))}</td></tr>`).join(''));
+
+    $('#dash-alerts').html(d.alerts.length === 0 ? '<span class="text-muted">ไม่มีแจ้งเตือน</span>'
+      : d.alerts.map(a => `<div class="alert ${a.cleared ? 'alert-success' : 'alert-warning'} py-2 mb-2" style="font-size:.85rem;">
+          <b><i class="fas ${a.cleared ? 'fa-check-circle' : 'fa-exclamation-triangle'} mr-1"></i>${esc(a.kios_name || '-')}</b><br>
+          ${esc(a.message)}
+          <div class="text-muted" style="font-size:.75rem;">${esc(a.elapsed_human || '')} · ${esc(fmtDT(a.cleared ? a.cleared_at : a.sent_at))}</div>
+        </div>`).join(''));
+
+    const h = await $.get('/health');
+    $('#dash-health').html(`
+      <table class="table table-sm mb-0" style="font-size:.88rem;">
+        <tr><td>ระบบทำงาน (uptime)</td><td>${Math.floor(h.uptime_sec / 3600)} ชม. ${Math.floor(h.uptime_sec % 3600 / 60)} นาที</td></tr>
+        <tr><td>หน่วยความจำ</td><td>${h.memory_mb} MB</td></tr>
+        <tr><td>Node.js</td><td>${esc(h.node)}</td></tr>
+        <tr><td>ฐานข้อมูล settings</td><td>${h.settings_ready ? '<span class="text-success">เชื่อมต่อปกติ</span>' : '<span class="text-danger">ยังเชื่อมต่อไม่ได้ (ใช้ค่า env/default)</span>'}</td></tr>
+      </table>`);
+  } catch (e) { console.error(e); }
+}
+
+/*==================== Kiosk status ====================*/
+let kiosTable = null;
+let kiosUsageCharts = {};
+let KIOS_VIEW = 'table';
+function onlineFormatter(cell) {
+  return cell.getValue() ? '<span class="badge badge-success online-badge">ออนไลน์</span>' : '<span class="badge badge-danger online-badge">ออฟไลน์</span>';
+}
+
+async function loadKiosStatus() {
+  const d = await api({ url: '/admin/api/kios_status', method: 'GET' });
+  
+  // ดึงข้อมูลสถิติการใช้งานย้อนหลัง 7 วัน
+  let usageData = { labels: [], dailyMax: [], kiosks: [] };
+  try {
+    usageData = await api({ url: '/admin/api/kios_status/usage', method: 'GET' });
+  } catch (e) { console.error('Usage fetch failed', e); }
+
+  const rows = d.rows.map(r => ({ 
+    ...r, 
+    seen_min: r.sec_since_seen !== null ? Math.floor(r.sec_since_seen / 60) + ' นาทีที่แล้ว' : '-' 
+  }));
+
+  if (!kiosTable) {
+    kiosTable = new Tabulator('#kios-status-table', {
+      data: rows,
+      layout: 'fitColumns',
+      pagination: 'local', paginationSize: 15,
+      columns: [
+        { title: 'ตู้', field: 'kios_name', headerFilter: 'input' },
+        { title: 'IP', field: 'ip' },
+        { title: 'สถานะ', field: 'online', formatter: onlineFormatter, width: 110, headerSort: false },
+        { 
+          title: 'ระยะเวลา', 
+          field: 'online', 
+          width: 160, 
+          headerSort: false, 
+          formatter: (cell) => {
+            const r = cell.getRow().getData();
+            if (r.online) {
+              return `<span class="text-success"><i class="fas fa-arrow-up mr-1"></i>Online ${esc(r.online_duration || '-')}</span>`;
+            }
+            return `<span class="text-danger"><i class="fas fa-arrow-down mr-1"></i>Offline ${esc(r.offline_duration || '-')}</span>`;
+          }
+        },
+        { title: 'สัญญาณล่าสุด', field: 'seen_min' },
+        { title: 'เวลาที่บันทึก', field: 'last_seen', formatter: c => fmtDT(c.getValue()) },
+        { title: 'หน้าจอ', field: 'screen' },
+        { title: 'บัตร', field: 'card_status', formatter: c => c.getValue() ? 'เสียบบัตรอยู่' : '-' },
+        { title: 'ช่วงเวลาบริการ', field: 'service_open', formatter: c => { const r = c.getRow().getData(); return r.service_open ? `${esc(r.service_open)} - ${esc(r.service_close || '')}` : '-'; } },
+        { title: '', field: 'kios_name', headerSort: false, width: 90, formatter: () => '<button class="btn btn-xs btn-outline-danger btn-del-kios" aria-label="ลบตู้นี้"><i class="fas fa-trash"></i></button>', cellClick: async (e, cell) => {
+          const name = cell.getRow().getData().kios_name;
+          const hcode = await confirmHcodeModal(`ลบประวัติสถานะของตู้ <b>"${esc(name)}"</b> ออกจากระบบ (ตู้จะส่ง heartbeat กลับมาเองถ้ายังเปิดอยู่)`);
+          if (hcode === null) return;
+          try {
+            await api({ url: '/admin/api/kios_status/' + encodeURIComponent(name), method: 'DELETE', data: JSON.stringify({ confirm_hcode: hcode }) });
+            toastOk('ลบแล้ว'); loadKiosStatus();
+          } catch (err) { toastErr((err.responseJSON && err.responseJSON.error) || 'ลบไม่สำเร็จ'); }
+        }},
+      ],
+    });
+  } else { kiosTable.replaceData(rows); }
+  
+  // ส่ง usageData เข้าไปด้วย
+  renderKiosCards(rows, usageData);
+}
+setInterval(() => { if ($('#section-kios').hasClass('active')) loadKiosStatus().catch(() => {}); }, 30000);
+setInterval(() => { if ($('#section-dashboard').hasClass('active')) loadDashboard().catch(() => {}); }, 60000);
+ $('#btn-refresh-kios').on('click', () => loadKiosStatus().then(() => toastOk('อัปเดตแล้ว')).catch(() => {}));
+
+/* ---- Card view for KIOS status (additive: new render fn + own delete
+   handler, does not touch the Tabulator table or its cellClick above) ---- */
+async function deleteKiosCard(name) {
+  const hcode = await confirmHcodeModal(`ลบประวัติสถานะของตู้ <b>"${esc(name)}"</b> ออกจากระบบ (ตู้จะส่ง heartbeat กลับมาเองถ้ายังเปิดอยู่)`);
+  if (hcode === null) return;
+  try {
+    await api({ url: '/admin/api/kios_status/' + encodeURIComponent(name), method: 'DELETE', data: JSON.stringify({ confirm_hcode: hcode }) });
+    toastOk('ลบแล้ว'); loadKiosStatus();
+  } catch (err) { toastErr((err.responseJSON && err.responseJSON.error) || 'ลบไม่สำเร็จ'); }
+}
+
+function renderKiosCards(rows, usageData) {
+  const $c = $('#kios-status-cards');
+  
+  // ทำลายกราฟเก่าเพื่อกัน Memory Leak
+  Object.values(kiosUsageCharts).forEach(chart => chart.destroy());
+  kiosUsageCharts = {};
+
+  if (!rows.length) {
+    $c.html('<div class="col-12 text-muted text-center py-4">ยังไม่มีตู้ส่งสัญญาณ (heartbeat) — เปิดหน้าตู้ KIOS เพื่อเริ่มการทำงาน</div>');
+    return;
+  }
+  
+  $c.html(rows.map(r => {
+    // สร้าง ID ที่ปลอดภัยสำหรับ Canvas
+    const chartId = `usage-chart-${r.kios_name.replace(/[^a-zA-Z0-9]/g, '')}`;
+    return `
+    <div class="col-lg-3 col-md-6 col-12 mb-3">
+      <div class="card kios-card ${r.online ? 'is-online' : 'is-offline'}">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <div>
+              <h3 class="kios-card-title">${esc(r.kios_name)}</h3>
+              <div class="kios-card-ip">${esc(r.ip || '-')}</div>
+            </div>
+            ${r.online ? '<span class="badge badge-success online-badge">ออนไลน์</span>' : '<span class="badge badge-danger online-badge">ออฟไลน์</span>'}
+          </div>
+          <ul class="kios-card-meta">
+            <li><i class="fas fa-clock" aria-hidden="true"></i> ${esc(r.seen_min)}</li>
+            ${r.online 
+              ? `<li class="text-success"><i class="fas fa-arrow-up" aria-hidden="true"></i> Online มาแล้ว ${esc(r.online_duration || '-')}</li>`
+              : `<li class="text-danger"><i class="fas fa-arrow-down" aria-hidden="true"></i> Offline มาแล้ว ${esc(r.offline_duration || '-')}</li>`}
+            <li><i class="fas fa-desktop" aria-hidden="true"></i> ${esc(r.screen || '-')}</li>
+            <li><i class="fas fa-id-card" aria-hidden="true"></i> ${r.card_status ? 'เสียบบัตรอยู่' : '-'}</li>
+            <li><i class="fas fa-business-time" aria-hidden="true"></i> ${r.service_open ? `${esc(r.service_open)} - ${esc(r.service_close || '')}` : '-'}</li>
+          </ul>
+          
+          <!-- ส่วนของกราฟสถิติ -->
+          <div class="kios-chart-section" style="margin-top: 1rem; border-top: 1px dashed var(--border); padding-top: .75rem;">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <span style="font-size:.75rem; color:var(--muted);"><i class="fas fa-chart-line mr-1"></i> สถิติ 7 วัน</span>
+              <span style="font-size:.7rem; color:var(--muted);" id="total-usage-${chartId}">รวม 0 ครั้ง</span>
+            </div>
+            <div style="height: 150px; position: relative;">
+              <canvas id="${chartId}"></canvas>
+            </div>
+          </div>
+
+        </div>
+        
+      </div>
+    </div>`;
+  }).join(''));
+
+  // วาดกราฟเส้นสำหรับแต่ละตู้
+  if (usageData && usageData.labels) {
+    rows.forEach(r => {
+      const chartId = `usage-chart-${r.kios_name.replace(/[^a-zA-Z0-9]/g, '')}`;
+      const ctx = document.getElementById(chartId);
+      if (!ctx) return;
+
+      // หาข้อมูลของตู้นี้
+      const kioskUsage = usageData.kiosks.find(k => k.kios_name === r.kios_name);
+      const counts = kioskUsage ? kioskUsage.counts : [];
+      const total = counts.reduce((a, b) => a + b, 0);
+      $(`#total-usage-${chartId}`).text(`รวม ${total} ครั้ง`);
+
+      // คำนวณสีของ "จุด (Dot)" ตามความหนาแน่นเทียบกับยอดสูงสุดประจำวัน (dailyMax)
+      const pointBackgroundColors = counts.map((val, i) => {
+        const maxVal = usageData.dailyMax[i] || 0;
+        if (val === 0) return '#CBD5E1'; // สีเทาถ้าไม่มีคนมาลงทะเบียนเลย
+        
+        const ratio = val / maxVal; // เทียบสัดส่วน
+        if (ratio <= 0.33) return '#10B981'; // เขียว (น้อย)
+        if (ratio <= 0.66) return '#F59E0B'; // เหลือง (ปานกลาง)
+        return '#EF4444'; // แดง (เยอะที่สุด/หนาแน่น)
+      });
+
+             // แปลงค่า null/undefined ให้เป็น 0 เพื่อกัน Error
+      const safeCounts = counts.map(v => (Number(v) || 0));
+
+      kiosUsageCharts[chartId] = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: usageData.labels || [],
+          datasets: [{
+            label: 'ยอดผู้รับบริการ', 
+            data: safeCounts,
+            borderColor: 'rgba(59, 130, 246, 0.8)',
+            borderWidth: 2,
+            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+            fill: true,
+            tension: 0.3,
+            pointBackgroundColor: pointBackgroundColors,
+            pointBorderColor: '#fff',
+            pointBorderWidth: 1,
+            pointRadius: 4,
+            pointHoverRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                title: (items) => `วันที่ ${items[0].label || ''}`,
+                // รองรับทั้ง Chart.js v2 (yLabel) และ v3 (parsed.y)
+                label: (item) => `ลงทะเบียน: ${item.yLabel ?? item.parsed?.y ?? item.value ?? 0} ครั้ง`
+              }
+            }
+          },
+          scales: {
+            xAxes: [{
+              gridLines: { display: false },
+              ticks: {
+                fontColor: '#94A3B8',
+                fontSize: 9
+              }
+            }],
+            yAxes: [{
+              display: false,
+              ticks: { beginAtZero: true }
+            }]
+          }
+        }
+      });
+    });
+  }
+
+  $('.btn-del-kios-card').off('click').on('click', function () { deleteKiosCard($(this).data('name')); });
+}
+
+$('[data-kiosview]').on('click', function () {
+  const view = $(this).data('kiosview');
+  KIOS_VIEW = view;
+  $('[data-kiosview]').removeClass('btn-primary active').addClass('btn-outline-primary');
+  $(this).removeClass('btn-outline-primary').addClass('btn-primary active');
+  $('#kios-status-table').toggle(view === 'table');
+  $('#kios-status-cards').toggle(view === 'card');
+});
+
+/*==================== Generic Tabulator table manager ====================*/
+class TableManager {
+  constructor(table, mountSel, label) {
+    this.table = table; this.mountSel = mountSel; this.label = label;
+    this.meta = null; this.tab = null; this.searchQ = '';
+  }
+  async ensure() {
+    if (!this.meta) {
+      this.meta = await api({ url: `/admin/api/table/${this.table}`, method: 'GET' });
+      this.build();
+    } else { this.tab.replaceData(); }
+  }
+  build() {
+    const pk = this.meta.pk;
+    const cols = this.meta.columns.map(c => {
+      const isNum = /int|decimal|float|double/i.test(c.type);
+      return {
+        title: c.field, field: c.field,
+        sorter: isNum ? 'number' : 'string',
+        headerFilter: false,
+        editable: false,
+      };
+    });
+    cols.push({
+      title: '', headerSort: false, width: 110,
+      formatter: () => '<button class="btn btn-xs btn-outline-primary btn-edit mr-1" aria-label="แก้ไข"><i class="fas fa-pen"></i></button><button class="btn btn-xs btn-outline-danger btn-del" aria-label="ลบ"><i class="fas fa-trash"></i></button>',
+      cellClick: (e, cell) => {
+        if ($(e.target).hasClass('btn-edit') || $(e.target).parent().hasClass('btn-edit')) this.openEditor(cell.getRow().getData(), false);
+        else if ($(e.target).hasClass('btn-del') || $(e.target).parent().hasClass('btn-del')) this.remove(cell.getRow().getData());
+      },
+    });
+    this.tab = new Tabulator(this.mountSel, {
+      ajaxURL: `/admin/api/table/${this.table}/rows`,
+      ajaxConfig: { method: 'GET', headers: { Authorization: 'Bearer ' + token() } },
+      ajaxParams: { q: this.searchQ },
+      pagination: true, paginationMode: 'remote',
+      paginationSize: 20, paginationSizeSelector: [10, 20, 50, 100],
+      sortMode: 'remote',
+      index: pk || '_rowidx',
+      layout: 'fitColumns',
+      columns: cols,
+      ajaxResponse: (url, params, response) => {
+        // ใส่ _rowidx สำหรับตารางที่ไม่มี PK
+        if (!pk) response.rows.forEach((r, i) => { r._rowidx = i + (params.page - 1) * params.size; });
+        return { data: response.rows, last_page: response.last_page };
+      },
+    });
+  }
+  setSearch(q) { this.searchQ = q; if (this.tab) { this.tab.ajaxParams({ q }); this.tab.setPage(1); } }
+  async openEditor(row, isNew) {
+    const pk = this.meta.pk;
+    $('#rowModal-title').text(`${isNew ? 'เพิ่ม' : 'แก้ไข'}ข้อมูล — ${this.label}`);
+    $('#rowModal-note').text(this.meta.note || '');
+    const $form = $('#rowModal-form').empty();
+    for (const c of this.meta.columns) {
+      if (c.extra && /auto_increment/i.test(c.extra)) continue;
+      const val = isNew ? (c.default === null ? '' : c.default) : (row[c.field] === null ? '' : row[c.field]);
+      const $g = $(`<div class="form-group"><label>${esc(c.field)} <small class="text-muted">(${esc(c.type)})</small></label></div>`);
+      const $inp = $(`<input class="form-control form-control-sm" data-field="${esc(c.field)}">`).val(val);
+      if (/date/i.test(c.type) && /^date$/i.test(c.type)) $inp.attr('placeholder', 'YYYY-MM-DD');
+      $g.append($inp); $form.append($g);
+    }
+    $('#rowModal').data({ manager: this, isNew, row, pk }).modal('show');
+  }
+  async remove(row) {
+    const pk = this.meta.pk;
+    const hcode = await confirmHcodeModal('ข้อมูลที่ลบแล้ว<b>ไม่สามารถกู้คืนได้</b> กรุณาตรวจสอบให้แน่ใจก่อนยืนยัน');
+    if (hcode === null) return;
+    try {
+      if (pk) {
+        await api({ url: `/admin/api/table/${this.table}/rows/${encodeURIComponent(row[pk])}`, method: 'DELETE', data: JSON.stringify({ confirm_hcode: hcode }) });
+      } else {
+        await api({ url: `/admin/api/table/${this.table}/rows/x`, method: 'DELETE', data: JSON.stringify({ orig: row, confirm_hcode: hcode }) });
+      }
+      toastOk('ลบข้อมูลแล้ว'); this.ensure();
+    } catch (e) { toastErr((e.responseJSON && e.responseJSON.error) || 'ลบไม่สำเร็จ'); }
+  }
+}
+
+ $('#rowModal-save').on('click', async function () {
+  const { manager, isNew, row, pk } = $('#rowModal').data();
+  const body = {};
+  $('#rowModal-form input').each(function () { body[$(this).data('field')] = $(this).val(); });
+  try {
+    if (isNew) {
+      await api({ url: `/admin/api/table/${manager.table}/rows`, method: 'POST', data: JSON.stringify(body) });
+    } else if (pk) {
+      await api({ url: `/admin/api/table/${manager.table}/rows/${encodeURIComponent(row[pk])}`, method: 'PUT', data: JSON.stringify(body) });
+    } else {
+      await api({ url: `/admin/api/table/${manager.table}/rows/x`, method: 'PUT', data: JSON.stringify({ ...body, __orig: row }) });
+    }
+    $('#rowModal').modal('hide');
+    toastOk('บันทึกข้อมูลแล้ว'); manager.ensure();
+  } catch (e) { toastErr((e.responseJSON && e.responseJSON.error) || 'บันทึกไม่สำเร็จ'); }
+});
+
+const MAPPER = new TableManager(CURRENT_MAP_TABLE, '#map-tabulator', CURRENT_MAP_TABLE);
+ $('[data-maptable]').on('click', function () {
+  $('[data-maptable]').removeClass('btn-primary').addClass('btn-outline-primary');
+  $(this).removeClass('btn-outline-primary').addClass('btn-primary');
+  CURRENT_MAP_TABLE = $(this).data('maptable');
+  MAPPER.table = CURRENT_MAP_TABLE; MAPPER.label = CURRENT_MAP_TABLE; MAPPER.meta = null; MAPPER.tab = null;
+  $(MAPPER.mountSel).empty();
+  MAPPER.ensure();
+});
+ $('#map-add').on('click', () => MAPPER.meta ? MAPPER.openEditor(null, true) : toastErr('กำลังโหลดโครงสร้างตาราง...'));
+ $('#map-refresh').on('click', () => MAPPER.ensure());
+ $('#map-search-btn').on('click', () => MAPPER.setSearch($('#map-search').val().trim()));
+ $('#map-search').on('keyup', e => { if (e.key === 'Enter') MAPPER.setSearch($(e.currentTarget).val().trim()); });
+
+/*==================== Settings ====================*/
+async function loadSettings() {
+  const d = await api({ url: '/admin/api/settings', method: 'GET' });
+  const byGroup = {};
+  d.settings.forEach(s => { (byGroup[s.group] = byGroup[s.group] || []).push(s); });
+  const $c = $('#settings-container').empty();
+
+  // LINE Notify การ์ดพิเศษ: ปุ่มทดสอบ
+  for (const [group, items] of Object.entries(byGroup)) {
+    const $card = $(`<div class="card settings-group mb-3">
+      <div class="card-header"><i class="fas fa-cog mr-1"></i> ${esc(items[0].group_label)}</div>
+      <div class="card-body"></div></div>`);
+    const $body = $card.find('.card-body');
+    for (const s of items) {
+      const id = 'set-' + s.key;
+      let input;
+      if (s.key === 'kiosk_logo_url') {
+        input = `<div class="form-group"><label for="${id}">${esc(s.label)}</label>
+          <div class="input-group input-group-sm">
+            <input type="text" class="form-control" id="${id}" data-key="${s.key}" data-type="string" value="${esc(String(s.value))}">
+            <div class="input-group-append"><button class="btn btn-outline-primary" type="button" id="btn-upload-kiosk-logo"><i class="fas fa-upload mr-1"></i>เลือกไฟล์</button></div>
+          </div>
+          <input type="file" id="kiosk-logo-file" accept="image/png,image/jpeg" class="d-none">
+          <div class="hint">รองรับ PNG/JPG ขนาดไม่เกิน 5 MB — อัปโหลดแล้วมีผลกับตู้เมื่อโหลดการตั้งค่ารอบถัดไป</div></div>`;
+      } else if (s.type === 'bool') {
+        input = `<div class="form-group">
+          <label for="${id}">${esc(s.label)}</label><br>
+          <input type="checkbox" id="${id}" data-key="${s.key}" data-type="bool" ${s.value ? 'checked' : ''} data-toggle="toggle">
+          <span class="hint">เปิด / ปิด</span></div>`;
+      } else if (s.type === 'int') {
+        input = `<div class="form-group"><label for="${id}">${esc(s.label)}</label>
+          <input type="number" class="form-control form-control-sm" id="${id}" data-key="${s.key}" data-type="int" value="${s.value}">
+          ${s.env ? `<div class="hint">env: ${esc(s.env)}</div>` : ''}</div>`;
+      } else if (s.type === 'secret') {
+        const state = s.value === '__DEFAULT__' ? '<span class="badge badge-secondary secret-state">ใช้ค่าเริ่มต้น</span>' : '<span class="badge badge-info secret-state">ตั้งค่าแล้ว</span>';
+        input = `<div class="form-group"><label for="${id}">${esc(s.label)} ${state}</label>
+          <div class="input-group input-group-sm">
+            <input type="password" class="form-control" id="${id}" data-key="${s.key}" data-type="secret" placeholder="เว้นว่าง = ไม่เปลี่ยนแปลง" autocomplete="new-password">
+            <div class="input-group-append"><button class="btn btn-outline-secondary btn-reset-secret" data-key="${s.key}" type="button" title="กลับไปใช้ค่าเริ่มต้น">↺ ค่าเริ่มต้น</button></div>
+          </div>
+          ${s.env ? `<div class="hint">env: ${esc(s.env)}</div>` : ''}</div>`;
+      } else if (s.type === 'string' && Array.isArray(s.options) && s.options.length > 0) {
+        const opts = s.options.map(o => `<option value="${esc(o)}" ${String(s.value) === o ? 'selected' : ''}>${esc(o)}</option>`).join('');
+        input = `<div class="form-group"><label for="${id}">${esc(s.label)}</label>
+          <select class="form-control form-control-sm" id="${id}" data-key="${s.key}" data-type="string">${opts}</select>
+          ${s.env ? `<div class="hint">env: ${esc(s.env)}</div>` : ''}</div>`;
+      } else {
+        input = `<div class="form-group"><label for="${id}">${esc(s.label)}</label>
+          <input type="text" class="form-control form-control-sm" id="${id}" data-key="${s.key}" data-type="string" value="${esc(String(s.value))}">
+          ${s.env ? `<div class="hint">env: ${esc(s.env)}</div>` : ''}</div>`;
+      }
+      $body.append(input);
+    }
+    // ปุ่มพิเศษ
+    if (group === 'line_notify') {
+      $body.append(`<button class="btn btn-sm btn-outline-success mt-2" id="btn-test-line"><i class="fab fa-line mr-1"></i>ทดสอบส่ง LINE Notify</button>`);
+    }
+    if (group === 'minio') {
+      $body.append(`<button class="btn btn-sm btn-outline-success mt-2" id="btn-test-minio"><i class="fas fa-server mr-1"></i>ทดสอบการเชื่อมต่อ MinIO</button>`);
+    }
+    $body.append(`<button class="btn btn-sm btn-primary mt-2 float-right btn-save-group">บันทึกกลุ่มนี้</button>`);
+    $card.data('group', group);
+    $c.append($card);
+  }
+
+    $('.btn-reset-secret').on('click', function () {
+    const key = $(this).data('key');
+    $(`#set-${key}`).data('reset', true).attr('placeholder', 'จะกลับไปใช้ค่าเริ่มต้น').val('');
+    });
+
+  $('#btn-upload-kiosk-logo').off('click').on('click', function () { $('#kiosk-logo-file').trigger('click'); });
+  $('#kiosk-logo-file').off('change').on('change', async function () {
+    const file = this.files && this.files[0];
+    if (!file) return;
+    const form = new FormData();
+    form.append('file', file);
+    try {
+      const res = await fetch('/admin/api/kiosk_logo', {
+        method: 'POST', headers: { Authorization: 'Bearer ' + token() }, body: form
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'อัปโหลดไม่สำเร็จ');
+      $('#set-kiosk_logo_url').val(data.url);
+      toastOk('อัปโหลดโลโก้ Header แล้ว');
+    } catch (e) { toastErr(e.message || 'อัปโหลดไม่สำเร็จ'); }
+    this.value = '';
+  });
+
+  $('.btn-save-group').on('click', async function () {
+    const $card = $(this).closest('.card');
+    const payload = {};
+    $card.find('input[data-key], select[data-key]').each(function () {
+      const $i = $(this), type = $i.data('type');
+      if (type === 'bool') { payload[$i.data('key')] = $i.is(':checked') ? '1' : '0'; return; }
+      if (type === 'secret') {
+        if ($i.data('reset')) { payload[$i.data('key')] = '__RESET__'; }
+        else if ($i.val() !== '') { payload[$i.data('key')] = $i.val(); }
+        return;
+      }
+      payload[$i.data('key')] = $i.val();
+    });
+    try {
+      await api({ url: '/admin/api/settings', method: 'PUT', data: JSON.stringify(payload) });
+      toastOk('บันทึกการตั้งค่าแล้ว — มีผลทันที (บางค่าอาจต้องรอโหลดซ้ำ)');
+      loadSettings();
+    } catch (e) { toastErr((e.responseJSON && e.responseJSON.error) || 'บันทึกไม่สำเร็จ'); }
+  });
+
+  $('#btn-test-line').off('click').on('click', async function () {
+    const tk = $('#set-line_notify_token').val() || undefined;
+    try {
+      const r = await api({ url: '/admin/api/settings/test_line', method: 'POST', data: JSON.stringify({ token: tk }) });
+      if (r.sent) toastOk('ส่งข้อความทดสอบสำเร็จ — เช็ค LINE ของคุณ');
+      else toastErr('ส่งไม่สำเร็จ: ' + (r.error || r.reason));
+    } catch (e) { toastErr('ส่งไม่สำเร็จ'); }
+  });
+
+  $('#btn-test-minio').off('click').on('click', async function () {
+    const body = {
+      endpoint: $('#set-minio_endpoint').val(), port: Number($('#set-minio_port').val()),
+      use_ssl: $('#set-minio_use_ssl').is(':checked'), bucket: $('#set-minio_bucket').val(),
+      access_key: $('#set-minio_access_key').val() || undefined, secret_key: $('#set-minio_secret_key').val() || undefined,
+    };
+    try {
+      const r = await api({ url: '/admin/api/settings/test_minio', method: 'POST', data: JSON.stringify(body) });
+      if (r.ok && r.exists) toastOk(`เชื่อมต่อ MinIO สำเร็จ (bucket "${r.bucket}" พร้อมใช้งาน)`);
+      else if (r.ok && !r.exists) toastErr(`เชื่อมต่อได้ แต่ไม่พบ bucket "${r.bucket}"`);
+      else toastErr('เชื่อมต่อไม่สำเร็จ: ' + r.error);
+    } catch (e) { toastErr('เชื่อมต่อไม่สำเร็จ'); }
+  });
+}
+
+/*==================== Users ====================*/
+async function loadUsers() {
+  const d = await api({ url: '/admin/api/users', method: 'GET' });
+  const isAdmin = ME && ME.role === 'admin';
+  $('#users-tbody').html(d.rows.map(u => `<tr>
+    <td><b>${esc(u.username)}</b></td><td>${esc(u.display_name || '-')}</td>
+    <td>${u.role === 'admin' ? '<span class="badge badge-primary">ผู้ดูแล</span>' : '<span class="badge badge-secondary">ผู้ดูเท่านั้น</span>'}</td>
+    <td>${u.active ? '<span class="text-success">ใช้งาน</span>' : '<span class="text-danger">ปิดใช้งาน</span>'}</td>
+    <td>${esc(fmtDT(u.last_login))}</td>
+    <td>${isAdmin ? `
+      <button class="btn btn-xs btn-outline-primary btn-u-edit" data-id="${u.id}" aria-label="แก้ไขผู้ใช้"><i class="fas fa-pen"></i></button>
+      <button class="btn btn-xs btn-outline-warning btn-u-pass" data-id="${u.id}" data-username="${esc(u.username)}" aria-label="ตั้งรหัสผ่านใหม่"><i class="fas fa-key"></i></button>
+      <button class="btn btn-xs btn-outline-danger btn-u-del" data-id="${u.id}" aria-label="ลบผู้ใช้"><i class="fas fa-trash"></i></button>` : '-'}</td>
+  </tr>`).join(''));
+
+  $('.btn-u-edit').on('click', function () { userEditModal(d.rows.find(x => x.id == $(this).data('id'))); });
+  $('.btn-u-pass').on('click', function () { userPassModal($(this).data('id'), $(this).data('username')); });
+  $('.btn-u-del').on('click', async function () {
+    const hcode = await confirmHcodeModal('ลบบัญชีผู้ใช้ออกจากระบบ (บัญชีจะถูกปิดการใช้งาน)');
+    if (hcode === null) return;
+    try { await api({ url: '/admin/api/users/' + $(this).data('id'), method: 'DELETE', data: JSON.stringify({ confirm_hcode: hcode }) }); toastOk('ลบแล้ว'); loadUsers(); }
+    catch (e) { toastErr((e.responseJSON && e.responseJSON.error) || 'ลบไม่สำเร็จ'); }
+  });
+}
+
+function userEditModal(u) {
+  const isNew = !u;
+  Swal.fire({
+    title: isNew ? 'เพิ่มผู้ใช้' : `แก้ไขผู้ใช้: ${esc(u.username)}`,
+    html: `
+      ${isNew ? '<input id="sw-u" class="swal2-input" placeholder="ชื่อผู้ใช้">' : ''}
+      <input id="sw-d" class="swal2-input" placeholder="ชื่อ-นามสกุล" value="${u && u.display_name ? esc(u.display_name) : ''}">
+      ${isNew ? '<input id="sw-p" type="password" class="swal2-input" placeholder="รหัสผ่าน (≥6 ตัว)">' : ''}
+      <select id="sw-r" class="swal2-input">
+        <option value="admin" ${u && u.role === 'admin' ? 'selected' : ''}>ผู้ดูแล (admin)</option>
+        <option value="viewer" ${u && u.role === 'viewer' ? 'selected' : ''}>ผู้ดูเท่านั้น (viewer)</option>
+      </select>
+      ${!isNew ? '<select id="sw-a" class="swal2-input"><option value="1" ' + (u.active ? 'selected' : '') + '>ใช้งาน</option><option value="0" ' + (!u.active ? 'selected' : '') + '>ปิดใช้งาน</option></select>' : ''}`,
+    showCancelButton: true, confirmButtonText: 'บันทึก', cancelButtonText: 'ยกเลิก',
+    preConfirm: () => ({
+      username: $('#sw-u').val() || undefined,
+      display_name: $('#sw-d').val(),
+      password: $('#sw-p').val() || undefined,
+      role: $('#sw-r').val(),
+      active: $('#sw-a').val() === undefined ? undefined : $('#sw-a').val() === '1',
+    }),
+  }).then(async r => {
+    if (!r.isConfirmed) return;
+    try {
+      if (isNew) await api({ url: '/admin/api/users', method: 'POST', data: JSON.stringify(r.value) });
+      else await api({ url: '/admin/api/users/' + u.id, method: 'PUT', data: JSON.stringify(r.value) });
+      toastOk('บันทึกแล้ว'); loadUsers();
+    } catch (e) { toastErr((e.responseJSON && e.responseJSON.error) || 'บันทึกไม่สำเร็จ'); }
+  });
+}
+
+function userPassModal(id, username) {
+  Swal.fire({
+    title: `ตั้งรหัสผ่านใหม่: ${esc(username)}`,
+    html: '<input id="sw-np" type="password" class="swal2-input" placeholder="รหัสผ่านใหม่ (≥6 ตัว)">',
+    showCancelButton: true, confirmButtonText: 'บันทึก', cancelButtonText: 'ยกเลิก',
+    preConfirm: () => $('#sw-np').val(),
+  }).then(async r => {
+    if (!r.isConfirmed || !r.value) return;
+    try { await api({ url: '/admin/api/users/' + id, method: 'PUT', data: JSON.stringify({ password: r.value }) }); toastOk('ตั้งรหัสผ่านใหม่แล้ว'); }
+    catch (e) { toastErr((e.responseJSON && e.responseJSON.error) || 'ไม่สำเร็จ'); }
+  });
+}
+
+ $('#user-add').on('click', () => userEditModal(null));
+
+/*==================== Queue Group (คิวรวมคลินิก) ====================*/
+let QG_STATE = { rows: [], running: {}, clinics: [] };
+
+function updateQgPreview() {
+  const mode = $('#qg-mode').val();
+  $('#qg-local-fields').toggle(mode === 'local');
+  const prefix = ($('#qg-prefix').val() || 'A').trim();
+  const pad = Math.min(6, Math.max(1, parseInt($('#qg-pad').val(), 10) || 3));
+  const ex = [1, 2, 3].map(n => prefix + String(n).padStart(pad, '0')).join(', ');
+  $('#qg-preview').text(ex);
+}
+
+function renderQueueGroups() {
+  const filterGroup = $('#qg-filter-group').val() || '';
+  const search = ($('#qg-search').val() || '').trim().toLowerCase();
+
+  const groups = {};
+  QG_STATE.rows.forEach(r => {
+    if (!groups[r.group_code]) {
+      groups[r.group_code] = {
+        group_code: r.group_code,
+        group_name: r.group_name || r.group_code,
+        total: 0,
+        activeCount: 0,
+        modes: new Set(),
+        prefix: r.queue_prefix || 'A',
+        pad: r.pad_length || 3,
+      };
+    }
+    const g = groups[r.group_code];
+    g.total++;
+    if (r.active) g.activeCount++;
+    g.modes.add(r.queue_mode || 'q4u');
+  });
+
+  const $cards = $('#qg-summary-cards').empty();
+  const groupKeys = Object.keys(groups);
+  if (groupKeys.length === 0) {
+    $cards.html('<div class="col-12"><div class="alert alert-light border text-muted mb-2">ยังไม่มีกลุ่มคิวรวม กดปุ่ม <b>เพิ่มคลินิกเข้ากลุ่ม</b> เพื่อสร้างกลุ่มใหม่</div></div>');
+  } else {
+    groupKeys.forEach(code => {
+      const g = groups[code];
+      const isLocal = g.modes.has('local') && !g.modes.has('q4u');
+      const isMixed = g.modes.size > 1;
+      const modeBadge = isMixed
+        ? '<span class="badge badge-warning">ผสม (q4u/local)</span>'
+        : (isLocal ? '<span class="badge badge-success">โหมด local (รันเอง)</span>' : '<span class="badge badge-primary">โหมด q4u</span>');
+      const lastNo = QG_STATE.running[code] || 0;
+      const latestText = lastNo > 0 ? (g.prefix + String(lastNo).padStart(g.pad, '0')) : 'ยังไม่มีคิววันนี้';
+      const nextMode = isLocal ? 'q4u' : 'local';
+      const switchLabel = isLocal ? 'สลับทั้งกลุ่มเป็น Q4U' : `สลับทั้งกลุ่มเป็น Local (${g.prefix}001)`;
+
+      $cards.append(`
+        <div class="col-md-6 col-lg-4 mb-2">
+          <div class="card mb-0 h-100">
+            <div class="card-body py-3">
+              <div class="d-flex justify-content-between align-items-start mb-1">
+                <div>
+                  <span class="badge badge-dark mr-1">${esc(g.group_code)}</span>
+                  <b>${esc(g.group_name)}</b>
+                </div>
+                ${modeBadge}
+              </div>
+              <div class="text-muted small mb-2">
+                สมาชิก: <b>${g.activeCount}/${g.total}</b> คลินิกที่เปิดใช้งาน
+                ${isLocal || isMixed ? ` · คิวล่าสุดวันนี้: <b class="text-success">${esc(latestText)}</b>` : ''}
+              </div>
+              <div class="d-flex flex-wrap" style="gap:6px;">
+                <button class="btn btn-xs btn-outline-primary qg-bulk-mode" data-group="${esc(g.group_code)}" data-mode="${nextMode}">
+                  <i class="fas fa-exchange-alt mr-1"></i>${esc(switchLabel)}
+                </button>
+                ${(isLocal || isMixed) ? `<button class="btn btn-xs btn-outline-danger qg-reset-run" data-group="${esc(g.group_code)}"><i class="fas fa-undo mr-1"></i>รีเซ็ตเลขวันนี้</button>` : ''}
+              </div>
+            </div>
+          </div>
+        </div>
+      `);
+    });
+  }
+
+  const prevFilter = $('#qg-filter-group').val();
+  $('#qg-filter-group').html('<option value="">แสดงทุกกลุ่ม</option>' + groupKeys.map(k => `<option value="${esc(k)}">${esc(k)} — ${esc(groups[k].group_name)}</option>`).join(''));
+  if (prevFilter && groups[prevFilter]) $('#qg-filter-group').val(prevFilter);
+  $('#qg-group-datalist').html(groupKeys.map(k => `<option value="${esc(k)}">${esc(groups[k].group_name)}</option>`).join(''));
+
+  const filtered = QG_STATE.rows.filter(r => {
+    if (filterGroup && r.group_code !== filterGroup) return false;
+    if (search) {
+      const hay = `${r.cln} ${r.cln_name || ''} ${r.group_code} ${r.group_name || ''}`.toLowerCase();
+      if (!hay.includes(search)) return false;
+    }
+    return true;
+  });
+
+  if (filtered.length === 0) {
+    $('#qg-tbody').html('<tr><td colspan="7" class="text-center text-muted py-4">ไม่พบรายการคลินิก</td></tr>');
+    return;
+  }
+
+  $('#qg-tbody').html(filtered.map(r => {
+    const isLocal = (r.queue_mode || 'q4u') === 'local';
+    const modeHtml = isLocal
+      ? '<span class="badge badge-success">local (รันเอง)</span>'
+      : '<span class="badge badge-primary">q4u (ส่ง Q4U)</span>';
+    const fmtHtml = isLocal
+      ? `<code>${esc((r.queue_prefix || 'A') + String(1).padStart(r.pad_length || 3, '0'))}</code>, <code>${esc((r.queue_prefix || 'A') + String(2).padStart(r.pad_length || 3, '0'))}</code>...`
+      : `<span class="text-muted">ส่ง <code>${esc(r.group_code)}</code> → Q4U</span>`;
+    return `
+      <tr>
+        <td><span class="badge badge-dark mr-1">${esc(r.group_code)}</span><small class="text-muted d-block">${esc(r.group_name || '')}</small></td>
+        <td><code>${esc(r.cln)}</code></td>
+        <td>${esc(r.cln_name || '-')}</td>
+        <td>${modeHtml}</td>
+        <td>${fmtHtml}</td>
+        <td class="text-center">
+          <div class="custom-control custom-switch">
+            <input type="checkbox" class="custom-control-input qg-toggle" id="qg-sw-${r.id}" data-id="${r.id}" ${r.active ? 'checked' : ''}>
+            <label class="custom-control-label" for="qg-sw-${r.id}"></label>
+          </div>
+        </td>
+        <td class="text-right">
+          <button class="btn btn-xs btn-outline-primary qg-edit mr-1" data-id="${r.id}" title="แก้ไข"><i class="fas fa-edit"></i></button>
+          <button class="btn btn-xs btn-outline-danger qg-del" data-id="${r.id}" title="ลบ"><i class="fas fa-trash"></i></button>
+        </td>
+      </tr>
+    `;
+  }).join(''));
+}
+
+async function loadQueueGroups() {
+  try {
+    const d = await api({ url: '/admin/api/queue-groups', method: 'GET' });
+    QG_STATE.rows = d.rows || [];
+    QG_STATE.running = {};
+    (d.running || []).forEach(x => { QG_STATE.running[x.group_code] = Number(x.last_no) || 0; });
+    QG_STATE.clinics = d.clinics || [];
+
+    const $picker = $('#qg-cln-picker');
+    $picker.html('<option value="">-- เลือกคลินิก หรือพิมพ์รหัสเองด้านล่าง --</option>' +
+      QG_STATE.clinics.map(c => `<option value="${esc(c.cln)}" data-name="${esc(c.namecln || c.dspname || '')}">${esc(c.cln)} — ${esc(c.namecln || c.dspname || '')}</option>`).join('')
+    );
+    renderQueueGroups();
+  } catch (e) {
+    const msg = (e.responseJSON && e.responseJSON.error) || 'โหลดข้อมูลคิวรวมไม่สำเร็จ';
+    $('#qg-tbody').html(`<tr><td colspan="7" class="text-center text-danger py-4">${esc(msg)}</td></tr>`);
+  }
+}
+
+function openQgModal(row) {
+  const isEdit = !!row;
+  $('#qgModal-title').text(isEdit ? `แก้ไขคลินิกคิวรวม (${row.cln})` : 'เพิ่มคลินิกเข้ากลุ่มคิวรวม');
+  $('#qg-id').val(isEdit ? row.id : '');
+  $('#qg-cln-picker').val(isEdit ? row.cln : '');
+  $('#qg-cln').val(isEdit ? row.cln : '');
+  $('#qg-cln-name').val(isEdit ? (row.cln_name || '') : '');
+  $('#qg-group-code').val(isEdit ? row.group_code : 'O7');
+  $('#qg-group-name').val(isEdit ? (row.group_name || '') : 'กลุ่มคลินิกโรคไต');
+  $('#qg-mode').val(isEdit ? (row.queue_mode || 'q4u') : 'q4u');
+  $('#qg-prefix').val(isEdit ? (row.queue_prefix || 'ต') : 'ต');
+  $('#qg-pad').val(isEdit ? (row.pad_length || 3) : 3);
+  $('#qg-active').prop('checked', isEdit ? !!row.active : true);
+  updateQgPreview();
+  $('#qgModal').modal('show');
+}
+
+$('#qg-add').on('click', () => openQgModal(null));
+$('#qg-refresh').on('click', loadQueueGroups);
+$('#qg-filter-group').on('change', renderQueueGroups);
+$('#qg-search').on('input', renderQueueGroups);
+$('#qg-mode, #qg-prefix, #qg-pad').on('change input', updateQgPreview);
+
+$('#qg-cln-picker').on('change', function () {
+  const cln = $(this).val();
+  if (!cln) return;
+  const name = $(this).find(':selected').data('name') || '';
+  $('#qg-cln').val(cln);
+  if (name) $('#qg-cln-name').val(name);
+});
+
+$('#qg-group-code').on('change', function () {
+  const code = $(this).val().trim();
+  const match = QG_STATE.rows.find(r => r.group_code === code);
+  if (match) {
+    if (!$('#qg-group-name').val().trim() && match.group_name) $('#qg-group-name').val(match.group_name);
+    $('#qg-mode').val(match.queue_mode || 'q4u');
+    $('#qg-prefix').val(match.queue_prefix || 'ต');
+    $('#qg-pad').val(match.pad_length || 3);
+    updateQgPreview();
+  }
+});
+
+$('#qg-save').on('click', async function () {
+  const id = $('#qg-id').val();
+  const body = {
+    cln: $('#qg-cln').val().trim(),
+    cln_name: $('#qg-cln-name').val().trim(),
+    group_code: $('#qg-group-code').val().trim(),
+    group_name: $('#qg-group-name').val().trim(),
+    queue_mode: $('#qg-mode').val(),
+    queue_prefix: $('#qg-prefix').val().trim() || 'A',
+    pad_length: parseInt($('#qg-pad').val(), 10) || 3,
+    active: $('#qg-active').is(':checked') ? 1 : 0,
+  };
+  if (!body.cln || !body.group_code) return toastErr('กรุณาระบุรหัสคลินิก และรหัสกลุ่มคิวรวม');
+  try {
+    if (id) {
+      await api({ url: `/admin/api/queue-groups/${id}`, method: 'PUT', data: JSON.stringify(body) });
+      toastOk('อัปเดตข้อมูลคิวรวมแล้ว');
+    } else {
+      await api({ url: '/admin/api/queue-groups', method: 'POST', data: JSON.stringify(body) });
+      toastOk('เพิ่มคลินิกเข้ากลุ่มคิวรวมแล้ว');
+    }
+    $('#qgModal').modal('hide');
+    loadQueueGroups();
+  } catch (e) {
+    toastErr((e.responseJSON && e.responseJSON.error) || 'บันทึกไม่สำเร็จ');
+  }
+});
+
+$(document).on('change', '.qg-toggle', async function () {
+  const id = $(this).data('id');
+  const active = $(this).is(':checked') ? 1 : 0;
+  try {
+    await api({ url: `/admin/api/queue-groups/${id}`, method: 'PUT', data: JSON.stringify({ active }) });
+    toastOk(active ? 'เปิดใช้งานคิวรวมแล้ว' : 'ปิดใช้งานคิวรวมแล้ว (กลับไปออกคิวแยก)');
+    loadQueueGroups();
+  } catch (e) {
+    toastErr((e.responseJSON && e.responseJSON.error) || 'อัปเดตไม่สำเร็จ');
+    loadQueueGroups();
+  }
+});
+
+$(document).on('click', '.qg-edit', function () {
+  const id = Number($(this).data('id'));
+  const row = QG_STATE.rows.find(r => Number(r.id) === id);
+  if (row) openQgModal(row);
+});
+
+$(document).on('click', '.qg-del', async function () {
+  const id = Number($(this).data('id'));
+  const row = QG_STATE.rows.find(r => Number(r.id) === id);
+  if (!row) return;
+  const hcode = await confirmHcodeModal(`ต้องการลบคลินิก <b>${esc(row.cln)} (${esc(row.cln_name || '')})</b> ออกจากกลุ่มคิวรวม <b>${esc(row.group_code)}</b> หรือไม่?`);
+  if (!hcode) return;
+  try {
+    await api({ url: `/admin/api/queue-groups/${id}`, method: 'DELETE', data: JSON.stringify({ confirm_hcode: hcode }) });
+    toastOk('ลบออกจากกลุ่มคิวรวมแล้ว');
+    loadQueueGroups();
+  } catch (e) {
+    toastErr((e.responseJSON && e.responseJSON.error) || 'ลบไม่สำเร็จ');
+  }
+});
+
+$(document).on('click', '.qg-bulk-mode', async function () {
+  const groupCode = $(this).data('group');
+  const nextMode = $(this).data('mode');
+  try {
+    await api({ url: `/admin/api/queue-groups/group/${encodeURIComponent(groupCode)}/mode`, method: 'PUT', data: JSON.stringify({ queue_mode: nextMode }) });
+    toastOk(`สลับกลุ่ม ${groupCode} เป็นโหมด ${nextMode} แล้ว`);
+    loadQueueGroups();
+  } catch (e) {
+    toastErr((e.responseJSON && e.responseJSON.error) || 'สลับโหมดไม่สำเร็จ');
+  }
+});
+
+$(document).on('click', '.qg-reset-run', async function () {
+  const groupCode = $(this).data('group');
+  const hcode = await confirmHcodeModal(`ต้องการรีเซ็ตเลขคิววันนี้ของกลุ่ม <b>${esc(groupCode)}</b> กลับไปเริ่มนับ 1 ใหม่หรือไม่?`);
+  if (!hcode) return;
+  try {
+    await api({ url: '/admin/api/queue-groups/reset-running', method: 'POST', data: JSON.stringify({ group_code: groupCode, confirm_hcode: hcode }) });
+    toastOk(`รีเซ็ตเลขคิววันนี้ของกลุ่ม ${groupCode} แล้ว`);
+    loadQueueGroups();
+  } catch (e) {
+    toastErr((e.responseJSON && e.responseJSON.error) || 'รีเซ็ตไม่สำเร็จ');
+  }
+});
+
+/*==================== Account ====================*/
+ $('#btn-change-pass').on('click', () => $('#passModal').modal('show'));
+ $('#pass-save').on('click', async function () {
+  if ($('#pass-new').val() !== $('#pass-new2').val()) return toastErr('รหัสผ่านใหม่ไม่ตรงกัน');
+  try {
+    await api({ url: '/admin/api/change_password', method: 'POST', data: JSON.stringify({ old_password: $('#pass-old').val(), new_password: $('#pass-new').val() }) });
+    $('#passModal').modal('hide'); toastOk('เปลี่ยนรหัสผ่านแล้ว');
+  } catch (e) { toastErr((e.responseJSON && e.responseJSON.error) || 'ไม่สำเร็จ'); }
+});
+ $('#btn-logout').on('click', function (e) { e.preventDefault(); sessionStorage.clear(); window.location.href = '/admin/login'; });
+
+/*==================== Ticket Designer (ออกแบบบัตรคิว) ====================*/
+const DESIGNER = (() => {
+  const SCALE = 0.5;
+  const PARAMS = ['vn','hn','cid','fullname','sex','age','pttype','queueNumber','authencode','datetime','kios_name','hospname','clnname','hosp_name','queue30_note1','queue30_note2','slot_type','slot_time','slot_other_items','slot_other_items_block','slot_note','slot_id','slot_no','myq_url','today'];
+  let type = 'queue';
+  let layout = null;        // { enabled, elements: [...] }
+  let sel = new Set();      // multi-select: index ของ element ที่เลือก
+  let ensured = false;
+  let bgReady = false;      // true เมื่อพื้นหลังเป็น PDF จริง (โหมด WYSIWYG)
+  let previewTimer = null;
+  let previewSeq = 0;
+
+  function esc2(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  const selArr = () => [...sel].filter(i => layout && layout.elements[i]).sort((a,b) => a-b);
+
+  /*---------------- ขนาดกระดาษ ----------------*/
+  const PAGE_SIZES = { A3: [842, 1190], A4: [595, 842], A5: [420, 595], letter: [612, 792], legal: [612, 1008] };
+  function pageDims() {
+    const p = (layout && layout.page) || {};
+    if (p.size === 'custom' && Array.isArray(p.custom)) {
+      return { w: Math.max(100, Number(p.custom[0]) || 842), h: Math.max(100, Number(p.custom[1]) || 1190) };
+    }
+    const s = PAGE_SIZES[p.size] || PAGE_SIZES.A3;
+    return { w: s[0], h: s[1] };
+  }
+  function applyPageSize() {
+    const d = pageDims();
+    $('#td-canvas').css({ width: d.w * SCALE + 'px', height: d.h * SCALE + 'px' });
+    $('#td-page-size').val((layout && layout.page && layout.page.size) || 'A3');
+    const isCustom = layout && layout.page && layout.page.size === 'custom';
+    $('#td-page-custom').toggleClass('d-none', !isCustom);
+    if (isCustom) { $('#td-page-w').val(layout.page.custom[0]); $('#td-page-h').val(layout.page.custom[1]); }
+    $('#td-page-margin').val(layout && layout.page ? (layout.page.margin ?? 110) : 110);
+  }
+
+  async function ensure() {
+    if (!ensured) { bindOnce(); ensured = true; }
+    await load();
+  }
+
+  async function load() {
+    try {
+      const d = await api({ url: '/admin/api/ticket_layout?type=' + type, method: 'GET' });
+      layout = d.layout && Array.isArray(d.layout.elements) ? d.layout : { enabled: false, elements: [] };
+    } catch (e) { layout = { enabled: false, elements: [] }; }
+    sel.clear();
+    $('#td-enabled').prop('checked', !!layout.enabled);
+    applyPageSize();
+    renderParams(); renderCanvas(); renderProps();
+    schedulePreview(0);
+  }
+
+  function selectType(t) {
+    type = t;
+    $('.tab-ticket').removeClass('btn-primary').addClass('btn-outline-primary');
+    $('.tab-ticket[data-type="' + t + '"]').removeClass('btn-outline-primary').addClass('btn-primary');
+    load();
+  }
+
+  function setSel(list) { sel = new Set(list); applySelClasses(); renderOverlays(); renderProps(); }
+  function applySelClasses() {
+    $('#td-canvas .td-el').removeClass('sel').each(function () {
+      if (sel.has($(this).data('idx'))) $(this).addClass('sel');
+    });
+  }
+
+  /*---------------- ขนาด element (สำหรับกรอบ/จับมุม/กลุ่ม) ----------------*/
+  function getW(el) { return el.type === 'qr' ? (el.size || 480) : (el.width || 650); }
+  function getH(el) {
+    if (el.type === 'qr') return el.size || 480;
+    if (el.type === 'logo') return el.height || 110;
+    if (el.type === 'notebox') return (el.fontSize || 60) * 2 + 20;
+    return Math.max(1, String(el.content || '').split('\n').length) * (el.fontSize || 60) * 1.25;
+  }
+  function boundingBox(ids) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    ids.forEach(i => {
+      const el = layout.elements[i];
+      x0 = Math.min(x0, el.x); y0 = Math.min(y0, el.y);
+      x1 = Math.max(x1, el.x + getW(el)); y1 = Math.max(y1, el.y + getH(el));
+    });
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  }
+
+  /*---------------- พื้นหลัง PDF จริง (WYSIWYG 100%) ----------------*/
+  // render บัตรจริงด้วย pdfkit (endpoint /admin/api/ticket_preview) แล้ววาดลง canvas พื้นหลังด้วย PDF.js
+  // ทำให้สิ่งที่เห็นในหน้าออกแบบ = ไฟล์ PDF เดียวกับที่ปริ้นจริง ทั้งขนาดและตำแหน่ง
+  function schedulePreview(delay) {
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(renderPreviewBg, delay === 0 ? 0 : 400);
+  }
+
+  async function renderPreviewBg() {
+    if (!window.pdfjsLib) return;
+    const seq = ++previewSeq;
+    try {
+      const r = await fetch('/admin/api/ticket_preview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() },
+        body: JSON.stringify({ type, layout }),
+      });
+      if (!r.ok) throw new Error('preview failed');
+      const buf = await r.arrayBuffer();
+      if (seq !== previewSeq) return;
+      pdfjsLib.GlobalWorkerOptions.workerSrc = '/public/plugins/pdfjs/pdf.worker.min.js';
+      const doc = await pdfjsLib.getDocument({ data: buf }).promise;
+      const page = await doc.getPage(1);
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const viewport = page.getViewport({ scale: SCALE * dpr });
+      const cv = document.getElementById('td-bg');
+      cv.width = Math.round(viewport.width);
+      cv.height = Math.round(viewport.height);
+      await page.render({ canvasContext: cv.getContext('2d'), viewport }).promise;
+      if (seq !== previewSeq) return;
+      if (!bgReady) { bgReady = true; renderCanvas(); }
+    } catch (e) {
+      if (bgReady) { bgReady = false; renderCanvas(); }
+    }
+  }
+
+  /*---------------- render canvas ----------------*/
+  function logoUrl(src) {
+    if (!src) return '';
+    if (src.startsWith('public/')) return '/public/' + src.slice(7);
+    return '/public/img/uploads/' + src.split('/').pop();
+  }
+
+  function renderCanvas() {
+    const $c = $('#td-canvas');
+    $c.toggleClass('bg-ready', bgReady);
+    $c.find('.td-el, .td-gbox, .td-marquee').remove();
+    (layout.elements || []).forEach((el, i) => {
+      const $el = $('<div class="td-el"></div>').attr('data-idx', i).toggleClass('sel', sel.has(i));
+      if (bgReady) {
+        // โหมดพรีวิวจริง: เห็นเนื้อหาจาก PDF พื้นหลังอยู่แล้ว — overlay เป็นกรอบเลือก/ลาก
+        $el.css({ left: el.x * SCALE, top: el.y * SCALE, width: getW(el) * SCALE, height: getH(el) * SCALE, background: 'transparent', border: '' })
+           .attr('data-label', el.type + ' #' + (i + 1));
+      } else if (el.type === 'text') {
+        $el.css({ left: el.x * SCALE, top: el.y * SCALE, width: (el.width || 650) * SCALE,
+                  fontSize: (el.fontSize || 60) * SCALE + 'px', fontFamily: 'THSarabunAdmin', fontWeight: 'bold',
+                  color: el.color || 'black', lineHeight: 1.15 })
+           .text(el.content || '');
+      } else if (el.type === 'qr') {
+        $el.css({ left: el.x * SCALE, top: el.y * SCALE, width: (el.size || 480) * SCALE, height: (el.size || 480) * SCALE,
+                  background: '#f0f0f0', border: '1px solid #333' })
+           .html('<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:10px;color:#555;text-align:center;">QR<br>' + esc2(el.mode || 'track') + '</div>');
+      } else if (el.type === 'logo') {
+        const u = logoUrl(el.src);
+        $el.css({ left: el.x * SCALE, top: el.y * SCALE, width: (el.width || 110) * SCALE, height: (el.height || 110) * SCALE, background: '#fafafa', border: '1px solid #ccc' });
+        const $img = $('<img>').attr('src', u).css({ width: '100%', height: '100%', objectFit: 'contain' })
+          .on('error', function () { $(this).replaceWith('<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:10px;color:#999;">LOGO</div>'); });
+        $el.append($img);
+      } else if (el.type === 'notebox') {
+        $el.css({ left: el.x * SCALE, top: el.y * SCALE, width: (el.width || 700) * SCALE,
+                  fontSize: (el.fontSize || 60) * SCALE + 'px', fontFamily: 'THSarabunAdmin', fontWeight: 'bold',
+                  color: el.color || 'black', border: '2px solid ' + (el.color || 'black'), padding: '1px 0 0 ' + (10 * SCALE) + 'px', background: '#fff' })
+           .text((el.lines || []).join('\n'));
+      }
+      $c.append($el);
+    });
+    renderOverlays();
+  }
+
+  // วาดจุดจับมุม (เลือกเดี่ยว) / กรอบกลุ่ม + จุดจับมุมกลุ่ม (เลือกหลายอัน) — เฉพาะโหมดพรีวิวจริง
+  function renderOverlays() {
+    if (!bgReady) return;
+    const $c = $('#td-canvas');
+    $c.find('.td-resize, .td-gbox, .td-gresize').remove();
+    if (sel.size === 1) {
+      const el = layout.elements[selArr()[0]];
+      $c.append($('<div class="td-el td-handle" data-handle="resize" title="ลากเพื่อย่อขยาย"></div>')
+        .css({ left: (el.x + getW(el)) * SCALE - 5, top: (el.y + getH(el)) * SCALE - 5 }));
+    } else if (sel.size > 1) {
+      const bb = boundingBox(selArr());
+      $c.append($('<div class="td-gbox"></div>').css({ left: bb.x * SCALE, top: bb.y * SCALE, width: bb.w * SCALE, height: bb.h * SCALE }));
+      $c.append($('<div class="td-el td-handle" data-handle="gresize" title="ลากเพื่อย่อขยายทั้งกลุ่ม"></div>')
+        .css({ left: (bb.x + bb.w) * SCALE - 5, top: (bb.y + bb.h) * SCALE - 5 }));
+    }
+  }
+
+  /*---------------- params palette ----------------*/
+  function renderParams() {
+    $('#td-params').html(PARAMS.map(p =>
+      `<span class="badge badge-light border td-param m-1" draggable="true" data-p="${p}" title="คลิก = แทรกใน element ที่เลือก / ลากลงกระดาษ = สร้างข้อความ">{${p}}</span>`
+    ).join(''));
+  }
+
+  function insertParam(p) {
+    const ids = selArr();
+    if (ids.length !== 1) return toastErr('เลือก element ข้อความ 1 อันก่อน');
+    const el = layout.elements[ids[0]];
+    if (el.type === 'text') el.content = (el.content || '') + '{' + p + '}';
+    else if (el.type === 'notebox') el.lines[0] = (el.lines[0] || '') + '{' + p + '}';
+    else return toastErr('แทรก param ได้เฉพาะ element ข้อความ/กล่องหมายเหตุ');
+    renderCanvas(); renderProps(); schedulePreview();
+  }
+
+  /*---------------- property panel ----------------*/
+  const numInput = (prop, label, val) =>
+    `<div class="form-group mb-1"><label>${label}</label><input type="number" class="form-control form-control-sm" data-prop="${prop}" value="${Number(val) || 0}"></div>`;
+  const alignSelect = (val) =>
+    `<div class="form-group mb-1"><label>จัดวาง</label><select class="form-control form-control-sm" data-prop="align">
+      ${['center','left','right'].map(a => `<option ${a === (val || 'center') ? 'selected' : ''}>${a}</option>`).join('')}</select></div>`;
+
+  function renderProps() {
+    const $p = $('#td-props');
+    const ids = selArr();
+    if (ids.length === 0) { $p.html('<p class="text-muted small mb-0">คลิก / ลากคลุม element บนกระดาษก่อน</p>'); return; }
+    if (ids.length > 1) {
+      $p.html(`<p class="small text-primary mb-1">เลือกอยู่ <b>${ids.length}</b> elements</p>
+        <p class="small text-muted mb-0">ลาก = ย้ายทั้งกลุ่ม · ลากจุดจับมุมขวาล่าง = ย่อขยายทั้งกลุ่ม · กด Shift คลิก = เพิ่ม/ถอดรายการ</p>`);
+      return;
+    }
+    const el = layout.elements[ids[0]];
+    let html = `<p class="small text-primary mb-1">ประเภท: <b>${el.type}</b> (#${ids[0] + 1})</p>`;
+    html += numInput('x', 'X (pt)', el.x) + numInput('y', 'Y (pt)', el.y);
+
+    if (el.type === 'text') {
+      html += `<div class="form-group mb-1"><label>ข้อความ (ใส่ {param} ได้)</label><textarea class="form-control form-control-sm" rows="2" data-prop="content">${esc2(el.content || '')}</textarea></div>`;
+      html += numInput('width', 'ความกว้าง (pt)', el.width || 650) + numInput('fontSize', 'ขนาดฟอนต์ (pt)', el.fontSize || 60);
+      html += alignSelect(el.align);
+      html += `<div class="form-group mb-1"><label>สี</label><input type="text" class="form-control form-control-sm" data-prop="color" value="${esc2(el.color || 'black')}"></div>`;
+    } else if (el.type === 'qr') {
+      html += numInput('size', 'ขนาด (pt)', el.size || 480);
+      html += `<div class="form-group mb-1"><label>โหมด</label><select class="form-control form-control-sm" data-prop="mode">
+        <option value="track" ${(el.mode || 'track') === 'track' ? 'selected' : ''}>track (ลิงก์ติดตามคิว)</option>
+        <option value="text" ${el.mode === 'text' ? 'selected' : ''}>text (จากข้อความ/param)</option></select></div>`;
+      html += `<div class="form-group mb-1"><label>ข้อความ QR (โหมด text)</label><input type="text" class="form-control form-control-sm" data-prop="content" value="${esc2(el.content || '{vn}')}"></div>`;
+    } else if (el.type === 'logo') {
+      html += numInput('width', 'ความกว้าง (pt)', el.width || 110) + numInput('height', 'ความสูง (pt)', el.height || 110);
+      html += `<div class="form-group mb-1"><label>ไฟล์</label><input type="text" class="form-control form-control-sm" data-prop="src" value="${esc2(el.src || '')}" readonly><button class="btn btn-sm btn-outline-secondary btn-block mt-1" id="td-logo-reupload">เปลี่ยนรูป...</button></div>`;
+    } else if (el.type === 'notebox') {
+      html += numInput('width', 'ความกว้าง (pt)', el.width || 700) + numInput('fontSize', 'ขนาดฟอนต์ (pt)', el.fontSize || 60);
+      html += alignSelect(el.align);
+      html += `<div class="form-group mb-1"><label>บรรทัด 1</label><input type="text" class="form-control form-control-sm" data-prop="line0" value="${esc2((el.lines || [])[0] || '')}"></div>`;
+      html += `<div class="form-group mb-1"><label>บรรทัด 2</label><input type="text" class="form-control form-control-sm" data-prop="line1" value="${esc2((el.lines || [])[1] || '')}"></div>`;
+    }
+    $p.html(html);
+    $p.find('[data-prop]').on('change input', function () { applyProp($(this).data('prop'), $(this).val()); });
+    $p.find('#td-logo-reupload').on('click', () => $('#td-logo-file').click());
+  }
+
+  function applyProp(prop, val) {
+    const ids = selArr();
+    if (ids.length !== 1) return;
+    const el = layout.elements[ids[0]];
+    if (prop === 'x' || prop === 'y' || prop === 'width' || prop === 'height' || prop === 'size' || prop === 'fontSize') {
+      el[prop] = Number(val) || 0;
+    } else if (prop === 'line0' || prop === 'line1') {
+      if (!Array.isArray(el.lines)) el.lines = ['', ''];
+      el.lines[Number(prop.slice(4))] = val;
+    } else {
+      el[prop] = val;
+    }
+    renderCanvas();
+    schedulePreview();
+  }
+
+  /*---------------- interaction: ลาก / ย่อขยาย / ลากคลุม / กลุ่ม ----------------*/
+  function liveUpdatePositions() {
+    selArr().forEach(i => {
+      const el = layout.elements[i];
+      $(`#td-canvas .td-el[data-idx="${i}"]`).css({ left: el.x * SCALE, top: el.y * SCALE });
+    });
+    renderOverlays();
+  }
+
+  function startMove(e, $el) {
+    const idx = $el.data('idx');
+    if (!sel.has(idx)) setSel(e.shiftKey ? [...sel, idx] : [idx]);
+    else if (e.shiftKey) { const ns = new Set(sel); ns.delete(idx); setSel([...ns]); return; }
+    const orig = selArr().map(i => ({ i, x: layout.elements[i].x, y: layout.elements[i].y }));
+    const sx = e.pageX, sy = e.pageY;
+    let moved = false;
+    e.preventDefault();
+    $(document).on('mousemove.tdmove', function (ev) {
+      const dx = Math.round((ev.pageX - sx) / SCALE), dy = Math.round((ev.pageY - sy) / SCALE);
+      if (dx || dy) moved = true;
+      orig.forEach(o => {
+        const el = layout.elements[o.i];
+        el.x = Math.max(0, o.x + dx);
+        el.y = Math.max(0, o.y + dy);
+      });
+      liveUpdatePositions();
+    }).on('mouseup.tdmove', function () {
+      $(document).off('mousemove.tdmove mouseup.tdmove');
+      if (moved) { renderCanvas(); renderProps(); schedulePreview(); }
+    });
+  }
+
+  // ย่อขยาย element เดี่ยวจากจุดจับมุม
+  function startResize(e) {
+    const el = layout.elements[selArr()[0]];
+    if (!el) return;
+    const orig = { w: getW(el), h: getH(el) };
+    const sx = e.pageX, sy = e.pageY;
+    let moved = false;
+    e.preventDefault(); e.stopPropagation();
+    $(document).on('mousemove.tdresize', function (ev) {
+      const dx = (ev.pageX - sx) / SCALE, dy = (ev.pageY - sy) / SCALE;
+      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) moved = true;
+      const nw = Math.max(20, Math.round(orig.w + dx));
+      const nh = Math.max(20, Math.round(orig.h + dy));
+      if (el.type === 'qr') el.size = Math.max(20, Math.round((orig.w + dx + orig.h + dy) / 2));
+      else if (el.type === 'logo') { el.width = nw; el.height = nh; }
+      else if (el.type === 'notebox') { el.width = nw; el.fontSize = Math.max(10, Math.round((nh - 20) / 2)); }
+      else {
+        el.width = nw;
+        const lines = Math.max(1, String(el.content || '').split('\n').length);
+        el.fontSize = Math.max(8, Math.round(nh / lines / 1.25));
+      }
+      renderCanvas(); renderProps();
+    }).on('mouseup.tdresize', function () {
+      $(document).off('mousemove.tdresize mouseup.tdresize');
+      if (moved) schedulePreview();
+    });
+  }
+
+  // ย่อขยายทั้งกลุ่มจากกรอบรวม (scale ตำแหน่ง+ขนาดของทุก element ในกลุ่ม)
+  function startGroupResize(e) {
+    const ids = selArr();
+    const bb = boundingBox(ids);
+    const snap = ids.map(i => {
+      const el = layout.elements[i];
+      return { el, x: el.x, y: el.y, w: getW(el), h: getH(el), fontSize: el.fontSize || 0 };
+    });
+    const sx = e.pageX, sy = e.pageY;
+    let moved = false;
+    e.preventDefault(); e.stopPropagation();
+    $(document).on('mousemove.tdgroup', function (ev) {
+      const dx = (ev.pageX - sx) / SCALE, dy = (ev.pageY - sy) / SCALE;
+      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) moved = true;
+      const kx = Math.max(40, bb.w + dx) / bb.w;
+      const ky = Math.max(40, bb.h + dy) / bb.h;
+      const k = (kx + ky) / 2;
+      snap.forEach(s => {
+        s.el.x = Math.max(0, Math.round(bb.x + (s.x - bb.x) * kx));
+        s.el.y = Math.max(0, Math.round(bb.y + (s.y - bb.y) * ky));
+        if (s.el.type === 'qr') s.el.size = Math.max(20, Math.round(s.w * k));
+        else {
+          if (s.el.width !== undefined) s.el.width = Math.max(20, Math.round(s.w * kx));
+          if (s.el.type === 'logo') s.el.height = Math.max(20, Math.round(s.h * ky));
+          if (s.fontSize) s.el.fontSize = Math.max(8, Math.round(s.fontSize * k));
+        }
+      });
+      renderCanvas(); renderProps();
+    }).on('mouseup.tdgroup', function () {
+      $(document).off('mousemove.tdgroup mouseup.tdgroup');
+      if (moved) schedulePreview();
+    });
+  }
+
+  // ลากคลุม (marquee) บนพื้นที่ว่างเพื่อเลือกหลาย element
+  function startMarquee(e) {
+    const $c = $('#td-canvas');
+    const off = $c.offset();
+    const x0 = e.pageX - off.left, y0 = e.pageY - off.top;
+    if (!e.shiftKey) setSel([]);
+    const $m = $('<div class="td-marquee"></div>').css({ left: x0, top: y0, width: 0, height: 0 }).appendTo($c);
+    e.preventDefault();
+    $(document).on('mousemove.tdmq', function (ev) {
+      const x1 = ev.pageX - off.left, y1 = ev.pageY - off.top;
+      const l = Math.min(x0, x1), t = Math.min(y0, y1), w = Math.abs(x1 - x0), h = Math.abs(y1 - y0);
+      $m.css({ left: l, top: t, width: w, height: h });
+      const hits = [];
+      $('#td-canvas .td-el').not('.td-handle').each(function () {
+        const $el = $(this);
+        const ex = parseFloat($el.css('left')), ey = parseFloat($el.css('top'));
+        const ew = $el.outerWidth(), eh = $el.outerHeight();
+        if (ex < l + w && ex + ew > l && ey < t + h && ey + eh > t) hits.push($el.data('idx'));
+      });
+      sel = new Set(hits);
+      applySelClasses();
+    }).on('mouseup.tdmq', function () {
+      $(document).off('mousemove.tdmq mouseup.tdmq');
+      $m.remove();
+      renderOverlays(); renderProps();
+    });
+  }
+
+  /*---------------- add / delete / duplicate ----------------*/
+  function addElement(el) {
+    layout.elements.push(el);
+    setSel([layout.elements.length - 1]);
+    renderCanvas();
+    schedulePreview();
+  }
+
+  function uploadLogo(file) {
+    const fd = new FormData();
+    fd.append('file', file);
+    return fetch('/admin/api/ticket_logo', { method: 'POST', headers: { Authorization: 'Bearer ' + token() }, body: fd })
+      .then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.error || 'อัปโหลดไม่สำเร็จ'); return d; });
+  }
+
+  /*---------------- events (ผูกครั้งเดียว — delegate ที่ canvas) ----------------*/
+  function bindOnce() {
+    $('.tab-ticket').on('click', function () { selectType($(this).data('type')); });
+
+    $('#td-enabled').on('change', function () { if (layout) layout.enabled = $(this).is(':checked'); });
+
+    // ขนาดกระดาษ
+    $('#td-page-size').on('change', function () {
+      if (!layout.page) layout.page = { size: 'A3', margin: 110 };
+      const v = $(this).val();
+      if (v === 'custom') { layout.page.size = 'custom'; layout.page.custom = layout.page.custom || [595, 842]; }
+      else { layout.page.size = v; }
+      applyPageSize(); schedulePreview(0);
+    });
+    $('#td-page-w, #td-page-h, #td-page-margin').on('change', function () {
+      if (!layout.page) layout.page = { size: 'A3', margin: 110 };
+      if (layout.page.size === 'custom') {
+        layout.page.custom = [Math.max(100, Number($('#td-page-w').val()) || 842), Math.max(100, Number($('#td-page-h').val()) || 1190)];
+      }
+      const mv = $('#td-page-margin').val();
+      layout.page.margin = mv === '' ? 110 : Math.max(0, Number(mv) || 0);
+      applyPageSize(); schedulePreview(0);
+    });
+
+    // คลิก/ลากบนกระดาษ: จุดจับมุม > element > พื้นที่ว่าง (marquee)
+    $('#td-canvas').on('mousedown', function (e) {
+      const $t = $(e.target);
+      if ($t.data('handle') === 'resize') return startResize(e);
+      if ($t.data('handle') === 'gresize') return startGroupResize(e);
+      const $el = $t.closest('.td-el');
+      if ($el.length) return startMove(e, $el);
+      return startMarquee(e);
+    });
+
+    $('#td-params').on('click', '.td-param', function () { insertParam($(this).data('p')); });
+    $('#td-params').on('dragstart', '.td-param', function (e) { e.originalEvent.dataTransfer.setData('text/plain', $(this).data('p')); });
+
+    $('#td-canvas').on('dragover', e => e.preventDefault());
+    $('#td-canvas').on('drop', function (e) {
+      e.preventDefault();
+      const p = e.originalEvent.dataTransfer.getData('text/plain');
+      if (!p) return;
+      const off = $(this).offset();
+      addElement({ type: 'text', x: Math.max(0, Math.round((e.originalEvent.pageX - off.left) / SCALE)), y: Math.max(0, Math.round((e.originalEvent.pageY - off.top) / SCALE)),
+                   width: 650, fontSize: 60, align: 'center', color: 'black', content: '{' + p + '}' });
+    });
+
+    $('#td-add-text').on('click', () => addElement({ type: 'text', x: 110, y: 200, width: 650, fontSize: 60, align: 'center', color: 'black', content: 'พิมพ์ข้อความที่นี่' }));
+    $('#td-add-qr').on('click', () => addElement({ type: 'qr', x: 190, y: 680, size: 480, mode: 'track', content: '{vn}' }));
+    $('#td-add-notebox').on('click', () => addElement({ type: 'notebox', x: 90, y: 670, width: 700, fontSize: 60, align: 'left', color: 'black', lines: ['{queue30_note1}', '{queue30_note2}'] }));
+    $('#td-add-logo').on('click', () => {
+      const ids = selArr();
+      if (ids.length === 1 && layout.elements[ids[0]].type === 'logo') return $('#td-logo-file').click();
+      $('#td-logo-file').click();
+    });
+    $('#td-logo-file').on('change', async function () {
+      const f = this.files[0]; this.value = '';
+      if (!f) return;
+      try {
+        const d = await uploadLogo(f);
+        const ids = selArr();
+        if (ids.length === 1 && layout.elements[ids[0]].type === 'logo') {
+          layout.elements[ids[0]].src = d.src; layout.elements[ids[0]].url = d.url;
+        } else {
+          addElement({ type: 'logo', x: 120, y: 15, width: 110, height: 110, src: d.src, url: d.url });
+        }
+        schedulePreview();
+        toastOk('อัปโหลดโลโก้แล้ว');
+      } catch (e) { toastErr(e.message || 'อัปโหลดไม่สำเร็จ'); }
+    });
+
+    $('#td-del').on('click', () => {
+      const ids = selArr();
+      if (!ids.length) return toastErr('เลือก element ก่อน');
+      if (!confirm('ลบ element ที่เลือก (' + ids.length + ' รายการ)?')) return;
+      layout.elements = layout.elements.filter((_, i) => !sel.has(i));
+      sel.clear();
+      renderCanvas(); renderProps(); schedulePreview();
+    });
+    $('#td-dup').on('click', () => {
+      const ids = selArr();
+      if (!ids.length) return toastErr('เลือก element ก่อน');
+      ids.forEach(i => {
+        const copy = JSON.parse(JSON.stringify(layout.elements[i]));
+        copy.x += 20; copy.y += 20;
+        layout.elements.push(copy);
+      });
+      setSel(layout.elements.slice(-(ids.length)).map((_, k) => layout.elements.length - ids.length + k));
+      renderCanvas(); schedulePreview();
+    });
+
+    $('#td-save').on('click', async () => {
+      try {
+        const d = await api({ url: '/admin/api/ticket_layout', method: 'PUT', data: JSON.stringify({ type, layout }) });
+        toastOk(d.enabled ? 'บันทึกแล้ว — เปิดใช้แบบที่ออกแบบ' : 'บันทึกแล้ว (ยังปิดใช้งาน — ตู้ใช้แบบปัจจุบัน)');
+      } catch (e) { toastErr((e.responseJSON && e.responseJSON.error) || 'บันทึกไม่สำเร็จ'); }
+    });
+
+    $('#td-preview').on('click', async () => {
+      try {
+        const r = await fetch('/admin/api/ticket_preview', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() },
+          body: JSON.stringify({ type, layout }),
+        });
+        if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.error || 'พรีวิวไม่สำเร็จ'); }
+        const blob = await r.blob();
+        window.open(URL.createObjectURL(blob), '_blank');
+      } catch (e) { toastErr(e.message || 'พรีวิวไม่สำเร็จ'); }
+    });
+
+    $('#td-reset').on('click', async () => {
+      if (!confirm('รีเซ็ตกลับเป็นแบบปัจจุบัน? (ต้องกดบันทึกเพื่อให้มีผล)')) return;
+      try {
+        const d = await api({ url: '/admin/api/ticket_layout?type=' + type + '&default=1', method: 'GET' });
+        layout = d.layout || { enabled: false, elements: [] };
+        layout.enabled = false;
+        sel.clear();
+        $('#td-enabled').prop('checked', false);
+        applyPageSize();
+        renderCanvas(); renderProps();
+        schedulePreview();
+        toastOk('โหลดแบบปัจจุบันแล้ว — กดบันทึกเพื่อให้ตู้กลับไปใช้แบบเดิม');
+      } catch (e) { toastErr('โหลดไม่สำเร็จ'); }
+    });
+  }
+
+  return { ensure };
+})();
+
+/*==================== Boot ====================*/
+(async function boot() {
+  if (!token()) return window.location.href = '/admin/login';
+  try {
+    const me = await api({ url: '/admin/api/me', method: 'GET' });
+    ME = me.user;
+    $('#nav-username').text(`${ME.display_name || ME.username} (${ME.role === 'admin' ? 'ผู้ดูแล' : 'ผู้ดู'})`);
+  } catch (e) { return; }
+  route();
+})();
+</script>
+
+<!-- Additive-only: global AJAX progress indicator. Listens to jQuery's
+     global ajaxStart/ajaxStop events; does not call, wrap, or modify any
+     existing function (api(), route(), load*, etc.) above. -->
+<script>
+(function () {
+  var $bar = $('#ajax-progress');
+  $(document).on('ajaxStart', function () { $bar.addClass('is-active').css('width', '30%'); });
+  $(document).on('ajaxStop', function () {
+    $bar.css('width', '100%');
+    setTimeout(function () { $bar.removeClass('is-active').css('width', '0%'); }, 200);
+  });
+})();
+</script>
+</body>
+</html>

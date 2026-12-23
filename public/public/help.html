@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f6fb">
+<title>คู่มือการใช้งาน — WR DooQ (ดูคิว)</title>
+<link rel="icon" href="img/LOGO-HOSP.png" type="image/png">
+<link rel="stylesheet" href="style.css?v=careflow-card-health-ui-20261018-v14">
+<style>
+  body { display: block; min-height: 100vh; padding: max(20px, var(--safe-top)) max(16px, var(--safe-right)) max(28px, var(--safe-bottom)) max(16px, var(--safe-left)); }
+  .policy-wrap { max-width: 800px; margin: 0 auto; }
+  .policy-head { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+  .policy-head img { width: 44px; height: 44px; object-fit: contain; }
+  .policy-head h1 { font-size: 1.25rem; margin: 0; }
+  .policy-meta { color: var(--muted); font-size: .8rem; margin: 0 0 18px; }
+  .policy-card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 22px 20px; margin-bottom: 14px; box-shadow: var(--shadow-sm); }
+  .policy-card h2 { margin: 0 0 10px; font-size: 1.02rem; color: var(--primary); }
+  .policy-card h3 { margin: 14px 0 6px; font-size: .92rem; }
+  .policy-card p, .policy-card li { color: var(--text); font-size: .88rem; line-height: 1.75; }
+  .policy-card ul, .policy-card ol { padding-left: 20px; margin: 6px 0; }
+  .benefit { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px dashed var(--border); }
+  .benefit:last-child { border-bottom: 0; }
+  .benefit b { flex: 0 0 auto; }
+  .howto-step { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; }
+  .howto-no { flex: 0 0 auto; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 8px; background: var(--primary); color: #fff; font-size: .74rem; font-weight: 800; margin-top: 2px; }
+  .howto-step p { margin: 0; }
+  .tip { background: var(--amber-soft); border: 1px solid #fde4b3; border-radius: 12px; padding: 10px 14px; color: var(--amber-ink); font-size: .82rem; line-height: 1.6; margin-top: 10px; }
+  .color-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: baseline; }
+  .policy-footer { text-align: center; margin-top: 18px; }
+  .policy-footer a { color: var(--primary); font-size: .86rem; text-decoration: none; margin: 0 10px; }
+  .policy-footer a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="policy-wrap">
+  <div class="policy-head">
+    <img src="img/LOGO-HOSP.png" alt="โลโก้โรงพยาบาลวารินชำราบ">
+    <h1>คู่มือการใช้งาน WR DooQ (ดูคิว)</h1>
+  </div>
+  <p class="policy-meta">คู่มือการใช้งาน WR DooQ (ดูคิว) — เช็คคิวและวางแผนเข้ารับบริการ โรงพยาบาลวารินชำราบ · ใช้งานได้ฟรี ไม่ต้องสมัครสมาชิก</p>
+
+  <section class="policy-card">
+    <h2>✨ ประโยชน์ของระบบ</h2>
+    <div class="benefit"><b>⏱️</b><p><strong>รู้เวลารอก่อนเดินทาง</strong> — เห็นจำนวนคิวรอของแต่ละคลินิกแบบเรียลไทม์ อัปเดตทุก 30 วินาที จากข้อมูลจริงของโรงพยาบาล ช่วยเลือกเวลามารับบริการได้พอดี ไม่ต้องเสียเวลารอนาน</p></div>
+    <div class="benefit"><b>🔮</b><p><strong>คำนวณเวลาที่จะได้พบแพทย์</strong> — ใส่วันเวลาที่ตั้งใจจะมา ระบบคาดการณ์ช่วงเวลาที่จะจบการพบแพทย์ จากสถิติย้อนหลัง 30 วัน + คิวจริงปัจจุบัน</p></div>
+    <div class="benefit"><b>📊</b><p><strong>เทียบความหนาแน่นแต่ละคลินิก</strong> — แถบสีบอกว่าคลินิกนั้นตอนนี้แน่นมากหรือปกติ เทียบกับช่วงเวลาเดียวกันของ 30 วันที่ผ่านมา</p></div>
+    <div class="benefit"><b>🏥</b><p><strong>แผนผังโรงพยาบาล 3 มิติ</strong> — หาอาคารและจุดบริการได้ง่าย พร้อมฟีเจอร์ "ตำแหน่งของฉัน" และขอเส้นทางนำทางมาโรงพยาบาล</p></div>
+    <div class="benefit"><b>🧊</b><p><strong>ดูระบบจำลองความหนาแน่นของหน้างานแบบ 3 มิติ จากข้อมูลบริการจริง</strong> — สำรวจคิวและการให้บริการในแต่ละพื้นที่จากข้อมูลปัจจุบันของโรงพยาบาล</p></div>
+    <div class="benefit"><b>🔒</b><p><strong>เคารพความเป็นส่วนตัว</strong> — แสดงเฉพาะข้อมูลรวม ไม่มีข้อมูลส่วนบุคคลของผู้รับบริการ ตำแหน่ง GPS ไม่ถูกส่งขึ้นระบบ</p></div>
+    <div class="benefit"><b>📱</b><p><strong>ติดตั้งเป็นแอปได้</strong> — ใช้งานบนมือถือได้ลื่นไหล และเปิดได้แม้เครือข่ายขัดข้องชั่วคราว</p></div>
+  </section>
+
+  <section class="policy-card">
+    <h2>📇 หน้าการ์ด (หน้าแรก)</h2>
+    <div class="howto-step"><span class="howto-no">1</span><p>แต่ละการ์ดคือ 1 คลินิก — ตัวเลขใหญ่คือ<strong>จำนวนคิวรอ</strong>ปัจจุบัน, ด้านล่างคือยอดผู้มารับบริการวันนี้และจำนวนที่ตรวจเสร็จแล้ว</p></div>
+    <div class="howto-step"><span class="howto-no">2</span><p><strong>แถบสี</strong> = ความหนาแน่นของคลินิก: <span class="color-dot" style="background:#22c55e"></span>เขียว = ว่าง ไล่เฉดไป <span class="color-dot" style="background:#ef4444"></span>แดง = คิวหนาแน่น · <span class="color-dot" style="background:#e2e9f2"></span>ขาว = ปิดบริการ</p></div>
+    <div class="howto-step"><span class="howto-no">3</span><p>แต่ละการ์ดแสดง<strong>เวลารอโดยประมาณ</strong>ใต้จำนวนคิว (คำนวณจากคิวจริง + สถิติ 30 วัน)<br>แตะการ์ดเพื่อเปิด<strong>กราฟย้อนหลัง 30 วัน</strong>, เวลารอตามชั่วโมง และแบบฟอร์ม<strong>คำนวณเวลาพบแพทย์</strong></p></div>
+    <div class="howto-step"><span class="howto-no">4</span><p>ช่องค้นหาด้านบนใช้พิมพ์ชื่อหรือรหัสคลินิกเพื่อกรองได้ทันที</p></div>
+    <div class="tip">💡 ถ้าการ์ดแสดง "คลินิกปิดให้บริการ" หมายถึงอยู่นอกเวลาทำการของคลินิกนั้น (คลินิกบางแห่งมีเวลาพิเศษ เช่น ทันตกรรมวันหยุดเปิด 08:00–12:00)</div>
+  </section>
+
+  <section class="policy-card">
+    <h2>🧊 คลินิก 3D</h2>
+    <div class="howto-step"><span class="howto-no">1</span><p>กดปุ่ม <strong>"คลินิก 3D"</strong> ด้านบน — เห็นกล่องคลินิกที่มีผู้รับบริการวันนี้ ยิ่งตึกยิ่งคิวเยอะ</p></div>
+    <div class="howto-step"><span class="howto-no">2</span><p><strong>ลาก</strong>เพื่อเลื่อนมุมมอง · <strong>scroll / pinch</strong> เพื่อซูม · <strong>คลิกกล่องคลินิก</strong>เพื่อซูมเข้าภายใน</p></div>
+    <div class="howto-step"><span class="howto-no">3</span><p>ขณะซูมเข้า จะเห็นภาพจำลองภายในคลินิก: โถงรอ ห้องตรวจ ผู้รับบริการ (โมเดลสังเคราะห์ ไม่ใช่ข้อมูลบุคคล)</p></div>
+    <div class="howto-step"><span class="howto-no">4</span><p>ใช้ช่อง <strong>"เลือกคลินิก"</strong> ด้านล่างพิมพ์ค้นหา หรือกด "← ภาพรวม" เพื่อออก</p></div>
+  </section>
+
+  <section class="policy-card">
+    <h2>⏳ การจำลองเวลา (ฟีเจอร์เด่น)</h2>
+    <div class="howto-step"><span class="howto-no">1</span><p>กดปุ่ม<strong>รูปนาฬิกา</strong>ด้านบนขวา แล้วเลื่อนแถบเวลา (06:00–22:00)</p></div>
+    <div class="howto-step"><span class="howto-no">2</span><p>ระบบจะแสดง<strong>ภาพการให้บริการ ณ เวลานั้น</strong> — คิวรอ ห้องตรวจที่เปิด และทันตแพทย์ที่ทำงานอยู่ คำนวณจากข้อมูล HIS จริงของวันนี้</p></div>
+    <div class="howto-step"><span class="howto-no">3</span><p>ใช้วางแผนได้ เช่น เลื่อนไปดู 14:00 ว่าคลินิกที่ตั้งใจไปยังแน่อยู่ไหม</p></div>
+  </section>
+
+  <section class="policy-card">
+    <h2>🏥 รพ. 3D และการนำทาง</h2>
+    <div class="howto-step"><span class="howto-no">1</span><p>กดปุ่ม <strong>"รพ. 3D"</strong> — สำรวจอาคารและจุดบริการทั้งโรงพยาบาล</p></div>
+    <div class="howto-step"><span class="howto-no">2</span><p><strong>ลาก</strong> = หมุนมุมมอง · <strong>กดค้างแล้วลาก</strong> = เลื่อนดูรอบ ๆ ได้อิสระ · <strong>pinch / scroll</strong> = ซูม</p></div>
+    <div class="howto-step"><span class="howto-no">3</span><p>พิมพ์ค้นหา<strong>อาคาร/จุดบริการ</strong>ในช่องด้านล่าง ระบบจะซูมไปยังจุดนั้นพร้อมเส้นนำทางบนแผนผัง</p></div>
+    <div class="howto-step"><span class="howto-no">4</span><p>กด <strong>"ตำแหน่งของฉัน"</strong> เพื่อแสดงจุดของท่านบนแผนผัง (ต้องอนุญาต GPS และใช้ผ่าน HTTPS) — ตำแหน่งใช้ในเครื่องท่านเท่านั้น</p></div>
+    <div class="howto-step"><span class="howto-no">5</span><p>ถ้าท่านอยู่ไกลโรงพยาบาล ระบบจะถามว่าต้องการเส้นทางหรือไม่ — กด "ใช่" เพื่อเปิด <strong>Google Maps</strong> นำทางมาโรงพยาบาลได้เลย</p></div>
+  </section>
+
+  <section class="policy-card">
+    <h2>📱 ติดตั้งเป็นแอปบนมือถือ</h2>
+    <div class="howto-step"><span class="howto-no">1</span><p><strong>Android (Chrome):</strong> กดเมนู ⋮ → "เพิ่มไปยังหน้าจอหลัก"</p></div>
+    <div class="howto-step"><span class="howto-no">2</span><p><strong>iPhone (Safari):</strong> กดปุ่มแชร์ ⬆️ → "เพิ่มไปยังหน้าจอหลัก"</p></div>
+    <div class="howto-step"><span class="howto-no">3</span><p>เปิดจากไอคอนแอปได้เหมือนแอปทั่วไป ข้อมูลจะโหลดเร็วขึ้นจากแคชในเครื่อง</p></div>
+  </section>
+
+  <section class="policy-card">
+    <h2>❓ ข้อควรรู้</h2>
+    <ul>
+      <li>ตัวเลขและเวลาที่ระบบคาดการณ์เป็น<strong>ค่าประมาณ</strong> อาจคลาดเคลื่อนตามสถานการณ์จริง — กรณีฉุกเฉินกรุณามาที่ห้องฉุกเฉินโดยตรง หรือโทร 1669</li>
+      <li>ข้อมูลแสดงเฉพาะคลินิกที่มีผู้รับบริการในวันนั้น</li>
+      <li>จุดสังเกตสถานะ: <span style="color:var(--ok-ink)">● เรียลไทม์</span> = เชื่อมต่อปกติ, <span style="color:var(--red-ink)">● การเชื่อมต่อขาด</span> = กำลังเชื่อมใหม่อัตโนมัติ</li>
+      <li>รายละเอียดการคุ้มครองข้อมูลส่วนบุคคลดูได้ที่ <a href="privacy.html" target="_blank" rel="noopener">นโยบายความเป็นส่วนตัว</a></li>
+    </ul>
+  </section>
+
+  <div class="policy-footer"><a href="/">← กลับหน้า WR DooQ (ดูคิว)</a><a href="privacy.html">นโยบายความเป็นส่วนตัว</a></div>
+</div>
+</body>
+</html>

@@ -1,0 +1,4 @@
+{
+    "watch": ["src", "config"],
+    "ignore": ["public/json/dashboard.json"]
+  }

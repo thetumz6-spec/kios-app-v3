@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f6fb">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="application-name" content="WR DooQ">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="WR DooQ">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>WR DooQ (ดูคิว) — เช็คคิวและวางแผนเข้ารับบริการ</title>
+<link rel="icon" href="img/LOGO-HOSP.png" type="image/png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png">
+<link rel="stylesheet" href="./style.css?v=dooq-management-ux-20261022-v13">
+<link rel="stylesheet" href="./style-combobox.css?v=dooq-combobox-20261022-v2">
+</head>
+<body>
+<header>
+  <div class="header-row header-row-primary">
+    <div class="brand">
+      <img src="img/LOGO-HOSP.png" alt="โลโก้โรงพยาบาล" class="hosp-logo">
+      <div>
+        <h1><span class="brand-mobile"><span class="brand-wr">WR</span> <span class="brand-dooq">DooQ</span> · ดูคิว</span><span class="brand-desktop"><span class="brand-wr">WR</span> <span class="brand-dooq">DooQ</span> (ดูคิว)</span> <small class="brand-version">v—</small></h1>
+        <span class="subtitle"><span class="brand-mobile">เช็คคิวและวางแผนเข้ารับบริการ</span><span class="brand-desktop">เช็คคิวและวางแผนเข้ารับบริการ · โรงพยาบาลวารินชำราบ</span></span>
+      </div>
+    </div>
+    <div class="clock" id="clock"></div>
+  </div>
+  <div class="header-row header-row-secondary">
+    <div class="header-actions">
+      <div class="view-toggle">
+        <button id="btn-view-cards" class="active">การ์ด</button>
+        <button id="btn-view-3d">คลินิก 3D</button>
+        <button id="btn-view-hospital3d">รพ. 3D</button>
+      </div>
+      <button id="btn-time-travel" class="time-travel-toggle" type="button" aria-expanded="false" aria-controls="time-travel-panel" aria-label="เปิดการจำลองเวลา" title="เปิดการจำลองเวลา">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"></path><path d="M3 4v5h5"></path><path d="M12 7v5l3 2"></path></svg>
+      </button>
+    </div>
+    <div class="live-meta" aria-live="polite">
+      <span id="live-status" class="is-loading" aria-live="polite"><span class="status-spinner" aria-hidden="true"></span>กำลังเชื่อมต่อข้อมูลแบบเรียลไทม์...</span>
+      <aside id="overview-stat-card" class="overview-stat-card" aria-label="การให้บริการวันนี้ ตรวจแล้วต่อทั้งหมด รวมทุกคลินิก" hidden>
+        <span class="overview-stat-label">การให้บริการวันนี้</span><strong id="overview-finished-total" aria-live="polite" aria-atomic="true">0</strong><span class="overview-stat-note">ตรวจแล้ว / ทั้งหมด · รวมทุกคลินิก</span>
+      </aside>
+      <span id="updated-at"></span>
+    </div>
+  </div>
+  <section id="time-travel-panel" class="time-travel" aria-label="จำลองเวลาการให้บริการ" hidden>
+    <div class="time-travel-head"><label for="time-travel-range">จำลองเวลา</label><output id="time-travel-value" for="time-travel-range">06:00 น.</output></div>
+    <div class="time-travel-track"><span aria-hidden="true">06:00</span><input id="time-travel-range" type="range" min="360" max="1320" step="60" value="360" aria-describedby="time-travel-note"><span aria-hidden="true">22:00</span></div>
+    <p id="time-travel-note">เลื่อนเพื่อดูภาพรวมตามเวลา</p>
+  </section>
+</header>
+<main id="cards-view">
+  <div class="cards-toolbar"><label class="cards-filter" for="cards-filter-input"><span class="cards-search-icon" aria-hidden="true">⌕</span><input id="cards-filter-input" type="search" autocomplete="off" placeholder="พิมพ์ชื่อคลินิกหรือรหัส..." aria-label="กรองคลินิก"><button id="cards-filter-clear" class="cards-filter-clear" type="button" aria-label="ล้างตัวกรอง" hidden>×</button></label></div>
+  <div id="cards-loading" class="cards-loading" role="status" aria-live="polite" aria-label="กำลังโหลดข้อมูลคลินิก">
+    <div class="loading-intro"><span class="loading-orbit" aria-hidden="true"><i></i><i></i><i></i></span><span><strong>กำลังโหลดข้อมูลคิว</strong><small>กำลังเชื่อมต่อข้อมูลคลินิกล่าสุด</small></span></div>
+    <div class="cards-loading-grid" aria-hidden="true">
+      <div class="skeleton-card"><i class="sk-line sk-kicker"></i><i class="sk-line sk-title"></i><i class="sk-block"></i><i class="sk-line sk-meta"></i></div>
+      <div class="skeleton-card"><i class="sk-line sk-kicker"></i><i class="sk-line sk-title"></i><i class="sk-block"></i><i class="sk-line sk-meta"></i></div>
+      <div class="skeleton-card"><i class="sk-line sk-kicker"></i><i class="sk-line sk-title"></i><i class="sk-block"></i><i class="sk-line sk-meta"></i></div>
+      <div class="skeleton-card"><i class="sk-line sk-kicker"></i><i class="sk-line sk-title"></i><i class="sk-block"></i><i class="sk-line sk-meta"></i></div>
+      <div class="skeleton-card"><i class="sk-line sk-kicker"></i><i class="sk-line sk-title"></i><i class="sk-block"></i><i class="sk-line sk-meta"></i></div>
+      <div class="skeleton-card"><i class="sk-line sk-kicker"></i><i class="sk-line sk-title"></i><i class="sk-block"></i><i class="sk-line sk-meta"></i></div>
+    </div>
+    <div class="loading-error" hidden><span class="loading-error-icon" aria-hidden="true">!</span><span><strong>ยังโหลดข้อมูลไม่สำเร็จ</strong><small>ตรวจสอบการเชื่อมต่อแล้วลองใหม่อีกครั้ง</small></span><button id="cards-retry-button" type="button">ลองอีกครั้ง</button></div>
+  </div>
+  <div id="cards-empty" class="cards-empty" role="status" hidden>ไม่พบคลินิกที่ค้นหา</div><div id="cards-grid" class="cards-grid" aria-busy="true"></div>
+  <footer class="site-footer"><a href="help.html" target="_blank" rel="noopener">คู่มือการใช้งาน</a> · <a href="privacy.html" target="_blank" rel="noopener">นโยบายความเป็นส่วนตัว (PDPA)</a></footer>
+</main>
+<main id="scene3d-view" hidden>
+  <div id="tooltip3d"></div><div id="scene-overview-note" class="scene-overview-note" aria-live="polite"><div class="scene-overview-copy"><strong>ภาพจำลองคลินิก จากข้อมูลรับบริการจริง</strong><span>เลือกคลินิกจากรายการหรือช่องค้นหา</span></div><button id="conversation-toggle" class="conversation-toggle comment-dots" type="button" aria-pressed="false" aria-label="ดูบทสนทนา" title="ดูบทสนทนา"><svg class="conversation-icon" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M5 4h14a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-7.2l-3.8 3v-3H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Zm2.5 6.5a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6Zm4.5 0a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6Zm4.5 0a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6Z"/></svg><span class="conversation-toggle-label">บทสนทนา</span></button></div><canvas id="canvas3d"></canvas><div id="clinic3d-loading" class="map-loading-overlay" role="status" aria-live="polite" hidden><span class="map-loading-spinner" aria-hidden="true"></span><span>กำลังเข้าโหมด 3D คลินิก...</span></div><div class="hint3d">ลากเพื่อเลื่อน · scroll เพื่อซูม · เลือกคลินิกจากรายการหรือช่องค้นหา</div>
+<aside id="desktop-dept-panel" aria-label="รายการคลินิก"><div class="desktop-panel-head"><div><p>ยอดรับบริการวันนี้</p><h2>คลินิกที่มีผู้รับบริการ · Top 10 ด้านหน้า</h2></div><span id="desktop-dept-count" class="desktop-dept-count">0</span></div><div id="desktop-dept-list" class="desktop-dept-list"></div></aside>
+  <section id="zoom-panel" aria-label="ข้อมูลคลินิก"><button id="sheet-grip-button" class="sheet-grip" type="button" aria-expanded="true" aria-controls="sheet-body"><span class="grip" aria-hidden="true"></span><span class="chevron"><span>ข้อมูลคลินิก</span><span class="sheet-state">แตะเพื่อพับ</span><span aria-hidden="true">⌄</span></span></button><div id="sheet-body" class="sheet-body">
+    <div id="top-stats" hidden><div class="ts-head"><div class="ts-title"><span id="zp-title">—</span><span id="zp-sub" class="zp-sub"></span></div><button id="zp-back">← ภาพรวม</button></div><div class="stat-chips"><div class="chip-stat"><b id="st-queue">–</b><span>คิวรอ</span></div><div class="chip-stat"><b id="st-service">–</b><span>กำลังรับบริการ</span></div><div class="chip-stat"><b id="st-doctors">–</b><span id="st-doctors-label">แพทย์</span></div><div class="chip-stat"><b id="st-nurses">–</b><span>พยาบาล</span></div><div class="chip-stat"><b id="st-patients">–</b><span>ตรวจแล้ว / ทั้งหมด</span></div><div class="chip-stat accent"><b id="st-wait">–</b><span>เวลารอพบแพทย์ (ประมาณ)</span></div></div></div>
+    <div id="picker-selected" hidden><section id="dental-active" class="dental-active" hidden aria-live="polite" aria-label="รายการทันตแพทย์ active"><div class="dental-active-head"><strong>ทันตแพทย์ active</strong><span id="dental-active-count">0 คน</span></div><ul id="dental-active-list" class="dental-active-list"></ul><small id="dental-active-note" class="dental-active-note"></small></section><div id="zp-predict" class="zp-predict">กำลังคำนวณ...</div><div id="zp-snapshot" class="zp-snapshot" hidden aria-live="polite"></div><button id="zp-detail" class="zp-detail-btn">📊 คำนวณวันเวลามาพบแพทย์</button></div>
+  </div><div id="picker-panel"><label for="clinic-combo" class="picker-label">เลือกคลินิก · ค้นหาได้ทุกแผนก</label><div class="combo"><input id="clinic-combo" type="text" class="combo-input" role="combobox" aria-expanded="false" aria-controls="clinic-listbox" aria-autocomplete="list" autocomplete="off" placeholder="พิมพ์ค้นหาหรือเลือกคลินิก..."><button id="combo-toggle" class="combo-toggle" type="button" tabindex="-1" aria-label="เปิดรายการคลินิก">⌄</button><ul id="clinic-listbox" class="combo-list" role="listbox" hidden></ul></div></div></section>
+</main>
+<button id="kiosk-return-registration" class="kiosk-return-registration" type="button" hidden aria-label="กลับหน้าลงทะเบียน" style="font-size:2rem;">← กลับหน้าลงทะเบียน <span id="kiosk-return-countdown" aria-hidden="true" style="margin-left:.5rem;font-size:1em;font-variant-numeric:tabular-nums;">90 SEC</span></button>
+<main id="hospital3d-view" hidden> 
+  <div class="hospital3d-stage"><canvas id="canvas-hospital3d"></canvas><div id="hospital3d-loading" class="map-loading-overlay" role="status" aria-live="polite" hidden><span class="map-loading-spinner" aria-hidden="true"></span><span>กำลังเข้าโหมด 3D โรงพยาบาล...</span></div><div class="hospital3d-location-control"><button id="hospital-my-location-button" type="button" aria-label="แสดงตำแหน่งของฉัน" aria-pressed="false">ตำแหน่งของฉัน</button><div id="hospital-my-location-status" role="status" aria-live="polite">ตำแหน่งจะแสดงเป็นโมเดลผู้ใช้บนแผนที่</div></div><div class="hospital3d-hint">ขยาย / ซูม · ปรับมุมมอง</div><div id="hospital-out-of-area" class="hospital-out-of-area" role="alertdialog" aria-labelledby="hospital-out-of-area-title" aria-describedby="hospital-out-of-area-msg" hidden><div class="hospital-out-of-area-card"><span class="hospital-out-of-area-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg></span><h3 id="hospital-out-of-area-title">คุณอยู่นอกพื้นที่ รพ.วารินชำราบ</h3><b class="hospital-out-of-area-distance" id="hospital-out-of-area-distance">–</b><p id="hospital-out-of-area-msg">ต้องการเส้นทางเพื่อมายังโรงพยาบาลหรือไม่?</p><div class="hospital-out-of-area-actions"><button id="hospital-out-of-area-yes" type="button">ใช่, นำทางด้วย Google Maps</button><button id="hospital-out-of-area-no" type="button">ไม่ใช่ตอนนี้</button></div></div></div></div>
+  <div id="hospital-map-footer" class="hospital-map-footer"><label for="hospital-map-combo">ค้นหาอาคาร / จุดบริการเพื่อนำทาง</label><div class="hospital-map-combo-wrap"><input id="hospital-map-combo" type="text" role="combobox" aria-expanded="false" aria-controls="hospital-map-listbox" aria-autocomplete="list" autocomplete="off" placeholder="พิมพ์ชื่ออาคารหรือจุดบริการ..."><button id="hospital-map-combo-toggle" type="button" aria-label="เปิดรายการอาคารและจุดบริการ">⌄</button><ul id="hospital-map-listbox" role="listbox" hidden></ul></div></div>
+</main>
+  <div id="usage-modal" class="modal" hidden><div class="modal-box usage-box">
+    <header class="management-header"><div class="management-brand-mark" aria-hidden="true">Q</div><div><p class="management-eyebrow">ระบบสำหรับผู้ดูแล</p><h1>จัดการระบบดูคิว DooQ</h1><p class="management-subtitle">รายงาน การจัดการคลินิก และสิทธิ์ผู้ใช้งาน</p></div><button class="modal-close" id="usage-modal-close" aria-label="ปิดหน้าจัดการ">✕</button></header>
+    <div id="clinic-session-bar" class="clinic-session-bar" hidden><span>เข้าสู่ระบบเป็น <strong id="clinic-session-user"></strong> <span id="clinic-session-role" class="clinic-role-badge"></span></span><button id="clinic-session-logout" type="button">ออกจากระบบ</button></div>
+    <nav class="admin-tabs" role="tablist" aria-label="เมนูรายงานผู้ดูแล">
+      <button type="button" class="admin-tab active" role="tab" aria-selected="true" data-admin-tab="usage">รายงานการเข้าใช้งาน</button>
+      <button type="button" class="admin-tab" role="tab" aria-selected="false" data-admin-tab="schedule">จัดการเวลาเปิด–ปิดคลินิก</button>
+      <button type="button" class="admin-tab" role="tab" aria-selected="false" data-admin-tab="hours">ตั้งเวลาเปิดปกติ</button>
+      <button type="button" class="admin-tab" role="tab" aria-selected="false" data-admin-tab="settings">ตั้งค่าเหตุผล</button>
+      <button type="button" class="admin-tab admin-only-tab" role="tab" aria-selected="false" data-admin-tab="approvals">อนุมัติและจัดการผู้ใช้</button>
+    </nav>
+    <div id="usage-report" hidden>
+      <section id="usage-tab-content" class="usage-tab-content">
+        <div class="usage-hero">
+          <span class="usage-hero-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 14l3-3 3 2 5-6"/></svg></span>
+          <div><h2>รายงานการเข้าใช้งาน</h2><p>สรุปจำนวนครั้งการเปิดใช้งานและการเข้าดูคลินิก</p></div>
+          <div class="usage-period" id="usage-period" role="group" aria-label="เลือกช่วงเวลารายงาน">
+            <button type="button" data-days="0" class="active">วันนี้</button><button type="button" data-days="7">7 วัน</button><button type="button" data-days="14">14 วัน</button><button type="button" data-days="30">30 วัน</button><button type="button" data-days="90">90 วัน</button><button type="button" data-days="365">1 ปี</button>
+          </div>
+        </div>
+      </section>
+      <div id="usage-auth" class="usage-auth-inline" hidden>
+        <div class="usage-auth-card">
+          <span class="usage-lock" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
+          <h3>ยืนยันสิทธิ์เพื่อดูรายงาน</h3><p>กรุณาใส่ Admin Key เพื่อเปิดดูรายงานการใช้งาน</p>
+          <form id="usage-auth-form" class="usage-auth-form"><input type="password" id="usage-admin-key" autocomplete="off" placeholder="ใส่ Admin Key" aria-label="Admin Key"><button type="submit" id="usage-auth-btn">แสดงรายงาน</button></form>
+          <div id="usage-auth-error" class="usage-error" role="alert" hidden></div>
+        </div>
+      </div>
+      <p id="usage-status" class="usage-status" role="status" hidden></p>
+      <div class="usage-stats">
+        <div class="usage-stat usage-stat-app">
+          <span class="usage-stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/></svg></span>
+          <div><b id="usage-total-app">–</b><span>ครั้งที่เปิดใช้งาน</span></div>
+        </div>
+        <div class="usage-stat usage-stat-view">
+          <span class="usage-stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg></span>
+          <div><b id="usage-total-view">–</b><span>ครั้งที่เข้าดูคลินิก</span></div>
+        </div>
+      </div>
+      <section class="usage-section">
+        <h3>สรุปยอดเข้าดูตามกลุ่มงาน <span class="usage-legend">จำนวนครั้ง</span></h3>
+        <ol id="usage-clinic-list" class="usage-rank"></ol>
+        <p id="usage-clinic-empty" class="usage-status" hidden>ยังไม่มีข้อมูลการเข้าดูคลินิกในช่วงเวลานี้</p>
+      </section>
+      <section class="usage-section">
+        <h3>การเข้าใช้งานรายวัน
+          <span class="usage-legend"><span><i style="background:#a9dcf3"></i>เปิดใช้งาน</span><span><i style="background:var(--primary)"></i>เข้าดูคลินิก</span></span>
+        </h3>
+        <div id="usage-day-chart" class="usage-chart" hidden></div>
+        <p id="usage-chart-note" class="usage-status" hidden></p>
+        <p id="usage-day-empty" class="usage-status" hidden>ยังไม่มีข้อมูลการเข้าใช้งานในช่วงเวลานี้</p>
+      </section>
+      <div id="clinic-session-login" class="clinic-session-login" hidden>
+        <h3>เข้าสู่ระบบผู้ดูแลคลินิก</h3><p>ตรวจสอบบัญชี HIS ด้วย Pop ID; user จัดการกำหนดการชั่วคราว เหตุผล และเวลาทำการปกติได้ ส่วน admin อนุมัติผู้ใช้และจัดการสิทธิ์</p>
+        <form id="clinic-login-form" class="clinic-login-form"><label>Pop ID / เลขประจำตัว HIS<input id="clinic-login-username" inputmode="numeric" autocomplete="username" required maxlength="13" pattern="[0-9]{13}"></label><label>รหัสผ่าน HIS<input id="clinic-login-password" type="password" autocomplete="current-password" required maxlength="200"></label><button type="submit">เข้าสู่ระบบ</button></form>
+        <p id="clinic-login-error" class="admin-message error" role="alert" hidden></p>
+      </div>
+      <section id="clinic-schedule-panel" class="schedule-panel" hidden>
+        <div class="schedule-heading"><div><h3>กำหนดเวลาเปิด–ปิดคลินิก</h3><p>มีผลเฉพาะวันนี้ตามเวลาไทย และหมดผลอัตโนมัติเมื่อขึ้นวันใหม่</p></div><span id="schedule-today" class="schedule-today"></span></div>
+        <div id="clinic-session-content" hidden>
+          <div class="clinic-schedule-layout">
+            <div class="schedule-management-column">
+              <form id="clinic-schedule-form" class="schedule-form">
+                <label class="schedule-clinic-field">คลินิก<div class="schedule-clinic-combobox"><input id="schedule-clinic-search" type="search" role="combobox" aria-expanded="false" aria-controls="schedule-clinic-listbox" aria-autocomplete="list" autocomplete="off" placeholder="ค้นหาชื่อหรือรหัสคลินิก..." required><input id="schedule-clinic" type="hidden"><ul id="schedule-clinic-listbox" class="schedule-clinic-listbox" role="listbox" hidden></ul></div></label>
+                <label>การดำเนินการ<select id="schedule-action"><option value="close">ปิดคลินิก</option><option value="open">เปิดคลินิกชั่วคราว</option></select></label>
+                <label>เวลาเริ่ม<select id="schedule-start" required></select></label>
+                <label>เวลาสิ้นสุด<select id="schedule-end" required></select></label>
+                <label class="schedule-reason-field">เหตุผล<select id="schedule-reason" required></select><input id="schedule-reason-text" type="text" maxlength="200" autocomplete="off" placeholder="พิมพ์เหตุผลเพิ่มเติม..." aria-label="เหตุผลที่พิมพ์เอง" hidden></label>
+                <button type="submit" id="schedule-save">บันทึกกำหนดการ</button>
+              </form>
+              <div class="schedule-list-heading"><h3>รายการกำหนดการวันนี้</h3><button type="button" id="schedule-refresh">รีเฟรช</button></div>
+              <div class="schedule-table-wrap"><table class="schedule-table"><thead><tr><th>คลินิก</th><th>กำหนดการ</th><th>เหตุผล</th><th>สถานะ</th><th>จัดการ</th></tr></thead><tbody id="schedule-rows"></tbody></table></div>
+              <p id="schedule-empty" class="schedule-empty" hidden>ยังไม่มีรายการกำหนดการวันนี้</p>
+            </div>
+            <aside class="schedule-history-column"><div class="schedule-list-heading"><div><h3>ประวัติการจัดการ</h3><p>รายการเพิ่มและยกเลิกกำหนดการล่าสุด</p></div><button type="button" id="schedule-audit-refresh">รีเฟรช</button></div>
+              <ol id="schedule-audit-list" class="schedule-audit-list"></ol><p id="schedule-audit-empty" class="schedule-empty" hidden>ยังไม่มีประวัติการจัดการ</p>
+            </aside>
+          </div>
+          <section class="clinic-status-dashboard"><div class="schedule-list-heading"><div><h3>สถานะคลินิกทั้งหมด</h3><p>คลิกคลินิกเพื่อเลือกและเริ่มกำหนดเวลา</p></div><button type="button" id="clinic-dashboard-refresh">รีเฟรชสถานะ</button></div>
+            <label class="clinic-status-search" for="clinic-status-search-input">ค้นหาคลินิกจากสถานะทั้งหมด<input id="clinic-status-search-input" type="search" autocomplete="off" placeholder="ชื่อหรือรหัสคลินิก..." aria-label="ค้นหาคลินิกจากสถานะทั้งหมด"></label><div id="clinic-status-cards" class="clinic-status-cards"></div><p id="clinic-status-empty" class="schedule-empty" hidden>ไม่พบคลินิกที่เปิดใช้งาน</p>
+          </section>
+        </div>
+      </section>
+      <section id="clinic-settings-panel" class="schedule-panel" hidden>
+        <div class="schedule-heading"><div><h3>ตั้งค่ารายการเหตุผล</h3><p>จัดการตัวเลือกเหตุผลสำหรับตารางเวลา และดูประวัติการแก้ไข</p></div></div>
+        <div id="clinic-settings-content" hidden>
+          <p id="clinic-settings-message" class="admin-message" role="status" hidden></p>
+          <form id="reason-form" class="reason-form"><label for="reason-new-label">เพิ่มเหตุผลใหม่</label><input id="reason-new-label" maxlength="100" required placeholder="เช่น ประชุมบุคลากร"><button type="submit">เพิ่มเหตุผล</button></form>
+          <ul id="reason-options" class="reason-options"></ul>
+          <details class="reason-audit" open><summary>ประวัติแก้ไขรายการเหตุผล</summary><p class="audit-disclaimer">บันทึกบัญชีผู้ใช้และการเปลี่ยนแปลงก่อน/หลัง</p><ol id="reason-audit-list" class="reason-audit-list"></ol><p id="reason-audit-empty" class="schedule-empty" hidden>ยังไม่มีประวัติการเปลี่ยนแปลง</p></details>
+        </div>
+        <p id="clinic-settings-login-note" class="schedule-empty" hidden>เข้าสู่ระบบเพื่อจัดการเหตุผลและดูประวัติ</p>
+      </section>
+      <section id="clinic-operating-hours-panel" class="schedule-panel" hidden>
+        <div class="schedule-heading"><div><h3>ตั้งเวลาเปิด–ปิดปกติ</h3><p>กำหนดวันและเวลาเปิดประจำสัปดาห์ มีผลกับสถานะคลินิกจนกว่าจะเปลี่ยนใหม่; การตั้งเวลาชั่วคราวของวันนี้ยังทำงานแยกต่างหาก</p></div><button type="button" id="operating-hours-refresh">รีเฟรช</button></div>
+        <div id="clinic-operating-hours-content" class="operating-hours-layout" hidden>
+          <div class="operating-hours-editor">
+            <div class="operating-clinic-picker"><label for="operating-clinic-search">คลินิก</label><div class="schedule-clinic-combobox"><input id="operating-clinic-search" type="search" role="combobox" aria-expanded="false" aria-controls="operating-clinic-listbox" aria-autocomplete="list" autocomplete="off" placeholder="ค้นหาชื่อหรือรหัสคลินิก..." required><input id="operating-clinic-select" type="hidden"><ul id="operating-clinic-listbox" class="schedule-clinic-listbox" role="listbox" hidden></ul></div></div>
+            <div class="schedule-table-wrap"><table class="schedule-table operating-hours-table"><thead><tr><th>เปิดทำการ</th><th>วัน</th><th>เวลาเปิด</th><th>เวลาปิด</th></tr></thead><tbody id="operating-weekly-rows"></tbody></table></div>
+            <p class="operating-hours-note">เลือก “เปิดทำการ” ในวันที่ให้บริการ และกำหนดเวลาได้เป็นช่วงทุก 15 นาที; วันซึ่งไม่เลือกจะแสดงว่าไม่มีเวลาให้บริการประจำวัน</p>
+            <button type="button" id="operating-hours-save" class="operating-hours-save">บันทึกเวลาทำการ</button>
+            <p id="operating-hours-message" class="admin-message" role="status" hidden></p>
+          </div>
+          <aside class="schedule-history-column"><div class="schedule-list-heading"><div><h3>ประวัติเปลี่ยนเวลา</h3><p>แสดงผู้ดำเนินการและค่าก่อน/หลัง</p></div></div><ol id="operating-hours-audit" class="schedule-audit-list"></ol><p id="operating-hours-audit-empty" class="schedule-empty" hidden>ยังไม่มีประวัติการเปลี่ยนแปลง</p></aside>
+        </div>
+      </section>
+      <section id="clinic-access-panel" class="schedule-panel access-panel" hidden>
+        <div id="clinic-admin-only-content" hidden>
+        <div class="schedule-heading"><div><h3>คำขอสิทธิ์เข้าใช้ DooQ</h3><p>กำหนด role user หรือ admin ตอนอนุมัติ; admin จัดการระบบได้ทุกส่วน</p></div><button type="button" id="clinic-approval-refresh">โหลดคำขอ</button></div>
+        <form id="clinic-approval-auth-form" class="approval-key-form"><label>Admin Key สำหรับผู้อนุมัติครั้งแรก<input id="clinic-approval-key" type="password" autocomplete="off" placeholder="ใช้ Admin Key หรือเข้าสู่ระบบผู้ดูแลที่ได้รับอนุมัติแล้ว"></label><button type="submit">แสดงคำขอ</button></form>
+        <p id="clinic-approval-status" class="admin-message" role="status" hidden></p>
+        <div class="schedule-table-wrap"><table class="schedule-table"><thead><tr><th>ผู้ขอ</th><th>Pop ID</th><th>ขอเมื่อ</th><th>role</th><th>การอนุมัติ</th></tr></thead><tbody id="clinic-approval-rows"></tbody></table></div>
+        <p id="clinic-approval-empty" class="schedule-empty" hidden>ไม่มีคำขอในสถานะนี้</p>
+        <div class="schedule-list-heading access-list-heading"><div><h3>บัญชีที่อนุมัติแล้ว</h3><p>ปิดสิทธิ์จะเพิกถอน session ทั้งหมดของบัญชีนั้นทันที</p></div><div class="access-list-actions"><select id="clinic-managed-status" aria-label="กรองสถานะบัญชี"><option value="approved">ใช้งานอยู่</option><option value="disabled">ปิดสิทธิ์</option><option value="all">ทั้งหมด</option></select><button type="button" id="clinic-managed-refresh">โหลดบัญชี</button></div></div>
+        <p id="clinic-managed-status-message" class="admin-message" role="status" hidden></p>
+        <div class="schedule-table-wrap"><table class="schedule-table"><thead><tr><th>ผู้ใช้</th><th>Pop ID</th><th>Role</th><th>สถานะ</th><th>Session</th><th>เข้าใช้ล่าสุด</th><th>จัดการ</th></tr></thead><tbody id="clinic-managed-rows"></tbody></table></div>
+        <p id="clinic-managed-empty" class="schedule-empty" hidden>ไม่พบบัญชีในสถานะนี้</p>
+        </div><p id="clinic-admin-required-note" class="schedule-empty" hidden>ส่วนนี้สงวนไว้สำหรับผู้ใช้ role admin</p>
+      </section>
+    </div>
+	  </div></div>
+  <div id="modal" class="modal" hidden><div class="modal-box"><button class="modal-close" id="modal-close">✕</button><h2 id="modal-title"></h2><section class="predict-section"><h3>คำนวณเวลาที่จะได้รับบริการ</h3><form id="predict-form"><label>วันที่ <span class="thai-date-picker"><input type="text" id="pred-date-display" readonly placeholder="วัน เดือน พ.ศ." aria-label="วันที่แบบไทย"><input type="date" id="pred-date" lang="th-TH" tabindex="-1" aria-hidden="true"></span></label><label>เวลาที่จะเข้ามา <select id="pred-time" aria-label="เวลาที่จะเข้ามา"></select></label><button type="submit" id="pred-btn">คำนวณ</button></form><div id="predict-result" class="predict-result" hidden></div></section><section><h3>จำนวนผู้มารับบริการรายวัน (ย้อนหลัง 30 วัน)</h3><div class="chart-wrap"><canvas id="chart-daily"></canvas></div></section><section><h3>เวลารอพบแพทย์ (ประมาณ) ตามชั่วโมง (p50 / p90)</h3><div class="chart-wrap"><canvas id="chart-hourly"></canvas></div></section></div></div>
+	  <script src="card-fallback.js?v=careflow-card-health-ui-20261021-v5"></script><script type="module" src="app.js?v=hospital-service-points-exclude-nutri-morgue-20261023-v3"></script>
+</body></html>
