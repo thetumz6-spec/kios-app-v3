@@ -479,10 +479,11 @@ fastify.get('/health', async () => {
   };
 });
 
-// config สาธารณะสำหรับหน้า kiosk (URL รูปผู้ป่วยจาก MinIO, โหมดคิว q4u/hi7, คิวรวมคลินิก ฯลฯ)
+// config สาธารณะสำหรับหน้า kiosk (URL รูปผู้ป่วยจาก MinIO, โหมดคิว q4u/hi7, คิวรวมคลินิก, รูปสไลด์ ฯลฯ)
 fastify.get('/getData/public_config', async () => ({
   minio_public_base_url: settings.getStr('minio_public_base_url'),
   kiosk_logo_url: settings.getStr('kiosk_logo_url') || '/public/img/LOGO-HOSP.png',
+  kiosk_slides: settings.getSlidesConfig(),
   queue_print_copies: Number(settings.get('queue_print_copies')) || 2,
   queue_system_mode: (settings.getStr('queue_system_mode') || 'q4u').toLowerCase(),
   heartbeat_interval_sec: 30,

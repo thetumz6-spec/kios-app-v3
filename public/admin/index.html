@@ -777,7 +777,9 @@
           <li class="nav-item"><a class="nav-link" href="#kios"><i class="nav-icon fas fa-desktop"></i><p>สถานะตู้ KIOS</p></a></li>
           <li class="nav-item"><a class="nav-link" href="#map"><i class="nav-icon fas fa-id-card"></i><p>จัดการข้อมูลสิทธิ์</p></a></li>
           <li class="nav-item"><a class="nav-link" href="#queue-group"><i class="nav-icon fas fa-layer-group"></i><p>คิวรวมคลินิก</p></a></li>
+          <li class="nav-item"><a class="nav-link" href="#auto-pattern"><i class="nav-icon fas fa-magic"></i><p>Auto-Insert ผูกคลินิก</p></a></li>
           <li class="nav-item"><a class="nav-link" href="#settings"><i class="nav-icon fas fa-cogs"></i><p>ตั้งค่าระบบ</p></a></li>
+          <li class="nav-item"><a class="nav-link" href="#slides"><i class="nav-icon fas fa-images"></i><p>จัดการรูปสไลด์</p></a></li>
           <li class="nav-item"><a class="nav-link" href="#designer"><i class="nav-icon fas fa-ticket-alt"></i><p>ออกแบบบัตรคิว</p></a></li>
           <li class="nav-item"><a class="nav-link" href="#manual"><i class="nav-icon fas fa-book"></i><p>คู่มือการใช้งาน</p></a></li>
           <li class="nav-item"><a class="nav-link" href="#users"><i class="nav-icon fas fa-users-cog"></i><p>ผู้ใช้งาน</p></a></li>
@@ -934,6 +936,263 @@
       <!-- ============ SETTINGS ============ -->
       <div class="table-section" id="section-settings">
         <div id="settings-container"><p class="text-muted">กำลังโหลดการตั้งค่า...</p></div>
+      </div>
+
+      <!-- ============ SLIDES MANAGER (จัดการรูปสไลด์ + พรีวิว) ============ -->
+      <div class="table-section" id="section-slides">
+        <style>
+          #section-slides .sl-kiosk-frame {
+            background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+            border-radius: 16px;
+            padding: 14px;
+            box-shadow: var(--sh-md);
+            transition: max-width .25s ease;
+            margin: 0 auto;
+          }
+          #section-slides .sl-kiosk-frame.mode-portrait { max-width: 460px; }
+          #section-slides .sl-kiosk-frame.mode-landscape { max-width: 100%; }
+          #section-slides .sl-kiosk-bar {
+            display: flex; align-items: center; justify-content: space-between;
+            color: #cbd5e1; font-size: .76rem; margin-bottom: 10px; padding: 0 4px;
+          }
+          #section-slides .sl-kiosk-dots span {
+            display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px;
+          }
+          #section-slides .sl-viewport {
+            position: relative; width: 100%; min-height: 240px;
+            background: #f8fafc; border-radius: 14px; overflow: hidden;
+            border: 3px solid #cbd5e1;
+            display: flex; align-items: center; justify-content: center;
+          }
+          #section-slides .sl-viewport img {
+            width: 100%; height: auto; max-height: 440px; object-fit: contain;
+            display: block; background: #0f172a;
+            transition: opacity .25s ease;
+          }
+          #section-slides .sl-nav-btn {
+            position: absolute; top: 50%; transform: translateY(-50%);
+            width: 38px; height: 38px; border-radius: 50%;
+            border: none; background: rgba(15, 23, 42, .62); color: #fff;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; transition: background .15s, transform .15s; z-index: 3;
+          }
+          #section-slides .sl-nav-btn:hover { background: rgba(15, 23, 42, .88); }
+          #section-slides .sl-nav-prev { left: 10px; }
+          #section-slides .sl-nav-next { right: 10px; }
+          #section-slides .sl-caption-badge {
+            position: absolute; left: 12px; bottom: 12px; z-index: 3;
+            background: rgba(15, 23, 42, .72); color: #fff;
+            font-size: .78rem; padding: 4px 10px; border-radius: 999px;
+            max-width: 70%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+          }
+          #section-slides .sl-progress-wrap {
+            position: absolute; left: 0; right: 0; bottom: 0; height: 4px;
+            background: rgba(255, 255, 255, .25); z-index: 4;
+          }
+          #section-slides .sl-progress-bar {
+            height: 100%; width: 0%; background: var(--primary);
+          }
+          #section-slides .sl-dots {
+            display: flex; justify-content: center; gap: 6px; margin-top: 10px; flex-wrap: wrap;
+          }
+          #section-slides .sl-dot {
+            width: 10px; height: 10px; border-radius: 999px; border: none; padding: 0;
+            background: #475569; cursor: pointer; transition: all .2s;
+          }
+          #section-slides .sl-dot.active { width: 24px; background: #38bdf8; }
+          #section-slides .sl-empty {
+            padding: 3rem 1.5rem; text-align: center; color: #64748b; width: 100%;
+          }
+          #section-slides .sl-dropzone {
+            border: 2px dashed #94a3b8; border-radius: 10px; padding: 1.1rem;
+            text-align: center; background: var(--light); cursor: pointer;
+            transition: border-color .15s, background .15s;
+          }
+          #section-slides .sl-dropzone:hover,
+          #section-slides .sl-dropzone.dragover {
+            border-color: var(--primary); background: #eff6ff;
+          }
+          #section-slides .sl-item {
+            display: flex; align-items: center; gap: 10px;
+            padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px;
+            background: var(--surface); margin-bottom: 8px;
+            transition: border-color .15s, box-shadow .15s, opacity .15s;
+          }
+          #section-slides .sl-item.is-previewing {
+            border-color: var(--primary); box-shadow: 0 0 0 2px rgba(59,130,246,.15);
+          }
+          #section-slides .sl-item.is-inactive { opacity: .58; background: #f8fafc; }
+          #section-slides .sl-item.is-dragging { opacity: .4; border-style: dashed; }
+          #section-slides .sl-item.is-dragover { border-color: var(--primary); background: #eff6ff; }
+          #section-slides .sl-drag-handle {
+            cursor: grab; color: #94a3b8; padding: 4px 2px; flex-shrink: 0;
+          }
+          #section-slides .sl-thumb {
+            width: 76px; height: 50px; border-radius: 6px; object-fit: cover;
+            border: 1px solid var(--border); background: #e2e8f0; cursor: pointer; flex-shrink: 0;
+          }
+          #section-slides .sl-meta { flex: 1; min-width: 0; }
+          #section-slides .sl-url {
+            font-size: .72rem; color: var(--muted);
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+          }
+          #section-slides .sl-actions {
+            display: flex; align-items: center; gap: 4px; flex-shrink: 0;
+          }
+          #section-slides .sl-builtin-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px;
+          }
+          #section-slides .sl-builtin-card {
+            border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
+            cursor: pointer; background: #fff; text-align: center; transition: transform .12s, border-color .12s;
+          }
+          #section-slides .sl-builtin-card:hover { border-color: var(--primary); transform: translateY(-2px); }
+          #section-slides .sl-builtin-card img { width: 100%; height: 54px; object-fit: cover; display: block; }
+          #section-slides .sl-builtin-card span {
+            display: block; font-size: .68rem; padding: 3px 4px; color: var(--muted);
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+          }
+        </style>
+
+        <div class="d-flex justify-content-between align-items-center flex-wrap mb-3" style="gap:8px;">
+          <div class="d-flex align-items-center flex-wrap" style="gap:8px;">
+            <span class="text-muted small">อัปโหลด จัดลำดับ เปิด/ปิด และพรีวิวรูปสไลด์ประชาสัมพันธ์บนหน้าจอตู้ KIOS</span>
+            <span id="sl-dirty-badge" class="badge badge-warning" style="display:none;"><i class="fas fa-circle mr-1" style="font-size:.55rem;"></i>มีการเปลี่ยนแปลงที่ยังไม่บันทึก</span>
+          </div>
+          <div class="d-flex align-items-center" style="gap:6px;">
+            <button class="btn btn-sm btn-outline-secondary" id="sl-btn-reset"><i class="fas fa-undo mr-1"></i>รีเซ็ตค่าเริ่มต้น</button>
+            <button class="btn btn-sm btn-success" id="sl-btn-save"><i class="fas fa-save mr-1"></i>บันทึกการตั้งค่า</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <!-- Left: Live Preview + Global Options -->
+          <div class="col-lg-7 mb-3">
+            <div class="card mb-3">
+              <div class="card-header d-flex justify-content-between align-items-center flex-wrap" style="gap:6px;">
+                <span><i class="fas fa-eye mr-1 text-primary"></i> พรีวิวสไลด์หน้าตู้ KIOS (Live Preview)</span>
+                <div class="d-flex align-items-center" style="gap:6px;">
+                  <div class="btn-group btn-group-sm" role="group" aria-label="สลับแนวหน้าจอพรีวิว">
+                    <button type="button" class="btn btn-primary active" id="sl-mode-landscape" data-mode="landscape" title="แนวนอน"><i class="fas fa-desktop mr-1"></i>แนวนอน</button>
+                    <button type="button" class="btn btn-outline-primary" id="sl-mode-portrait" data-mode="portrait" title="แนวตั้ง"><i class="fas fa-tablet-alt mr-1"></i>แนวตั้ง</button>
+                  </div>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" id="sl-preview-play" title="เล่น/หยุดพรีวิว">
+                    <i class="fas fa-pause mr-1"></i><span>กำลังเล่น</span>
+                  </button>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="sl-kiosk-frame mode-landscape" id="sl-kiosk-frame">
+                  <div class="sl-kiosk-bar">
+                    <div class="sl-kiosk-dots">
+                      <span style="background:#ef4444;"></span>
+                      <span style="background:#f59e0b;"></span>
+                      <span style="background:#10b981;"></span>
+                      <span class="ml-1">KIOS Display Preview</span>
+                    </div>
+                    <span id="sl-preview-counter">0 / 0</span>
+                  </div>
+                  <div class="sl-viewport" id="sl-viewport">
+                    <div class="sl-empty"><i class="fas fa-images fa-2x mb-2 d-block"></i>กำลังโหลดพรีวิว...</div>
+                  </div>
+                  <div class="sl-dots" id="sl-dots"></div>
+                </div>
+                <div class="text-muted small text-center mt-2">
+                  พรีวิวอัปเดตทันทีตามการแก้ไข — กด <b>บันทึกการตั้งค่า</b> เพื่อให้ตู้ KIOS ดึงสไลด์ใหม่ไปแสดงผล
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header"><i class="fas fa-sliders-h mr-1"></i> ตั้งค่าการแสดงผลสไลด์</div>
+              <div class="card-body">
+                <div class="row">
+                  <div class="col-sm-6 mb-2">
+                    <div class="custom-control custom-switch">
+                      <input type="checkbox" class="custom-control-input" id="sl-opt-enabled">
+                      <label class="custom-control-label" for="sl-opt-enabled">เปิดแสดงสไลด์บนหน้าตู้ KIOS</label>
+                    </div>
+                  </div>
+                  <div class="col-sm-6 mb-2">
+                    <div class="custom-control custom-switch">
+                      <input type="checkbox" class="custom-control-input" id="sl-opt-autoplay">
+                      <label class="custom-control-label" for="sl-opt-autoplay">เล่นสไลด์อัตโนมัติ (Autoplay)</label>
+                    </div>
+                  </div>
+                  <div class="col-sm-6 mb-2">
+                    <div class="custom-control custom-switch">
+                      <input type="checkbox" class="custom-control-input" id="sl-opt-loop">
+                      <label class="custom-control-label" for="sl-opt-loop">วนซ้ำอัตโนมัติ (Loop)</label>
+                    </div>
+                  </div>
+                  <div class="col-sm-6 mb-2">
+                    <div class="custom-control custom-switch">
+                      <input type="checkbox" class="custom-control-input" id="sl-opt-nav">
+                      <label class="custom-control-label" for="sl-opt-nav">แสดงปุ่มลูกศรซ้าย/ขวา</label>
+                    </div>
+                  </div>
+                </div>
+                <div class="form-group row align-items-center mb-0 mt-2">
+                  <label for="sl-opt-timeout" class="col-sm-6 col-form-label col-form-label-sm">ระยะเวลาเปลี่ยนสไลด์ (วินาที)</label>
+                  <div class="col-sm-6">
+                    <div class="input-group input-group-sm" style="max-width:170px;">
+                      <input type="number" class="form-control" id="sl-opt-timeout" min="2" max="60" value="10">
+                      <div class="input-group-append"><span class="input-group-text">วินาที</span></div>
+                    </div>
+                    <small class="text-muted">กำหนดได้ 2–60 วินาที (ค่าเริ่มต้น 10 วินาที)</small>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Upload & Slide List -->
+          <div class="col-lg-5 mb-3">
+            <div class="card mb-3">
+              <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="fas fa-cloud-upload-alt mr-1"></i> เพิ่มรูปสไลด์</span>
+                <button type="button" class="btn btn-xs btn-outline-primary" id="sl-toggle-library">
+                  <i class="fas fa-link mr-1"></i>เพิ่มจาก URL / คลังภาพ
+                </button>
+              </div>
+              <div class="card-body">
+                <div class="sl-dropzone" id="sl-dropzone">
+                  <i class="fas fa-file-image fa-2x text-primary mb-2"></i>
+                  <div style="font-weight:600; font-size:.9rem;">คลิกเลือกไฟล์ หรือ ลากรูปมาวางที่นี่</div>
+                  <div class="text-muted small">รองรับ PNG, JPG, WebP, GIF ขนาดไม่เกิน 10 MB (เลือกได้หลายไฟล์)</div>
+                  <input type="file" id="sl-file-input" accept="image/png,image/jpeg,image/webp,image/gif" multiple class="d-none">
+                </div>
+                <div id="sl-upload-status" class="small text-primary mt-2" style="display:none;"></div>
+
+                <div id="sl-library-panel" class="mt-3 pt-3" style="display:none; border-top:1px dashed var(--border);">
+                  <div class="form-group mb-2">
+                    <label class="small font-weight-bold mb-1">เพิ่มจากลิงก์รูปภาพ (URL หรือ /public/...)</label>
+                    <div class="input-group input-group-sm">
+                      <input type="text" class="form-control" id="sl-add-url" placeholder="/public/img/slide/slide_1.jpg หรือ https://...">
+                      <div class="input-group-append">
+                        <button class="btn btn-primary" type="button" id="sl-btn-add-url"><i class="fas fa-plus mr-1"></i>เพิ่ม</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div id="sl-builtin-wrap" style="display:none;">
+                    <div class="small font-weight-bold text-muted mb-1">คลังภาพในโฟลเดอร์ /public/img/slide/ (คลิกเพื่อเพิ่ม)</div>
+                    <div class="sl-builtin-grid" id="sl-builtin-grid"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="fas fa-list-ol mr-1"></i> รายการรูปสไลด์ (ลากเพื่อเรียงลำดับ)</span>
+                <span class="badge badge-info" id="sl-count-badge">0 รูป</span>
+              </div>
+              <div class="card-body p-2" id="sl-list" style="max-height:540px; overflow-y:auto;">
+                <div class="text-muted text-center py-4 small">ยังไม่มีรูปสไลด์</div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- ============ TICKET DESIGNER ============ -->
@@ -1207,6 +1466,57 @@ pm2 logs kios-api      <span class="c"># ดู log</span></div>
         </div>
       </div>
 
+      <!-- ============ AUTO-INSERT PATTERN ============ -->
+      <div class="table-section" id="section-auto-pattern">
+        <div id="ap-not-ready" class="alert alert-warning" style="display:none;"></div>
+
+        <div class="card">
+          <div class="card-header d-flex flex-wrap justify-content-between align-items-center" style="gap:.5rem;">
+            <span><i class="fas fa-magic mr-1"></i> แพทเทิร์นลงข้อมูลอัตโนมัติผูกกับคลินิก (Auto-Insert Visit Pattern)</span>
+            <div class="btn-group btn-group-sm">
+              <button class="btn btn-success" id="ap-btn-add-pattern"><i class="fas fa-plus mr-1"></i>สร้างแพทเทิร์นใหม่</button>
+              <button class="btn btn-outline-primary" id="ap-btn-seed-z6100"><i class="fas fa-seedling mr-1"></i>โหลดตั้งต้น Z6100 (10 วัย)</button>
+              <button class="btn btn-outline-secondary" id="ap-btn-logs"><i class="fas fa-history mr-1"></i>ประวัติการรัน</button>
+            </div>
+          </div>
+          <div class="card-body p-0"><div class="table-responsive">
+            <table class="table table-hover mb-0">
+              <thead><tr>
+                <th>คลินิก (cln)</th>
+                <th>ชื่อแพทเทิร์น</th>
+                <th>สิทธิ์ Override</th>
+                <th>จำหน่าย</th>
+                <th class="text-center">กฎกลุ่มวัย</th>
+                <th class="text-center">รันวันนี้</th>
+                <th class="text-center">สถานะ</th>
+                <th style="width:185px;"></th>
+              </tr></thead>
+              <tbody id="ap-patterns-tbody"></tbody>
+            </table>
+          </div></div>
+        </div>
+
+        <div class="card mt-3" id="ap-rules-card" style="display:none;">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <span id="ap-selected-title"><i class="fas fa-sliders-h mr-1"></i> กฎตามกลุ่มวัย</span>
+            <button class="btn btn-sm btn-primary" id="ap-btn-add-rule"><i class="fas fa-plus mr-1"></i>เพิ่มกลุ่มวัย / Rule</button>
+          </div>
+          <div class="card-body p-0"><div class="table-responsive">
+            <table class="table table-hover table-sm mb-0">
+              <thead><tr>
+                <th>ชื่อกลุ่มวัย / C.C.</th>
+                <th>ช่วงอายุ</th>
+                <th>เพศ</th>
+                <th>ICD-10</th>
+                <th>Lab &amp; เงื่อนไขประวัติย้อนหลัง</th>
+                <th style="width:120px;"></th>
+              </tr></thead>
+              <tbody id="ap-rules-tbody"></tbody>
+            </table>
+          </div></div>
+        </div>
+      </div>
+
       <!-- ============ USERS ============ -->
       <div class="table-section" id="section-users">
         <div class="card">
@@ -1338,6 +1648,179 @@ pm2 logs kios-api      <span class="c"># ดู log</span></div>
   </div>
 </div>
 
+<!-- Modal: Pattern Editor (Auto-Insert ผูกคลินิก) -->
+<div class="modal fade" id="apPatternModal">
+  <div class="modal-dialog modal-lg"><div class="modal-content">
+    <div class="modal-header">
+      <h4 class="modal-title" id="ap-pattern-modal-title">สร้างแพทเทิร์นใหม่</h4>
+      <button type="button" class="close" data-dismiss="modal">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="ap-pat-id">
+      <div class="form-group">
+        <label>เลือกคลินิกจาก HIS</label>
+        <select class="form-control" id="ap-cln-picker"></select>
+      </div>
+      <div class="form-row">
+        <div class="form-group col-md-4"><label>รหัสคลินิก (cln) <span class="text-danger">*</span></label><input type="text" class="form-control" id="ap-cln" placeholder="เช่น Z6100"></div>
+        <div class="form-group col-md-8"><label>ชื่อแพทเทิร์น <span class="text-danger">*</span></label><input type="text" class="form-control" id="ap-pattern-name" placeholder="เช่น โครงการตรวจสุขภาพฟรี (Z6100)"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group col-md-4"><label>รหัสอ้างอิง (pattern_code)</label><input type="text" class="form-control" id="ap-pattern-code" placeholder="สร้างให้อัตโนมัติถ้าเว้นว่าง"></div>
+        <div class="form-group col-md-4"><label>บังคับสิทธิ์ (override_pttype)</label><input type="text" class="form-control" id="ap-override-pttype" placeholder="เช่น 95 (ว่าง=ใช้สิทธิ์เดิม)"></div>
+        <div class="form-group col-md-4"><label>สถานะจำหน่าย (ovstost)</label>
+          <select class="form-control" id="ap-auto-ovstost">
+            <option value="1">1 — กลับบ้าน</option>
+            <option value="">ไม่เปลี่ยนสถานะ</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group col-md-3"><label>รหัสแพทย์ตั้งต้น (dct)</label><input type="text" class="form-control" id="ap-default-dct" placeholder="เว้นว่างได้"></div>
+        <div class="form-group col-md-3"><label>service_type</label><input type="text" class="form-control" id="ap-service-type" value="1"></div>
+        <div class="form-group col-md-3"><label>requestby (lbbk)</label><input type="text" class="form-control" id="ap-lab-reqby" placeholder="AUTO/Z6100"></div>
+        <div class="form-group col-md-3"><label>โหมดคิดราคา Lab</label>
+          <select class="form-control" id="ap-lab-price-mode">
+            <option value="auto_ptright">ตาม lab.ptright (มาตรฐาน HI)</option>
+            <option value="pricelabcgd">ใช้ pricelabcgd เสมอ</option>
+            <option value="pricelab">ใช้ pricelab เสมอ</option>
+          </select>
+        </div>
+      </div>
+      <div class="border rounded p-2 bg-light mb-2">
+        <div class="custom-control custom-switch mb-2">
+          <input type="checkbox" class="custom-control-input" id="ap-service-fee-enabled">
+          <label class="custom-control-label" for="ap-service-fee-enabled">ลงค่าบริการผู้ป่วยนอกเพิ่มใน incoth (income = '05')</label>
+        </div>
+        <div class="form-row">
+          <div class="col-md-6"><label class="small mb-0">ราคาค่าบริการ (บาท)</label><input type="number" class="form-control form-control-sm" id="ap-service-fee-amount" value="50"></div>
+          <div class="col-md-6"><label class="small mb-0">รหัส CGD</label><input type="text" class="form-control form-control-sm" id="ap-service-fee-cgd" value="55020"></div>
+        </div>
+      </div>
+      <div class="custom-control custom-switch">
+        <input type="checkbox" class="custom-control-input" id="ap-active" checked>
+        <label class="custom-control-label" for="ap-active">เปิดใช้งานแพทเทิร์นนี้</label>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-default" data-dismiss="modal">ยกเลิก</button>
+      <button type="button" class="btn btn-primary" id="ap-pattern-save"><i class="fas fa-save mr-1"></i>บันทึกแพทเทิร์น</button>
+    </div>
+  </div></div>
+</div>
+
+<!-- Modal: Rule Editor (กลุ่มวัย + DX + CC/PI/PE + Lab + Oprt) -->
+<div class="modal fade" id="apRuleModal">
+  <div class="modal-dialog modal-xl"><div class="modal-content">
+    <div class="modal-header">
+      <h4 class="modal-title" id="ap-rule-modal-title">แก้ไขกฎกลุ่มวัย</h4>
+      <button type="button" class="close" data-dismiss="modal">&times;</button>
+    </div>
+    <div class="modal-body" style="max-height:76vh;overflow-y:auto;">
+      <input type="hidden" id="ap-rule-id">
+      <div class="form-row">
+        <div class="form-group col-md-4"><label>ชื่อกลุ่มวัย / Rule <span class="text-danger">*</span></label><input type="text" class="form-control form-control-sm" id="ap-rule-name"></div>
+        <div class="form-group col-md-2"><label>อายุต่ำสุด (เดือน)</label><input type="number" class="form-control form-control-sm" id="ap-rule-age-min" value="0"></div>
+        <div class="form-group col-md-2"><label>สูงสุด (เดือน, ว่าง=∞)</label><input type="number" class="form-control form-control-sm" id="ap-rule-age-max"></div>
+        <div class="form-group col-md-2"><label>เพศ</label>
+          <select class="form-control form-control-sm" id="ap-rule-gender">
+            <option value="ALL">ทุกเพศ</option><option value="1">ชาย</option><option value="2">หญิง</option>
+          </select>
+        </div>
+        <div class="form-group col-md-2"><label>ลำดับ (Priority)</label><input type="number" class="form-control form-control-sm" id="ap-rule-priority" value="10"></div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group col-md-6"><label>C.C. (ลง hi.symptm — ตัดแถวละ ≤ 40 ตัวอักษรอัตโนมัติ)</label><input type="text" class="form-control form-control-sm" id="ap-rule-cc"></div>
+        <div class="form-group col-md-6"><label>คำแนะนำ (ลง hi.visitadvice — สูงสุด 200 ตัวอักษร, เว้นว่างได้)</label><input type="text" class="form-control form-control-sm" id="ap-rule-advice" maxlength="200"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group col-md-6"><label>P.I. (ลง hi.pillness — แยกทีละบรรทัด)</label><textarea class="form-control form-control-sm" rows="4" id="ap-rule-pi"></textarea></div>
+        <div class="form-group col-md-6"><label>P.E. (ลง hi.sign — แยกทีละบรรทัด)</label><textarea class="form-control form-control-sm" rows="4" id="ap-rule-pe"></textarea></div>
+      </div>
+
+      <div class="mb-3">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <label class="mb-0 font-weight-bold">รหัสโรค ICD-10 (ovstdx)</label>
+          <button type="button" class="btn btn-xs btn-outline-primary" id="ap-add-dx-row"><i class="fas fa-plus mr-1"></i>เพิ่ม ICD-10</button>
+        </div>
+        <table class="table table-sm table-bordered mb-0">
+          <thead><tr><th>รหัส ICD-10</th><th>ประเภท</th><th>เงื่อนไขเพศ</th><th style="width:45px;"></th></tr></thead>
+          <tbody id="ap-dx-rows"></tbody>
+        </table>
+      </div>
+
+      <div class="mb-3">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <label class="mb-0 font-weight-bold">รายการ Lab (lbbk + incoth) &amp; เงื่อนไขประวัติย้อนหลัง</label>
+          <button type="button" class="btn btn-xs btn-outline-success" id="ap-add-lab-row"><i class="fas fa-plus mr-1"></i>เพิ่ม Lab</button>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-sm table-bordered mb-0">
+            <thead><tr>
+              <th style="width:90px;">labcode</th><th>เพศ</th><th style="width:85px;">อายุต่ำ(ด.)</th><th style="width:85px;">อายุสูง(ด.)</th>
+              <th>เงื่อนไข Cooldown</th><th style="width:70px;">จำนวน</th><th>รหัสเทียบเท่าเช็คประวัติ</th><th style="width:45px;"></th>
+            </tr></thead>
+            <tbody id="ap-lab-rows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div>
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <label class="mb-0 font-weight-bold">รายการหัตถการ (oprt — รองรับอนาคต)</label>
+          <button type="button" class="btn btn-xs btn-outline-secondary" id="ap-add-oprt-row"><i class="fas fa-plus mr-1"></i>เพิ่มหัตถการ</button>
+        </div>
+        <table class="table table-sm table-bordered mb-0">
+          <thead><tr><th>ICD-9-CM</th><th>ชื่อหัตถการ</th><th>จำนวน</th><th>ราคา</th><th>เพศ</th><th style="width:45px;"></th></tr></thead>
+          <tbody id="ap-oprt-rows"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-default" data-dismiss="modal">ยกเลิก</button>
+      <button type="button" class="btn btn-primary" id="ap-rule-save"><i class="fas fa-save mr-1"></i>บันทึกกฎ</button>
+    </div>
+  </div></div>
+</div>
+
+<!-- Modal: Dry-Run Simulator -->
+<div class="modal fade" id="apSimModal">
+  <div class="modal-dialog modal-lg"><div class="modal-content">
+    <div class="modal-header bg-info text-white">
+      <h4 class="modal-title"><i class="fas fa-flask mr-1"></i> ทดสอบจำลองแพทเทิร์น (Dry-Run — ไม่บันทึกลง DB)</h4>
+      <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="ap-sim-pattern-id">
+      <div class="form-row align-items-end mb-3">
+        <div class="col-md-3"><label class="small">HN จริง (ดึงประวัติ Lab จริง)</label><input type="text" class="form-control form-control-sm" id="ap-sim-hn" placeholder="หรือเว้นว่างเพื่อจำลอง"></div>
+        <div class="col-md-2"><label class="small">อายุ (ปี)</label><input type="number" class="form-control form-control-sm" id="ap-sim-age-y" placeholder="เช่น 38"></div>
+        <div class="col-md-2"><label class="small">หรือ อายุ (เดือน)</label><input type="number" class="form-control form-control-sm" id="ap-sim-age-m" placeholder="เช่น 8"></div>
+        <div class="col-md-2"><label class="small">เพศ</label><select class="form-control form-control-sm" id="ap-sim-gender"><option value="2">หญิง</option><option value="1">ชาย</option></select></div>
+        <div class="col-md-3"><button class="btn btn-info btn-sm btn-block" id="ap-sim-run"><i class="fas fa-play mr-1"></i>ทดสอบจำลอง</button></div>
+      </div>
+      <div id="ap-sim-result" class="border rounded p-3 bg-light"></div>
+    </div>
+  </div></div>
+</div>
+
+<!-- Modal: Auto-Visit Logs -->
+<div class="modal fade" id="apLogsModal">
+  <div class="modal-dialog modal-xl"><div class="modal-content">
+    <div class="modal-header">
+      <h4 class="modal-title"><i class="fas fa-history mr-1"></i> ประวัติการลงข้อมูลอัตโนมัติ (50 รายการล่าสุด)</h4>
+      <button type="button" class="close" data-dismiss="modal">&times;</button>
+    </div>
+    <div class="modal-body p-0"><div class="table-responsive">
+      <table class="table table-sm table-hover mb-0">
+        <thead><tr><th>เวลา</th><th>VN / HN</th><th>คลินิก / สิทธิ์</th><th>กลุ่มวัยที่จับคู่</th><th>Lab ที่สั่ง</th><th class="text-right">ยอด incoth</th><th>สถานะ</th></tr></thead>
+        <tbody id="ap-logs-tbody"></tbody>
+      </table>
+    </div></div>
+  </div></div>
+</div>
+
 <!-- Modal: change password -->
 <div class="modal fade" id="passModal">
   <div class="modal-dialog"><div class="modal-content">
@@ -1362,6 +1845,7 @@ pm2 logs kios-api      <span class="c"># ดู log</span></div>
 <script src="/public/plugins/tabulator/tabulator.min.js"></script>
 <script src="/public/plugins/chart.js/Chart.min.js"></script>
 <script src="/public/plugins/pdfjs/pdf.min.js"></script>
+<script src="/public/admin/auto_pattern.js"></script>
 <script>
 /*==================== Base helpers ====================*/
 const TOKEN_KEY = 'kios_admin_token';
@@ -1418,7 +1902,8 @@ const SECTION_TITLES = {
   dashboard: 'แดชบอร์ด', kios: 'สถานะตู้ KIOS',
   map: 'จัดการข้อมูลสิทธิ์ (kios_pttype_map / kios_pttype_map_cln)',
   'queue-group': 'คิวรวมคลินิก (Shared Queue Group)',
-  settings: 'ตั้งค่าระบบ', designer: 'ออกแบบบัตรคิว', manual: 'คู่มือการใช้งานระบบ', users: 'ผู้ใช้งาน',
+  'auto-pattern': 'Auto-Insert ผูกคลินิก (Pattern ตั้งค่าลงข้อมูลอัตโนมัติ)',
+  settings: 'ตั้งค่าระบบ', slides: 'จัดการรูปสไลด์หน้าตู้ KIOS', designer: 'ออกแบบบัตรคิว', manual: 'คู่มือการใช้งานระบบ', users: 'ผู้ใช้งาน',
 };
 function route() {
   let hash = (location.hash || '#dashboard').replace('#', '') || 'dashboard';
@@ -1428,11 +1913,14 @@ function route() {
   $('#page-title').text(SECTION_TITLES[hash]);
   $('.nav-sidebar .nav-link').removeClass('active');
   $('.nav-sidebar .nav-link[href="#' + hash + '"]').addClass('active');
+  if (hash !== 'slides' && typeof SLIDE_MGR !== 'undefined') SLIDE_MGR.stopAutoplay();
   if (hash === 'dashboard') loadDashboard();
   if (hash === 'kios') loadKiosStatus();
   if (hash === 'map') { MAPPER.ensure(); }
   if (hash === 'queue-group') loadQueueGroups();
+  if (hash === 'auto-pattern' && window.AUTO_PATTERN) window.AUTO_PATTERN.ensure();
   if (hash === 'settings') loadSettings();
+  if (hash === 'slides') SLIDE_MGR.ensure();
   if (hash === 'designer') DESIGNER.ensure();
   if (hash === 'users') loadUsers();
 }
@@ -1877,6 +2365,9 @@ async function loadSettings() {
     if (group === 'minio') {
       $body.append(`<button class="btn btn-sm btn-outline-success mt-2" id="btn-test-minio"><i class="fas fa-server mr-1"></i>ทดสอบการเชื่อมต่อ MinIO</button>`);
     }
+    if (group === 'hospital') {
+      $body.append(`<a href="#slides" class="btn btn-sm btn-outline-primary mt-2"><i class="fas fa-images mr-1"></i>จัดการรูปสไลด์หน้าตู้ + พรีวิว</a>`);
+    }
     $body.append(`<button class="btn btn-sm btn-primary mt-2 float-right btn-save-group">บันทึกกลุ่มนี้</button>`);
     $card.data('group', group);
     $c.append($card);
@@ -2312,7 +2803,7 @@ $(document).on('click', '.qg-reset-run', async function () {
 /*==================== Ticket Designer (ออกแบบบัตรคิว) ====================*/
 const DESIGNER = (() => {
   const SCALE = 0.5;
-  const PARAMS = ['vn','hn','cid','fullname','sex','age','pttype','queueNumber','authencode','datetime','kios_name','hospname','clnname','hosp_name','queue30_note1','queue30_note2','slot_type','slot_time','slot_other_items','slot_other_items_block','slot_note','slot_id','slot_no','myq_url','today'];
+  const PARAMS = ['vn','hn','cid','fullname','sex','age','pttype','queueNumber','authencode','datetime','kios_name','hospname','clnname','hosp_name','queue30_note1','queue30_note2','slot_type','slot_time','slot_register_time','slot_other_items','slot_other_items_block','slot_note','slot_id','slot_no','myq_url','today'];
   let type = 'queue';
   let layout = null;        // { enabled, elements: [...] }
   let sel = new Set();      // multi-select: index ของ element ที่เลือก
@@ -2831,6 +3322,499 @@ const DESIGNER = (() => {
   }
 
   return { ensure };
+})();
+
+/*==================== Slide Manager (จัดการรูปสไลด์ + พรีวิว) ====================*/
+const SLIDE_MGR = (() => {
+  let bound = false;
+  let state = { enabled: true, autoplay: true, autoplay_timeout: 10000, loop: true, show_nav: true, slides: [] };
+  let builtinFiles = [];
+  let dirty = false;
+  let previewIdx = 0;
+  let previewPlaying = true;
+  let previewTimer = null;
+  let dragSrcIdx = null;
+
+  function activeSlides() {
+    return (state.slides || []).filter(s => s && s.active !== false && s.url);
+  }
+
+  function setDirty(v) {
+    dirty = !!v;
+    $('#sl-dirty-badge').toggle(dirty);
+  }
+
+  function stopAutoplay() {
+    if (previewTimer) { clearTimeout(previewTimer); previewTimer = null; }
+  }
+
+  function restartProgressBar(ms) {
+    const $bar = $('#sl-progress-bar');
+    if (!$bar.length) return;
+    $bar.css({ transition: 'none', width: '0%' });
+    // force reflow
+    void $bar[0].offsetWidth;
+    if (previewPlaying && state.autoplay && state.enabled && activeSlides().length > 1) {
+      $bar.css({ transition: `width ${ms}ms linear`, width: '100%' });
+    }
+  }
+
+  function scheduleAutoplay() {
+    stopAutoplay();
+    const list = activeSlides();
+    const ms = Math.min(60000, Math.max(2000, parseInt(state.autoplay_timeout, 10) || 10000));
+    if (!previewPlaying || !state.autoplay || !state.enabled || list.length <= 1) {
+      restartProgressBar(0);
+      return;
+    }
+    restartProgressBar(ms);
+    previewTimer = setTimeout(() => {
+      if (previewIdx < list.length - 1) {
+        previewIdx++;
+      } else if (state.loop) {
+        previewIdx = 0;
+      } else {
+        previewPlaying = false;
+        updatePlayBtn();
+        return;
+      }
+      renderPreview();
+      highlightList();
+    }, ms);
+  }
+
+  function updatePlayBtn() {
+    const $btn = $('#sl-preview-play');
+    if (previewPlaying && state.autoplay) {
+      $btn.html('<i class="fas fa-pause mr-1"></i><span>กำลังเล่น</span>');
+    } else {
+      $btn.html('<i class="fas fa-play mr-1"></i><span>หยุดชั่วคราว</span>');
+    }
+  }
+
+  function renderPreview() {
+    const list = activeSlides();
+    const $vp = $('#sl-viewport');
+    const $dots = $('#sl-dots').empty();
+
+    if (!state.enabled) {
+      stopAutoplay();
+      $('#sl-preview-counter').text('ปิดการแสดงผล');
+      $vp.html(`<div class="sl-empty"><i class="fas fa-eye-slash fa-2x mb-2 d-block text-warning"></i><b>ปิดการแสดงสไลด์บนหน้าตู้ KIOS</b><div class="small mt-1">เปิดสวิตช์ "เปิดแสดงสไลด์บนหน้าตู้ KIOS" ด้านล่างเพื่อใช้งาน</div></div>`);
+      return;
+    }
+
+    if (list.length === 0) {
+      stopAutoplay();
+      $('#sl-preview-counter').text('0 / 0');
+      $vp.html(`<div class="sl-empty"><i class="fas fa-images fa-2x mb-2 d-block"></i><b>ยังไม่มีรูปสไลด์ที่เปิดแสดงผล</b><div class="small mt-1">อัปโหลดรูปใหม่ หรือเปิดสวิตช์รูปในรายการด้านขวา</div></div>`);
+      return;
+    }
+
+    if (previewIdx >= list.length) previewIdx = 0;
+    if (previewIdx < 0) previewIdx = list.length - 1;
+    const cur = list[previewIdx];
+
+    $('#sl-preview-counter').text(`${previewIdx + 1} / ${list.length}`);
+
+    const navHtml = (state.show_nav && list.length > 1)
+      ? `<button type="button" class="sl-nav-btn sl-nav-prev" id="sl-prev-btn" aria-label="ก่อนหน้า"><i class="fas fa-chevron-left"></i></button>
+         <button type="button" class="sl-nav-btn sl-nav-next" id="sl-next-btn" aria-label="ถัดไป"><i class="fas fa-chevron-right"></i></button>`
+      : '';
+
+    $vp.html(`
+      <img src="${esc(cur.url)}" alt="${esc(cur.title || '')}" onerror="this.alt='โหลดรูปไม่สำเร็จ'; this.style.minHeight='180px';">
+      ${navHtml}
+      ${cur.title ? `<div class="sl-caption-badge">${esc(cur.title)}</div>` : ''}
+      <div class="sl-progress-wrap"><div class="sl-progress-bar" id="sl-progress-bar"></div></div>
+    `);
+
+    list.forEach((s, idx) => {
+      $dots.append(`<button type="button" class="sl-dot ${idx === previewIdx ? 'active' : ''}" data-pidx="${idx}" title="${esc(s.title || ('สไลด์ ' + (idx + 1)))}"></button>`);
+    });
+
+    updatePlayBtn();
+    scheduleAutoplay();
+  }
+
+  function highlightList() {
+    const list = activeSlides();
+    const curId = list[previewIdx] ? list[previewIdx].id : null;
+    $('#sl-list .sl-item').each(function () {
+      $(this).toggleClass('is-previewing', curId !== null && $(this).data('id') === curId);
+    });
+  }
+
+  function renderOptions() {
+    $('#sl-opt-enabled').prop('checked', !!state.enabled);
+    $('#sl-opt-autoplay').prop('checked', !!state.autoplay);
+    $('#sl-opt-loop').prop('checked', !!state.loop);
+    $('#sl-opt-nav').prop('checked', !!state.show_nav);
+    $('#sl-opt-timeout').val(Math.round((parseInt(state.autoplay_timeout, 10) || 10000) / 1000));
+  }
+
+  function renderBuiltinLibrary() {
+    const $wrap = $('#sl-builtin-wrap');
+    const $grid = $('#sl-builtin-grid').empty();
+    if (!builtinFiles.length) { $wrap.hide(); return; }
+    $wrap.show();
+    builtinFiles.forEach(f => {
+      $grid.append(`
+        <div class="sl-builtin-card" data-url="${esc(f.url)}" data-name="${esc(f.name)}" title="คลิกเพื่อเพิ่ม ${esc(f.name)}">
+          <img src="${esc(f.url)}" alt="${esc(f.name)}">
+          <span>${esc(f.name)}</span>
+        </div>
+      `);
+    });
+  }
+
+  function renderList() {
+    const isAdmin = ME && ME.role === 'admin';
+    const slides = state.slides || [];
+    const activeCount = activeSlides().length;
+    $('#sl-count-badge').text(`ทั้งหมด ${slides.length} รูป · เปิดแสดง ${activeCount} รูป`);
+
+    const $list = $('#sl-list').empty();
+    if (slides.length === 0) {
+      $list.html('<div class="text-muted text-center py-4 small">ยังไม่มีรูปสไลด์ — อัปโหลดรูปด้านบนเพื่อเริ่มต้น</div>');
+      return;
+    }
+
+    slides.forEach((s, idx) => {
+      const inactiveCls = s.active === false ? 'is-inactive' : '';
+      const dis = isAdmin ? '' : 'disabled';
+      $list.append(`
+        <div class="sl-item ${inactiveCls}" data-idx="${idx}" data-id="${esc(s.id)}" draggable="${isAdmin ? 'true' : 'false'}">
+          <div class="sl-drag-handle" title="ลากเพื่อจัดลำดับ"><i class="fas fa-grip-vertical"></i></div>
+          <img class="sl-thumb" src="${esc(s.url)}" alt="${esc(s.title || '')}" title="คลิกเพื่อพรีวิวรูปนี้">
+          <div class="sl-meta">
+            <input type="text" class="form-control form-control-sm sl-title-input mb-1" value="${esc(s.title || '')}" placeholder="ชื่อสไลด์..." ${dis}>
+            <div class="sl-url" title="${esc(s.url)}">${esc(s.url)}</div>
+          </div>
+          <div class="sl-actions">
+            <div class="custom-control custom-switch mr-1" title="เปิด/ปิดการแสดงผล">
+              <input type="checkbox" class="custom-control-input sl-active-toggle" id="sl-act-${idx}" ${s.active !== false ? 'checked' : ''} ${dis}>
+              <label class="custom-control-label" for="sl-act-${idx}"></label>
+            </div>
+            <div class="btn-group-vertical btn-group-xs">
+              <button type="button" class="btn btn-xs btn-outline-secondary sl-move-up" ${idx === 0 || !isAdmin ? 'disabled' : ''} title="เลื่อนขึ้น"><i class="fas fa-chevron-up"></i></button>
+              <button type="button" class="btn btn-xs btn-outline-secondary sl-move-down" ${idx === slides.length - 1 || !isAdmin ? 'disabled' : ''} title="เลื่อนลง"><i class="fas fa-chevron-down"></i></button>
+            </div>
+            <button type="button" class="btn btn-xs btn-outline-danger sl-del-btn" ${dis} title="ลบรูปนี้"><i class="fas fa-trash"></i></button>
+          </div>
+        </div>
+      `);
+    });
+    highlightList();
+  }
+
+  function applyRolePermissions() {
+    const isAdmin = ME && ME.role === 'admin';
+    $('#sl-btn-save, #sl-btn-reset, #sl-btn-add-url').prop('disabled', !isAdmin);
+    $('#sl-opt-enabled, #sl-opt-autoplay, #sl-opt-loop, #sl-opt-nav, #sl-opt-timeout').prop('disabled', !isAdmin);
+    $('#sl-dropzone').toggle(isAdmin);
+  }
+
+  async function loadSlides() {
+    try {
+      const d = await api({ url: '/admin/api/slides', method: 'GET' });
+      state = d.config || { enabled: true, autoplay: true, autoplay_timeout: 10000, loop: true, show_nav: true, slides: [] };
+      builtinFiles = d.builtin_files || [];
+      previewIdx = 0;
+      previewPlaying = !!state.autoplay;
+      setDirty(false);
+      applyRolePermissions();
+      renderOptions();
+      renderBuiltinLibrary();
+      renderList();
+      renderPreview();
+    } catch (e) {
+      toastErr((e.responseJSON && e.responseJSON.error) || 'โหลดข้อมูลรูปสไลด์ไม่สำเร็จ');
+    }
+  }
+
+  async function uploadFiles(fileList) {
+    const files = Array.from(fileList || []).filter(f => f && /^image\/(png|jpe?g|webp|gif)$/i.test(f.type));
+    if (!files.length) {
+      toastErr('กรุณาเลือกไฟล์รูปภาพ PNG, JPG, WebP หรือ GIF');
+      return;
+    }
+    const $st = $('#sl-upload-status').show();
+    let okCount = 0;
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      $st.text(`กำลังอัปโหลด (${i + 1}/${files.length}): ${f.name}...`);
+      const form = new FormData();
+      form.append('file', f);
+      try {
+        const res = await fetch('/admin/api/slides/upload', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + token() },
+          body: form,
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'อัปโหลดไม่สำเร็จ');
+        const baseTitle = f.name.replace(/\.[^.]+$/, '');
+        state.slides.push({
+          id: 'sl_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          url: data.url,
+          title: baseTitle || `สไลด์ ${state.slides.length + 1}`,
+          active: true,
+        });
+        okCount++;
+      } catch (err) {
+        toastErr(`${f.name}: ${err.message || 'อัปโหลดไม่สำเร็จ'}`);
+      }
+    }
+    $st.hide().text('');
+    if (okCount > 0) {
+      setDirty(true);
+      previewIdx = Math.max(0, activeSlides().length - 1);
+      renderList();
+      renderPreview();
+      toastOk(`อัปโหลดแล้ว ${okCount} รูป — กด "บันทึกการตั้งค่า" เพื่อให้มีผลบนตู้ KIOS`);
+    }
+  }
+
+  function bindEvents() {
+    if (bound) return;
+    bound = true;
+
+    // Preview orientation toggle
+    $('#sl-mode-landscape, #sl-mode-portrait').on('click', function () {
+      const mode = $(this).data('mode');
+      $('#sl-mode-landscape, #sl-mode-portrait').removeClass('btn-primary active').addClass('btn-outline-primary');
+      $(this).removeClass('btn-outline-primary').addClass('btn-primary active');
+      $('#sl-kiosk-frame').removeClass('mode-landscape mode-portrait').addClass('mode-' + mode);
+    });
+
+    // Play / Pause preview
+    $('#sl-preview-play').on('click', () => {
+      previewPlaying = !previewPlaying;
+      updatePlayBtn();
+      scheduleAutoplay();
+    });
+
+    // Preview prev/next/dot clicks (delegated)
+    $('#sl-viewport').on('click', '#sl-prev-btn', () => {
+      const list = activeSlides();
+      if (!list.length) return;
+      previewIdx = (previewIdx - 1 + list.length) % list.length;
+      renderPreview(); highlightList();
+    });
+    $('#sl-viewport').on('click', '#sl-next-btn', () => {
+      const list = activeSlides();
+      if (!list.length) return;
+      previewIdx = (previewIdx + 1) % list.length;
+      renderPreview(); highlightList();
+    });
+    $('#sl-dots').on('click', '.sl-dot', function () {
+      previewIdx = parseInt($(this).data('pidx'), 10) || 0;
+      renderPreview(); highlightList();
+    });
+
+    // Global options changes
+    $('#sl-opt-enabled').on('change', function () { state.enabled = $(this).is(':checked'); setDirty(true); renderPreview(); });
+    $('#sl-opt-autoplay').on('change', function () {
+      state.autoplay = $(this).is(':checked');
+      previewPlaying = state.autoplay;
+      setDirty(true); renderPreview();
+    });
+    $('#sl-opt-loop').on('change', function () { state.loop = $(this).is(':checked'); setDirty(true); renderPreview(); });
+    $('#sl-opt-nav').on('change', function () { state.show_nav = $(this).is(':checked'); setDirty(true); renderPreview(); });
+    $('#sl-opt-timeout').on('change input', function () {
+      const sec = Math.min(60, Math.max(2, parseInt($(this).val(), 10) || 10));
+      state.autoplay_timeout = sec * 1000;
+      setDirty(true);
+      scheduleAutoplay();
+    });
+
+    // Dropzone & file input
+    $('#sl-dropzone').on('click', () => $('#sl-file-input').trigger('click'));
+    $('#sl-file-input').on('change', function () {
+      if (this.files && this.files.length) uploadFiles(this.files);
+      this.value = '';
+    });
+    $('#sl-dropzone')
+      .on('dragover dragenter', e => { e.preventDefault(); e.stopPropagation(); $('#sl-dropzone').addClass('dragover'); })
+      .on('dragleave drop', e => { e.preventDefault(); e.stopPropagation(); $('#sl-dropzone').removeClass('dragover'); })
+      .on('drop', e => {
+        const dt = e.originalEvent && e.originalEvent.dataTransfer;
+        if (dt && dt.files && dt.files.length) uploadFiles(dt.files);
+      });
+
+    // Toggle library / URL panel
+    $('#sl-toggle-library').on('click', () => $('#sl-library-panel').slideToggle(150));
+
+    // Add from URL
+    $('#sl-btn-add-url').on('click', () => {
+      const url = ($('#sl-add-url').val() || '').trim();
+      if (!url || (!url.startsWith('/') && !/^https?:\/\//i.test(url))) {
+        return toastErr('URL ต้องขึ้นต้นด้วย /public/... หรือ http(s)://');
+      }
+      state.slides.push({
+        id: 'sl_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        url,
+        title: `สไลด์ ${state.slides.length + 1}`,
+        active: true,
+      });
+      $('#sl-add-url').val('');
+      setDirty(true);
+      previewIdx = Math.max(0, activeSlides().length - 1);
+      renderList(); renderPreview();
+    });
+
+    // Add from built-in slide library
+    $('#sl-builtin-grid').on('click', '.sl-builtin-card', function () {
+      if (!(ME && ME.role === 'admin')) return;
+      const url = $(this).data('url');
+      const name = String($(this).data('name') || '').replace(/\.[^.]+$/, '');
+      state.slides.push({
+        id: 'sl_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        url,
+        title: name || `สไลด์ ${state.slides.length + 1}`,
+        active: true,
+      });
+      setDirty(true);
+      previewIdx = Math.max(0, activeSlides().length - 1);
+      renderList(); renderPreview();
+      toastOk(`เพิ่ม ${name} เข้าในรายการแล้ว`);
+    });
+
+    // List item events (delegated)
+    const $list = $('#sl-list');
+    $list.on('click', '.sl-thumb', function () {
+      const id = $(this).closest('.sl-item').data('id');
+      const actIdx = activeSlides().findIndex(s => s.id === id);
+      if (actIdx >= 0) {
+        previewIdx = actIdx;
+        renderPreview(); highlightList();
+      } else {
+        toastErr('รูปนี้ถูกปิดการแสดงผลอยู่ — เปิดสวิตช์ก่อนเพื่อดูในพรีวิว');
+      }
+    });
+    $list.on('input', '.sl-title-input', function () {
+      const idx = parseInt($(this).closest('.sl-item').data('idx'), 10);
+      if (state.slides[idx]) {
+        state.slides[idx].title = $(this).val();
+        setDirty(true);
+        // update caption badge live if currently shown
+        const cur = activeSlides()[previewIdx];
+        if (cur && cur.id === state.slides[idx].id) {
+          const $cap = $('#sl-viewport .sl-caption-badge');
+          if ($cap.length) $cap.text(state.slides[idx].title);
+        }
+      }
+    });
+    $list.on('change', '.sl-active-toggle', function () {
+      const idx = parseInt($(this).closest('.sl-item').data('idx'), 10);
+      if (state.slides[idx]) {
+        state.slides[idx].active = $(this).is(':checked');
+        setDirty(true);
+        renderList(); renderPreview();
+      }
+    });
+    $list.on('click', '.sl-move-up', function () {
+      const idx = parseInt($(this).closest('.sl-item').data('idx'), 10);
+      if (idx > 0) {
+        [state.slides[idx - 1], state.slides[idx]] = [state.slides[idx], state.slides[idx - 1]];
+        setDirty(true); renderList(); renderPreview();
+      }
+    });
+    $list.on('click', '.sl-move-down', function () {
+      const idx = parseInt($(this).closest('.sl-item').data('idx'), 10);
+      if (idx < state.slides.length - 1) {
+        [state.slides[idx + 1], state.slides[idx]] = [state.slides[idx], state.slides[idx + 1]];
+        setDirty(true); renderList(); renderPreview();
+      }
+    });
+    $list.on('click', '.sl-del-btn', function () {
+      const idx = parseInt($(this).closest('.sl-item').data('idx'), 10);
+      const item = state.slides[idx];
+      if (!item) return;
+      if (!confirm(`ลบรูปสไลด์ "${item.title || item.url}" ออกจากรายการ?`)) return;
+      state.slides.splice(idx, 1);
+      setDirty(true);
+      renderList(); renderPreview();
+    });
+
+    // Drag & Drop reordering
+    $list.on('dragstart', '.sl-item', function (e) {
+      dragSrcIdx = parseInt($(this).data('idx'), 10);
+      $(this).addClass('is-dragging');
+      if (e.originalEvent && e.originalEvent.dataTransfer) {
+        e.originalEvent.dataTransfer.effectAllowed = 'move';
+        e.originalEvent.dataTransfer.setData('text/plain', String(dragSrcIdx));
+      }
+    });
+    $list.on('dragover', '.sl-item', function (e) {
+      e.preventDefault();
+      $(this).addClass('is-dragover');
+    });
+    $list.on('dragleave', '.sl-item', function () {
+      $(this).removeClass('is-dragover');
+    });
+    $list.on('drop', '.sl-item', function (e) {
+      e.preventDefault();
+      $(this).removeClass('is-dragover');
+      const targetIdx = parseInt($(this).data('idx'), 10);
+      if (dragSrcIdx !== null && !Number.isNaN(targetIdx) && dragSrcIdx !== targetIdx) {
+        const [moved] = state.slides.splice(dragSrcIdx, 1);
+        state.slides.splice(targetIdx, 0, moved);
+        setDirty(true);
+        renderList(); renderPreview();
+      }
+      dragSrcIdx = null;
+    });
+    $list.on('dragend', '.sl-item', function () {
+      dragSrcIdx = null;
+      $list.find('.sl-item').removeClass('is-dragging is-dragover');
+    });
+
+    // Save button
+    $('#sl-btn-save').on('click', async () => {
+      try {
+        const d = await api({
+          url: '/admin/api/slides',
+          method: 'PUT',
+          data: JSON.stringify(state),
+        });
+        state = d.config || state;
+        setDirty(false);
+        renderOptions(); renderList(); renderPreview();
+        toastOk('บันทึกการตั้งค่ารูปสไลด์แล้ว — ตู้ KIOS จะอัปเดตอัตโนมัติ');
+      } catch (e) {
+        toastErr((e.responseJSON && e.responseJSON.error) || 'บันทึกไม่สำเร็จ');
+      }
+    });
+
+    // Reset button
+    $('#sl-btn-reset').on('click', async () => {
+      if (!confirm('รีเซ็ตรายการรูปสไลด์กลับไปเป็นค่าเริ่มต้นของระบบ?')) return;
+      try {
+        const d = await api({
+          url: '/admin/api/slides',
+          method: 'PUT',
+          data: JSON.stringify({ reset: true }),
+        });
+        state = d.config;
+        previewIdx = 0;
+        previewPlaying = !!state.autoplay;
+        setDirty(false);
+        renderOptions(); renderList(); renderPreview();
+        toastOk('รีเซ็ตกลับไปใช้สไลด์ค่าเริ่มต้นแล้ว');
+      } catch (e) {
+        toastErr((e.responseJSON && e.responseJSON.error) || 'รีเซ็ตไม่สำเร็จ');
+      }
+    });
+  }
+
+  function ensure() {
+    bindEvents();
+    loadSlides();
+  }
+
+  return { ensure, stopAutoplay };
 })();
 
 /*==================== Boot ====================*/

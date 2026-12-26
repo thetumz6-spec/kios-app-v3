@@ -14,7 +14,7 @@ RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 
 # app code + static frontend
 COPY . .
-RUN mkdir -p tmp public/json public/img
+RUN mkdir -p tmp logs public/json public/img public/img/uploads/slides
 
 EXPOSE 40004
 

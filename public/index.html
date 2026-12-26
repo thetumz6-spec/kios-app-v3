@@ -1644,6 +1644,71 @@ function kios_heartbeat_() {
   }).fail(function () { /* เงียบไว้ ไม่กระทบการทำงานของตู้ */ });
 }
 
+window._kiosSlidesSig = '';
+window._kiosSlidesApplied = false;
+
+function kios_resolve_slide_url_(url) {
+  const s = String(url || '').trim();
+  if (!s) return '';
+  if (/^https?:\/\//i.test(s)) return s;
+  if (s.startsWith('/') && api_ && api_ !== window.location.origin) return `${api_}${s}`;
+  return s;
+}
+
+function kios_apply_slides_(cfg) {
+  if (!cfg || typeof cfg !== 'object') return;
+  const sig = JSON.stringify(cfg);
+  if (window._kiosSlidesApplied && sig === window._kiosSlidesSig) return;
+  window._kiosSlidesSig = sig;
+  window._kiosSlidesApplied = true;
+
+  const $slider = $('#slider');
+  if (!$slider.length) return;
+  const $owl = $slider.find('.owl-carousel');
+  if (!$owl.length) return;
+
+  const activeSlides = Array.isArray(cfg.slides)
+    ? cfg.slides.filter(s => s && s.active !== false && s.url)
+    : [];
+
+  // ทำลาย Owl Carousel เดิมอย่างปลอดภัยก่อนสร้างใหม่
+  if ($owl.data('owl.carousel')) {
+    $owl.trigger('destroy.owl.carousel');
+    $owl.removeClass('owl-loaded owl-drag owl-grab');
+    $owl.find('.owl-stage-outer').children().unwrap();
+  }
+
+  if (cfg.enabled === false || activeSlides.length === 0) {
+    $owl.empty();
+    $slider.hide();
+    return;
+  }
+
+  $slider.show();
+  $owl.empty();
+  activeSlides.forEach(s => {
+    const src = kios_resolve_slide_url_(s.url);
+    const $item = $('<div class="item"></div>');
+    const $img = $('<img>').attr('src', src).attr('alt', s.title || '').css('border-radius', '16px');
+    $item.append($img);
+    $owl.append($item);
+  });
+
+  const timeoutMs = Math.min(60000, Math.max(2000, parseInt(cfg.autoplay_timeout, 10) || 10000));
+  const multi = activeSlides.length > 1;
+  $owl.owlCarousel({
+    autoplay: multi && cfg.autoplay !== false,
+    autoplayTimeout: timeoutMs,
+    autoplayHoverPause: true,
+    loop: multi && cfg.loop !== false,
+    margin: 0,
+    nav: multi && cfg.show_nav !== false,
+    responsive: {
+      0: { items: 1 }
+    }
+  });
+}
+
 function kios_load_public_config_() {
   $.ajax({ url: `${api_}/getData/public_config`, method: "GET" })
   .done(function (cfg) {
@@ -1651,6 +1716,7 @@ function kios_load_public_config_() {
     if (cfg && cfg.queue_system_mode) localStorage.setItem('kios_queue_mode', cfg.queue_system_mode);
     if (cfg && cfg.queue_print_copies) localStorage.setItem('kios_print_copies', cfg.queue_print_copies);
     if (cfg && cfg.queue_groups && typeof cfg.queue_groups === 'object') window.KIOS_QUEUE_GROUPS = cfg.queue_groups;
+    if (cfg && cfg.kiosk_slides) kios_apply_slides_(cfg.kiosk_slides);
   })
   .fail(function () { /* ใช้ค่าสำรอง */ });
 }
@@ -5132,20 +5198,22 @@ $('#modal-setting #btnSettingCancel').click(()=>{
 
     ///-------------------------------------------------------------------------------------/// NEWS SLIDER
 
-  // Owl Carousel
-  $(".owl-carousel").owlCarousel({
-    autoplay:true,
-    autoplayTimeout:10000,
-    autoplayHoverPause:true,
-  loop: true,
-  margin: 0,
-  nav: true,
-  responsive: {
-    0: {
-      items: 1
-    }
+  // Owl Carousel (fallback กรณียังไม่ได้โหลด config จาก /getData/public_config)
+  if (!window._kiosSlidesApplied) {
+    $(".owl-carousel").owlCarousel({
+      autoplay:true,
+      autoplayTimeout:10000,
+      autoplayHoverPause:true,
+      loop: true,
+      margin: 0,
+      nav: true,
+      responsive: {
+        0: {
+          items: 1
+        }
+      }
+    });
   }
-});
 
 function dashboard_(){
   

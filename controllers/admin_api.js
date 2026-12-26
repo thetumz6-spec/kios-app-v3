@@ -10,6 +10,7 @@ const { listStatus, recentAlerts } = require('./kios_status');
 const { sendLineNotify } = require('./line_notify');
 const { queryDashboardStats } = require('./dashboard');
 const { getSavedLayout, defaultPreset, renderTicketPdf, sampleBody, layoutKey } = require('./ticket_renderer');
+const { registerAutoVisitAdminRoutes } = require('./auto_visit_admin_api');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'kios-dev-secret-change-me';
 if (!process.env.JWT_SECRET) {
@@ -369,6 +370,104 @@ async function registerAdminRoutes(app) {
       ws.destroy();
       fs.rmSync(target, { force: true });
       return reply.status(500).send({ error: 'บันทึกโลโก้ไม่สำเร็จ: ' + err.message });
+    }
+  });
+
+  /*--------------- Kiosk Slides (จัดการรูปสไลด์หน้าตู้ KIOS) ---------------*/
+  const SLIDE_UPLOAD_DIR = path.join(__dirname, '..', 'public', 'img', 'uploads', 'slides');
+  const SLIDE_BUILTIN_DIR = path.join(__dirname, '..', 'public', 'img', 'slide');
+
+  function listBuiltinSlideFiles() {
+    try {
+      if (!fs.existsSync(SLIDE_BUILTIN_DIR)) return [];
+      return fs.readdirSync(SLIDE_BUILTIN_DIR)
+        .filter(f => /\.(png|jpe?g|webp|gif)$/i.test(f))
+        .sort()
+        .map(f => ({ name: f, url: `/public/img/slide/${f}` }));
+    } catch (_) {
+      return [];
+    }
+  }
+
+  app.get('/admin/api/slides', { preHandler: authMiddleware }, async () => {
+    return {
+      config: settings.getSlidesConfig(),
+      defaults: settings.DEFAULT_SLIDES_CONFIG,
+      builtin_files: listBuiltinSlideFiles(),
+    };
+  });
+
+  app.put('/admin/api/slides', { preHandler: [authMiddleware, requireAdmin] }, async (request, reply) => {
+    const body = request.body || {};
+    if (body.reset === true) {
+      const def = settings.normalizeSlidesConfig(null);
+      await settings.setMany({ kiosk_slides: JSON.stringify(def) }, true);
+      return { ok: true, config: def };
+    }
+    const normalized = settings.normalizeSlidesConfig(body);
+    const json = JSON.stringify(normalized);
+    if (json.length > 55000) {
+      return reply.status(400).send({ error: 'ข้อมูลรายการสไลด์ใหญ่เกินที่เก็บได้ (สูงสุด 30 รูป)' });
+    }
+    await settings.setMany({ kiosk_slides: json }, true);
+    return { ok: true, config: normalized };
+  });
+
+  app.post('/admin/api/slides/upload', { preHandler: [authMiddleware, requireAdmin] }, async (request, reply) => {
+    const file = await request.file();
+    if (!file) return reply.status(400).send({ error: 'ไม่พบไฟล์ (ต้องส่งแบบ multipart/form-data)' });
+    const mimeMatch = /^image\/(png|jpe?g|webp|gif)$/i.exec(file.mimetype || '');
+    if (!mimeMatch) return reply.status(400).send({ error: 'รองรับเฉพาะไฟล์รูปภาพ PNG, JPG, WebP หรือ GIF' });
+
+    fs.mkdirSync(SLIDE_UPLOAD_DIR, { recursive: true });
+    const extMap = { png: 'png', jpg: 'jpg', jpeg: 'jpg', webp: 'webp', gif: 'gif' };
+    const ext = extMap[mimeMatch[1].toLowerCase()] || 'jpg';
+    const rand = Math.random().toString(36).slice(2, 8);
+    const name = `slide_${Date.now()}_${rand}.${ext}`;
+    const target = path.join(SLIDE_UPLOAD_DIR, name);
+    let bytes = 0;
+    const ws = fs.createWriteStream(target);
+    try {
+      for await (const chunk of file.file) {
+        bytes += chunk.length;
+        if (bytes > 10 * 1024 * 1024) {
+          file.file.destroy();
+          ws.destroy();
+          fs.rmSync(target, { force: true });
+          return reply.status(400).send({ error: 'ไฟล์รูปสไลด์ต้องมีขนาดไม่เกิน 10 MB' });
+        }
+        if (!ws.write(chunk)) await new Promise(resolve => ws.once('drain', resolve));
+      }
+      await new Promise((resolve, reject) => ws.end(err => err ? reject(err) : resolve()));
+      return {
+        ok: true,
+        url: `/public/img/uploads/slides/${name}`,
+        filename: file.filename || name,
+        size: bytes,
+      };
+    } catch (err) {
+      ws.destroy();
+      fs.rmSync(target, { force: true });
+      return reply.status(500).send({ error: 'อัปโหลดรูปสไลด์ไม่สำเร็จ: ' + err.message });
+    }
+  });
+
+  app.delete('/admin/api/slides/file', { preHandler: [authMiddleware, requireAdmin] }, async (request, reply) => {
+    const url = String((request.body && request.body.url) || (request.query && request.query.url) || '').trim();
+    const prefix = '/public/img/uploads/slides/';
+    if (!url.startsWith(prefix)) {
+      return { ok: true, deleted: false, reason: 'not_uploaded_slide' };
+    }
+    const base = path.basename(url.slice(prefix.length));
+    if (!base || base !== url.slice(prefix.length)) {
+      return reply.status(400).send({ error: 'ชื่อไฟล์ไม่ถูกต้อง' });
+    }
+    const target = path.join(SLIDE_UPLOAD_DIR, base);
+    try {
+      if (fs.existsSync(target)) fs.unlinkSync(target);
+      return { ok: true, deleted: true };
+    } catch (err) {
+      return reply.status(500).send({ error: 'ลบไฟล์ไม่สำเร็จ: ' + err.message });
     }
   });
 
@@ -759,6 +858,9 @@ async function registerAdminRoutes(app) {
     );
     return { ok: true };
   });
+
+  // ระบบ Auto-Insert Visit Pattern ผูกกับคลินิก
+  registerAutoVisitAdminRoutes(app, { authMiddleware, requireAdmin, requireHcodeConfirm });
 
 } // ปิดฟังก์ชัน registerAdminRoutes
 

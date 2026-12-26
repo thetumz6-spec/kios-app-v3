@@ -10,29 +10,33 @@
 
 ### ขั้นตอน
 
+#### กรณีอัปเดตโค้ดขึ้น Repository เดิม (เชื่อมต่อ `origin` อยู่แล้ว)
+
+1. ตรวจสอบไฟล์ที่จะ Commit ด้วย `git status`:
+   ```bash
+   git status
+   ```
+   > ⚠️ **ตรวจสอบผลลัพธ์จาก `git status` ให้แน่ใจว่าไม่มีไฟล์เหล่านี้ปรากฏอยู่:**
+   > - `config.env` หรือ `.env`
+   > - `sql/kios_settings.sql`, `sql/kios_admin_users.sql`, `sql/kios_heartbeat.sql`
+   > - `public/img/queue_*.pdf` หรือรูปอัปโหลดทดสอบใน `public/img/uploads/`
+   > - `node_modules/` หรือไฟล์ `.rar`
+
+2. Commit และ Push ขึ้น GitHub:
+   ```bash
+   git add .
+   git commit -m "Add auto-visit pattern engine, kiosk slides management, and deploy docs"
+   git push origin main
+   ```
+
+#### กรณีสร้าง Repository ใหม่บน GitHub
+
 1. **สร้าง Repository ใหม่บน GitHub** (แนะนำให้ตั้งเป็น **Private** สำหรับระบบภายในโรงพยาบาล) โดยยังไม่ต้องสร้าง `README` หรือ `.gitignore` บน GitHub
-2. **Initialize Git และตรวจสอบไฟล์ก่อน Commit** (รันในโฟลเดอร์โปรเจกต์):
-
-```bash
-git init
-git branch -M main
-git status
-```
-
-> ⚠️ **ตรวจสอบผลลัพธ์จาก `git status` ให้แน่ใจว่าไม่มีไฟล์เหล่านี้ปรากฏอยู่:**
-> - `config.env` หรือ `.env`
-> - `sql/kios_settings.sql`, `sql/kios_admin_users.sql`, `sql/kios_heartbeat.sql`
-> - `public/img/queue_*.pdf`
-> - `node_modules/` หรือไฟล์ `.rar`
-
-3. **Commit และ Push ขึ้น GitHub**:
-
-```bash
-git add .
-git commit -m "Initial commit: KIOS App API production-ready setup"
-git remote add origin https://github.com/<your-org-or-user>/<your-repo>.git
-git push -u origin main
-```
+2. **ตั้งค่า Remote ใหม่ (หรือ `git init` หากยังไม่ได้ทำ)** แล้ว Push:
+   ```bash
+   git remote set-url origin https://github.com/<your-org-or-user>/<your-repo>.git
+   git push -u origin main
+   ```
 
 ---
 
@@ -57,19 +61,25 @@ cd <your-repo>
 
 ### ขั้นตอนที่ 2: เตรียมฐานข้อมูล (DBA รันครั้งเดียว)
 
-รันสคริปต์สร้างตารางระบบ Admin, Heartbeat และคิวรวม บนฐานข้อมูล `hi`:
+1. รันสคริปต์สร้างตารางระบบ Admin, Heartbeat และคิวรวม บนฐานข้อมูล `hi`:
 
 ```bash
 mysql -u root -p hi < sql/init_admin_tables.sql
 ```
 
-หากฐานข้อมูลปลายทางยังไม่มีตารางสิทธิ์การรักษา ให้รันเพิ่มตามความจำเป็น:
+2. รันสคริปต์สร้างตารางระบบ **Auto-Insert Visit Pattern** (ลงข้อมูลอัตโนมัติผูกคลินิก เช่น โครงการตรวจสุขภาพ `Z6100`):
+
+```bash
+mysql -u root -p hi < sql/init_auto_visit_pattern.sql
+```
+
+3. หากฐานข้อมูลปลายทางยังไม่มีตารางสิทธิ์การรักษา ให้รันเพิ่มตามความจำเป็น:
 ```bash
 mysql -u root -p hi < sql/kios_pttype_map.sql
 mysql -u root -p hi < sql/kios_pttype_map_cln.sql
 ```
 
-> ตรวจสอบสิทธิ์ของ DB User (`DB_USER` ใน `.env`) ให้มีสิทธิ์ `SELECT, INSERT, UPDATE, DELETE` บนตาราง `kios_*` (ดูตัวอย่าง `GRANT` ท้ายไฟล์ `sql/init_admin_tables.sql`)
+> ตรวจสอบสิทธิ์ของ DB User (`DB_USER` ใน `.env`) ให้มีสิทธิ์ `SELECT, INSERT, UPDATE, DELETE` บนตาราง `kios_*` และตารางเวชระเบียนที่ใช้ใน Auto-Insert (`ovstdx`, `symptm`, `pillness`, `sign`, `visitadvice`, `lbbk`, `oprt`, `incoth`) — ดูตัวอย่างคำสั่ง `GRANT` ท้ายไฟล์ `sql/init_admin_tables.sql` และ `sql/init_auto_visit_pattern.sql`
 
 ---
 
@@ -151,6 +161,8 @@ pm2 logs kios-app-api
    - เข้าสู่ระบบด้วย `hcode` ของโรงพยาบาล หรือบัญชี `ADMIN_USERNAME` / `ADMIN_PASSWORD`
    - ไปที่เมนู **ตั้งค่าระบบ** เพื่อตรวจสอบ/ตั้งค่า MinIO, LINE หมอพร้อม, ชื่อ/โลโก้โรงพยาบาล, ระบบคิว (`q4u`/`hi7`), และ LINE Notify
    - กดปุ่ม **ทดสอบ MinIO** และ **ทดสอบ LINE**
+   - (ถ้าใช้งาน Auto-Insert Visit Pattern) ไปที่เมนู **Auto-Insert Pattern** เพื่อตรวจสอบแพทเทิร์น หรือกดปุ่มโหลดแพทเทิร์นตั้งต้น `Z6100` และทดสอบด้วย **Dry-run Simulator**
+   - (ถ้าต้องการปรับภาพหน้าตู้) ไปที่เมนู **สไลด์หน้าตู้ KIOS** เพื่ออัปโหลด/จัดเรียงรูปสไลด์
 
 3. **ทดสอบหน้าตู้ KIOS:**
    - เปิด `http://<server-ip>:40004/` จากเครื่องตู้ KIOS
@@ -188,6 +200,11 @@ server {
 
 ```bash
 git pull origin main
+```
+
+หากมีการเพิ่มตารางใหม่ในโฟลเดอร์ `sql/` (เช่น `sql/init_auto_visit_pattern.sql`) ให้รันบนฐานข้อมูล `hi` ก่อนรีสตาร์ท:
+```bash
+mysql -u root -p hi < sql/init_auto_visit_pattern.sql
 ```
 
 - **ถ้าใช้ Docker:**

@@ -8,9 +8,20 @@ const { getSavedLayout, renderTicketPdf } = require('./ticket_renderer');
 
 function parseTimeToInt(timeStr) {
   if (!timeStr) return 0;
-  const m = String(timeStr).match(/^(\d{1,2}):(\d{2})/);
+  const m = String(timeStr).match(/(\d{1,2})[:.](\d{2})/);
   if (!m) return 0;
-  return parseInt(m[1], 10) * 100 + parseInt(m[2], 10);
+  const h = parseInt(m[1], 10);
+  const min = parseInt(m[2], 10);
+  if (h < 0 || h > 23 || min < 0 || min > 59) return 0;
+  return h * 100 + min;
+}
+
+function isValidFutime(futime) {
+  const n = parseInt(futime, 10);
+  if (!Number.isFinite(n) || n <= 0 || n >= 2400) return false;
+  const h = Math.floor(n / 100);
+  const m = n % 100;
+  return h >= 0 && h <= 23 && m >= 0 && m <= 59;
 }
 
 function formatFutime(futime) {
@@ -18,6 +29,26 @@ function formatFutime(futime) {
   if (!Number.isFinite(n) || n <= 0) return '';
   const s = String(n).padStart(4, '0');
   return `${s.slice(0, 2)}:${s.slice(2, 4)} น.`;
+}
+
+function subtractMinutesFromFutime(futimeInt, minutes) {
+  if (!isValidFutime(futimeInt)) return null;
+  const n = parseInt(futimeInt, 10);
+  const h = Math.floor(n / 100);
+  const m = n % 100;
+  const sub = Math.max(0, parseInt(minutes, 10) || 0);
+  const totalMin = Math.max(0, h * 60 + m - sub);
+  const newH = Math.floor(totalMin / 60);
+  const newM = totalMin % 60;
+  return {
+    timeInt: newH * 100 + newM,
+    formatted: `${String(newH).padStart(2, '0')}:${String(newM).padStart(2, '0')} น.`,
+  };
+}
+
+function getRegisterBeforeMin() {
+  const v = settings.get('hislot_register_before_min');
+  return Number.isFinite(v) ? Math.max(0, v) : 30;
 }
 
 function stripEndTimeRange(text) {
@@ -48,25 +79,25 @@ function formatItemList(names, maxShow = 6) {
   return `${uniq.slice(0, maxShow).join(', ')} และอื่นๆ`;
 }
 
-function buildSlotSchedule(rows, primaryRow, activeCln, fallbackClinicName) {
+function buildSlotSchedule(rows, primaryRow, activeCln, fallbackClinicName, registerBeforeMin = getRegisterBeforeMin()) {
   const labGroups = new Map();
   const xrayGroups = new Map();
   const otherClinicItems = [];
   const seenClinic = new Set();
 
-  const primarySlotId = Number(primaryRow.slot_id) || 0;
   const primaryOappClnCode = primaryRow && primaryRow.oapp_cln_code ? String(primaryRow.oapp_cln_code) : null;
   const primaryId = primaryRow ? primaryRow.id : null;
 
   // เวลาของคลินิกหลักใน slot นี้
   const clinicSortTime = parseInt(primaryRow.futime_int, 10)
     || parseTimeToInt(primaryRow.start_time)
+    || parseTimeToInt(primaryRow.slot_label)
     || (primaryRow.item_type === 'CLINIC' ? (parseInt(primaryRow.futime, 10) || 0) : 0)
     || 9999;
   const clinicSlotTimeStr = formatSlotTime(primaryRow, primaryRow.futime_int || primaryRow.futime);
   const clinicName = String(primaryRow.slot_clinic_name || fallbackClinicName || 'ตรวจคลินิก').trim();
 
-  // เก็บเวลาที่เร็วที่สุดใน slot เดียวกัน (เพื่อเอาเวลาแรกขึ้นก่อน เช่น LAB 07:00 น.)
+  // เก็บเวลาที่เร็วที่สุดจากทุกรายการ (LAB / X-RAY / คลินิกหลัก / คลินิกอื่น) เพื่อนำไปคำนวณเวลาเริ่มลงทะเบียน
   let earliestSlotItem = {
     sortTime: clinicSortTime,
     kind: 'CLINIC',
@@ -75,12 +106,11 @@ function buildSlotSchedule(rows, primaryRow, activeCln, fallbackClinicName) {
 
   for (const r of rows) {
     const t = parseInt(r.futime, 10) || 0;
-    const isSameSlot = primarySlotId > 0 && Number(r.slot_id) === primarySlotId;
 
     if (r.item_type === 'LAB') {
       if (!labGroups.has(t)) labGroups.set(t, []);
       labGroups.get(t).push(r.item_name || r.dscrptn || r.oapp_cln);
-      if (isSameSlot && t > 0 && t < earliestSlotItem.sortTime) {
+      if (isValidFutime(t) && t < earliestSlotItem.sortTime) {
         earliestSlotItem = {
           sortTime: t,
           kind: 'LAB',
@@ -90,7 +120,7 @@ function buildSlotSchedule(rows, primaryRow, activeCln, fallbackClinicName) {
     } else if (r.item_type === 'XRAY') {
       if (!xrayGroups.has(t)) xrayGroups.set(t, []);
       xrayGroups.get(t).push(r.item_name || r.dscrptn || r.oapp_cln);
-      if (isSameSlot && t > 0 && t < earliestSlotItem.sortTime) {
+      if (isValidFutime(t) && t < earliestSlotItem.sortTime) {
         earliestSlotItem = {
           sortTime: t,
           kind: 'XRAY',
@@ -117,6 +147,28 @@ function buildSlotSchedule(rows, primaryRow, activeCln, fallbackClinicName) {
         sortTime: t > 0 ? t : 9999,
         text: `- ${timeStr ? `${timeStr} ` : ''}${name}`,
       });
+      if (isValidFutime(t) && t < earliestSlotItem.sortTime) {
+        earliestSlotItem = {
+          sortTime: t,
+          kind: 'OTHER_CLINIC',
+          displayTime: `${name} ${timeStr}`.trim(),
+        };
+      }
+    }
+  }
+
+  // คำนวณเวลาเริ่มลงทะเบียนก่อนนัด (ลบจากเวลาที่เร็วที่สุด เช่น LAB / X-RAY / คลินิก)
+  const beforeMin = Number.isFinite(registerBeforeMin) ? Math.max(0, Math.floor(registerBeforeMin)) : 0;
+  let registerSlotTime = '';
+  let firstSlotTime = earliestSlotItem.displayTime || clinicSlotTimeStr;
+  let firstSlotKind = earliestSlotItem.kind;
+
+  if (beforeMin > 0 && isValidFutime(earliestSlotItem.sortTime)) {
+    const reg = subtractMinutesFromFutime(earliestSlotItem.sortTime, beforeMin);
+    if (reg) {
+      registerSlotTime = `เริ่มลงทะเบียน ${reg.formatted}`;
+      firstSlotTime = registerSlotTime;
+      firstSlotKind = 'REGISTER';
     }
   }
 
@@ -140,8 +192,8 @@ function buildSlotSchedule(rows, primaryRow, activeCln, fallbackClinicName) {
     });
   }
 
-  // ถ้าเวลาแรกของ slot เป็น LAB หรือ X-RAY ให้เพิ่มเวลานัดตรวจคลินิกหลักเข้าไปในรายการตามลำดับเวลาด้วย
-  if (earliestSlotItem.kind !== 'CLINIC' && clinicSlotTimeStr) {
+  // ถ้าเวลาแรกของบัตรไม่ใช่เวลาคลินิกหลัก (เช่น เป็นเวลาเริ่มลงทะเบียน, LAB หรือ X-RAY) ให้แสดงเวลานัดตรวจคลินิกหลักในรายการตามลำดับเวลาด้วย
+  if (firstSlotKind !== 'CLINIC' && clinicSlotTimeStr) {
     entries.push({
       sortTime: clinicSortTime,
       text: `- ${clinicSlotTimeStr} ${clinicName}`,
@@ -154,8 +206,10 @@ function buildSlotSchedule(rows, primaryRow, activeCln, fallbackClinicName) {
 
   entries.sort((a, b) => a.sortTime - b.sortTime);
   return {
-    firstSlotTime: earliestSlotItem.displayTime || clinicSlotTimeStr,
-    firstSlotKind: earliestSlotItem.kind,
+    firstSlotTime,
+    firstSlotKind,
+    registerSlotTime,
+    registerBeforeMin: beforeMin,
     clinicSlotTime: clinicSlotTimeStr,
     otherItems: entries.map(e => e.text).join('\n'),
   };
@@ -275,6 +329,8 @@ async function resolveHislotInfo(body) {
       slot_no: primaryRow.slot_no != null ? String(primaryRow.slot_no) : '',
       slot_type: slotType,
       slot_time: slotTime || '-',
+      slot_register_time: schedule.registerSlotTime || '',
+      slot_register_before_min: schedule.registerBeforeMin,
       slot_clinic_time: schedule.clinicSlotTime || '',
       slot_first_kind: schedule.firstSlotKind,
       slot_other_items: slotOtherItems,
@@ -363,8 +419,10 @@ async function PDF_hislot(body) {
       doc.moveUp(0.20);
       doc.font('./fonts/THSarabun Bold.ttf').fontSize(55).text(pttype, { width: 650, align: 'center' });
       doc.moveUp(0.35);
-      // แสดงเวลาแทนเลข Q
-      doc.font('./fonts/THSarabun Bold.ttf').fontSize(110).text(slotTime, { width: 650, align: 'center' });
+      // แสดงเวลาแทนเลข Q (ปรับขนาดฟอนต์อัตโนมัติไม่ให้ขึ้นบรรทัดใหม่)
+      doc.font('./fonts/THSarabun Bold.ttf').fontSize(110);
+      const slotTimeFontSize = doc.widthOfString(slotTime) > 650 ? 90 : 110;
+      doc.fontSize(slotTimeFontSize).text(slotTime, { width: 650, align: 'center' });
       doc.moveUp(0.25);
       doc.font('./fonts/THSarabun Bold.ttf').fontSize(55).text(`เลข Authen ${authencode}`, { width: 650, align: 'center' });
       doc.moveUp(0.15);
@@ -412,4 +470,12 @@ async function PDF_hislot(body) {
   });
 }
 
-module.exports = { PDF_hislot, resolveHislotInfo, formatFutime, formatSlotTime };
+module.exports = {
+  PDF_hislot,
+  resolveHislotInfo,
+  buildSlotSchedule,
+  formatFutime,
+  formatSlotTime,
+  subtractMinutesFromFutime,
+  getRegisterBeforeMin,
+};

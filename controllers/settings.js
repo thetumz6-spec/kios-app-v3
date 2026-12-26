@@ -34,6 +34,7 @@ const CATALOG = [
   { key: 'hosp_name',            group: 'hospital',  label: 'ชื่อโรงพยาบาล',               type: 'string', default: 'โรงพยาบาลวารินชำราบ', env: 'HOSP_NAME' },
   { key: 'hosp_website_url',     group: 'hospital',  label: 'เว็บไซต์โรงพยาบาล',            type: 'string', default: 'https://www.warin.go.th/', env: 'HOSP_WEBSITE_URL' },
   { key: 'kiosk_logo_url',       group: 'hospital',  label: 'โลโก้ Header ตู้ KIOS',        type: 'string', default: '/public/img/LOGO-HOSP.png', env: 'KIOSK_LOGO_URL' },
+  { key: 'kiosk_slides',         group: 'hospital',  label: 'ตั้งค่ารูปสไลด์หน้าตู้ KIOS',  type: 'string', default: '', hidden: true },
   { key: 'queue_logo_url',       group: 'hospital',  label: 'โลโก้ (แจ้งเตือนคิว)',         type: 'string', default: 'https://www.warin.go.th/hospital_warin/assets/img/logo_warin.png', env: 'QUEUE_LOGO_URL' },
   { key: 'dm_logo_url',          group: 'hospital',  label: 'โลโก้ (แจ้งเตือนเบาหวาน)',     type: 'string', default: 'https://www.warin.go.th/hospital_warin/assets/img/logo.png',    env: 'DM_LOGO_URL' },
   { key: 'massage_logo_url',     group: 'hospital',  label: 'โลโก้ (แจ้งเตือนนัดหมาย)',     type: 'string', default: 'https://www.warin.go.th/hospital_warin/assets/img/LOGO-HOSP.png', env: 'MASSAGE_LOGO_URL' },
@@ -49,6 +50,7 @@ const CATALOG = [
   { key: 'queue30_note1',        group: 'queue_pdf', label: 'ข้อความบัตรคิว 30 บาท (บรรทัด 1)', type: 'string', default: '- ไปห้องการเงิน (เบอร์ 9) ชำระ 30 บาท', env: 'QUEUE30_NOTE1' },
   { key: 'queue30_note2',        group: 'queue_pdf', label: 'ข้อความบัตรคิว 30 บาท (บรรทัด 2)', type: 'string', default: '- ยื่นห้องทำแผล (เบอร์ 11)', env: 'QUEUE30_NOTE2' },
   { key: 'hislot_type_label',    group: 'queue_pdf', label: 'ข้อความประเภทบัตรนัด Hislot', type: 'string', default: 'ประเภท: นัดตามเวลา (SLOT)', env: 'HISLOT_TYPE_LABEL' },
+  { key: 'hislot_register_before_min', group: 'queue_pdf', label: 'เวลาลงทะเบียนก่อนนัด Slot (นาที, 0 = ไม่แสดง)', type: 'int', default: 30, env: 'HISLOT_REGISTER_BEFORE_MIN' },
   { key: 'queue_ticket_layout',   group: 'queue_pdf', label: 'Ticket layout (queue)',   type: 'string', default: '', hidden: true },
   { key: 'queue_ticket30_layout', group: 'queue_pdf', label: 'Ticket layout (queue30)', type: 'string', default: '', hidden: true },
   { key: 'queue_ticket_hislot_layout', group: 'queue_pdf', label: 'Ticket layout (hislot)', type: 'string', default: '', hidden: true },
@@ -316,11 +318,80 @@ async function init(log) {
   }
 }
 
+const DEFAULT_SLIDES_CONFIG = {
+  enabled: true,
+  autoplay: true,
+  autoplay_timeout: 10000,
+  loop: true,
+  show_nav: true,
+  slides: [
+    { id: 'default_1', url: '/public/img/slide/slide_1.jpg', title: 'สไลด์ 1', active: true },
+    { id: 'default_2', url: '/public/img/slide/slide_2.jpg', title: 'สไลด์ 2', active: true },
+    { id: 'default_3', url: '/public/img/slide/slide_4.jpg', title: 'สไลด์ 3', active: true },
+  ],
+};
+
+function sanitizeSlideUrl(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  // อนุญาตเฉพาะ path ภายใน (/public/...) หรือ http(s)://
+  if (s.startsWith('/') && !s.startsWith('//')) return s;
+  if (/^https?:\/\//i.test(s)) return s;
+  return '';
+}
+
+function normalizeSlidesConfig(input) {
+  if (!input || typeof input !== 'object') {
+    return {
+      ...DEFAULT_SLIDES_CONFIG,
+      slides: DEFAULT_SLIDES_CONFIG.slides.map(s => ({ ...s })),
+    };
+  }
+  const timeoutRaw = parseInt(input.autoplay_timeout, 10);
+  const autoplay_timeout = Number.isNaN(timeoutRaw)
+    ? DEFAULT_SLIDES_CONFIG.autoplay_timeout
+    : Math.min(60000, Math.max(2000, timeoutRaw));
+  const rawSlides = Array.isArray(input.slides) ? input.slides : DEFAULT_SLIDES_CONFIG.slides;
+  const slides = [];
+  for (let i = 0; i < rawSlides.length && slides.length < 30; i++) {
+    const item = rawSlides[i];
+    if (!item || typeof item !== 'object') continue;
+    const url = sanitizeSlideUrl(item.url);
+    if (!url) continue;
+    slides.push({
+      id: String(item.id || `slide_${i + 1}`).slice(0, 64),
+      url,
+      title: String(item.title || `สไลด์ ${slides.length + 1}`).trim().slice(0, 120),
+      active: item.active !== false,
+    });
+  }
+  return {
+    enabled: input.enabled !== false,
+    autoplay: input.autoplay !== false,
+    autoplay_timeout,
+    loop: input.loop !== false,
+    show_nav: input.show_nav !== false,
+    slides,
+  };
+}
+
+/** Get parsed kiosk slides config (with safe fallback to default slides) */
+function getSlidesConfig() {
+  const raw = getStr('kiosk_slides');
+  if (!raw) return normalizeSlidesConfig(null);
+  try {
+    return normalizeSlidesConfig(JSON.parse(raw));
+  } catch (_) {
+    return normalizeSlidesConfig(null);
+  }
+}
+
 function isReady() { return ready; }
 
 module.exports = {
-  CATALOG, GROUP_LABELS,
+  CATALOG, GROUP_LABELS, DEFAULT_SLIDES_CONFIG,
   get, getStr, mophTokenUrl, minioOptions,
+  getSlidesConfig, normalizeSlidesConfig,
   getAllForAdmin, groups, setMany,
   init, isReady, loadCache,
 };

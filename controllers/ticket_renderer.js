@@ -53,6 +53,7 @@ function buildParams(body) {
     slot_no: str(b.slot_no),
     slot_type: str(b.slot_type) || settings.getStr('hislot_type_label') || 'ประเภท: นัดตามเวลา (SLOT)',
     slot_time: str(b.slot_time),
+    slot_register_time: str(b.slot_register_time),
     slot_other_items: str(b.slot_other_items),
     slot_other_items_block: str(b.slot_other_items) ? `รายการตามเวลานัดอื่นๆ\n${str(b.slot_other_items)}` : '',
     slot_note: str(b.slot_note),
@@ -138,7 +139,7 @@ function buildPresetFromFlow(kind) {
     doc.moveUp(0.20);
     step('{pttype}', 55);
     doc.moveUp(0.35);
-    step('{slot_time}', 110);
+    step('{slot_time}', 90);
     doc.moveUp(0.25);
     step('เลข Authen {authencode}', 55);
     doc.moveUp(0.15);
@@ -338,6 +339,17 @@ async function renderTicketPdf(layout, body) {
 
 /** ข้อมูลตัวอย่างสำหรับพรีวิว */
 function sampleBody() {
+  const beforeRaw = settings.get('hislot_register_before_min');
+  const beforeMin = Number.isFinite(beforeRaw) ? Math.max(0, beforeRaw) : 30;
+  let sampleSlotTime = 'ตรวจแล๊ป 07:00 น.';
+  let sampleRegisterTime = '';
+  if (beforeMin > 0) {
+    const totalMin = Math.max(0, 7 * 60 - beforeMin);
+    const hh = String(Math.floor(totalMin / 60)).padStart(2, '0');
+    const mm = String(totalMin % 60).padStart(2, '0');
+    sampleRegisterTime = `เริ่มลงทะเบียน ${hh}:${mm} น.`;
+    sampleSlotTime = sampleRegisterTime;
+  }
   return {
     vn: '99999999',
     hn: '123456',
@@ -355,7 +367,8 @@ function sampleBody() {
     slot_id: '36',
     slot_no: '1',
     slot_type: 'ประเภท: นัดตามเวลา (SLOT)',
-    slot_time: 'ตรวจแล๊ป 07:00 น.',
+    slot_time: sampleSlotTime,
+    slot_register_time: sampleRegisterTime,
     slot_other_items: '- 07:00 น. ตรวจแล๊ป (2 รายการ): CBC, CREATININE\n- 08:00 น. X-RAY (1 รายการ): CHEST PA\n- 09:00 น. อายุรกรรม',
     slot_note: 'กรุณามาตรงเวลานัดหมาย',
   };

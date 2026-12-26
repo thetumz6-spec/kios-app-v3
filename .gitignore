@@ -18,6 +18,7 @@ tmp/*
 controllers/dashboard.json
 public/json/dashboard.json
 public/img/queue_*.pdf
+public/img/uploads/
 
 # Production SQL dumps containing secrets / real data
 # (Use sql/init_admin_tables.sql for clean schema setup)

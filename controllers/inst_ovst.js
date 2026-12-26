@@ -3,6 +3,7 @@ const fs = require("fs");
 const moment = require('moment-timezone');
 const settings = require('./settings');
 const { getLastSearchTime } = require('./pt_search');
+const { getActivePatternByClinic, executeAutoVisit } = require('./auto_visit_engine');
 const currentDate = moment().tz('Asia/Bangkok');
 const formattedDate = `${currentDate.date()}/${currentDate.month() + 1}/${currentDate.year() + 543} ${currentDate.hours()}:${currentDate.minutes().toString().padStart(2, '0')}:${currentDate.seconds().toString().padStart(2, '0')}`;
 
@@ -14,7 +15,11 @@ body.forEach(item => {
     result[item.name] = item.value;
 });
 
-  body = result; 
+  body = result;
+  const autoPattern = await getActivePatternByClinic(body.cln);
+  if (autoPattern && autoPattern.override_pttype && String(autoPattern.override_pttype).trim()) {
+    body.pttype = String(autoPattern.override_pttype).trim();
+  }
   let data1 = await sql_regisCheck(body);
   let data2 ="";
   let data3 ="";
@@ -59,7 +64,7 @@ body.forEach(item => {
             const clnName = (body.clnname || '').trim() || await sql_getClnName(body.cln);
 
             data6 = await sql_instINSURE(body,vn);
-            data14 = await sql_instServiceType(vn);        
+            data14 = await sql_instServiceType(vn, autoPattern?.service_type || '1');        
             data16 = await sql_instVisitLogs(body,vn);
             data17 = await sql_instScreen(body, vn);
 
@@ -100,10 +105,44 @@ body.forEach(item => {
                     
                     });
 
+                      if (autoPattern) {
+                        try {
+                          await executeAutoVisit({
+                            vn,
+                            hn: body.hn,
+                            cln: body.cln,
+                            pttype: body.pttype,
+                            vstdttm: body.datetime,
+                            date: body.date,
+                            time: body.time,
+                            register: settings.getStr('register_user'),
+                          });
+                        } catch (autoErr) {
+                          console.error('[inst_ovst] executeAutoVisit error:', autoErr.message);
+                        }
+                      }
+
                       status=3; 
                       return `${status}|${vn}`;
 
                      }else{
+
+                      if (autoPattern) {
+                        try {
+                          await executeAutoVisit({
+                            vn,
+                            hn: body.hn,
+                            cln: body.cln,
+                            pttype: body.pttype,
+                            vstdttm: body.datetime,
+                            date: body.date,
+                            time: body.time,
+                            register: settings.getStr('register_user'),
+                          });
+                        } catch (autoErr) {
+                          console.error('[inst_ovst] executeAutoVisit error:', autoErr.message);
+                        }
+                      }
 
                       status=1;
                       return `${status}|${vn}`; 
@@ -519,11 +558,11 @@ db_.query(sql, [vn, an, hn, date, vsttime, rqttime, xray_code], (error, results)
 }
 }
 
-function sql_instServiceType(vn) {
+function sql_instServiceType(vn, serviceCode = '1') {
 
-  let service="1"; 
+  let service = String(serviceCode || '1').trim() || '1';
 
-const sql = `INSERT INTO hi.service_type  (vn, service) VALUES ('${vn}','${service}')`;
+const sql = `INSERT INTO hi.service_type  (vn, service) VALUES (?, ?)`;
 
 return new Promise((resolve, reject) => {
 db_.query(sql, [vn, service], (error, results) => {

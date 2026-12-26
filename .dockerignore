@@ -27,6 +27,7 @@ public/bak
 public/bak_*
 public/UPDATE_*
 public/img/queue_*.pdf
+public/img/uploads
 public/json/dashboard.json
 controllers/BAK
 controllers/dashboard.json

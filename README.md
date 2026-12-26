@@ -14,6 +14,8 @@
 | **LINE Notify** | แจ้งเตือนผู้ดูแลเมื่อตู้ Offline / กลับมา Online — ตั้งค่า token ได้จากหน้า Admin + ปุ่มทดสอบ |
 | **จัดการข้อมูลสิทธิ์** | ตาราง Tabulator (ค้นหา, sort, เพิ่ม/แก้ไข/ลบ, แบ่งหน้า) สำหรับ `kios_pttype_map` (แผนที่สิทธิ์ สปสช.) และ `kios_pttype_map_cln` (สิทธิ์↔คลินิก) สลับตารางได้ในหน้าเดียว |
 | **ตั้งค่าระบบจากหน้า Admin** | MinIO, MOPH/LINE หมอพร, URL/โลโก้โรงพยาบาล, ข้อความบัตรคิว, ค่าลงทะเบียน, ช่วงเวลางานพื้นหลัง — แก้แล้วมีผลทันที |
+| **Auto-Insert Visit Pattern** | ตั้งค่าแพทเทิร์นลงข้อมูลอัตโนมัติผูกกับคลินิก (ovstost, DX, CC/PI/PE/Advice, Lab พร้อมตรวจ cooldown ประวัติย้อนหลัง, หัตถการ, incoth) + Dry-run Simulator |
+| **จัดการสไลด์หน้าตู้ KIOS** | อัปโหลด เปิด/ปิด จัดลำดับ และตั้งค่าการเล่นสไลด์ประชาสัมพันธ์บนหน้าตู้ได้จากหน้า Admin |
 | **Docker** | `Dockerfile` + `docker-compose.yml` + healthcheck อัตโนมัติ |
 | **มาตรฐานทั่วไป** | env-driven config, `/health`, graceful shutdown, parameterized SQL จุดเสี่ยง, error handler JSON |
 
@@ -31,6 +33,7 @@
 
 ```bash
 mysql -u root -p hi < sql/init_admin_tables.sql
+mysql -u root -p hi < sql/init_auto_visit_pattern.sql
 ```
 
 สร้าง 4 ตาราง: `kios_settings` (ตั้งค่า), `kios_admin_users` (ผู้ใช้), `kios_heartbeat` (สถานะตู้ —
@@ -135,14 +138,17 @@ docker compose up -d --build
 app.js                        # Fastify server (route เดิมทั้งหมดคงเดิม + ส่วนใหม่)
 controllers/
   settings.js                 # settings service (DB + env + default, cache 30 วิ)
-  admin_api.js                # routes /admin/api/* + JWT auth + table CRUD
+  admin_api.js                # routes /admin/api/* + JWT auth + table CRUD + slides
+  auto_visit_engine.js        # engine ประเมินและลงข้อมูล Auto-Insert Visit Pattern
+  auto_visit_admin_api.js     # routes /admin/api/auto_patterns/* + simulator
   kios_status.js              # heartbeat + offline detection + alerts (ตาราง kios_heartbeat)
   line_notify.js              # ผู้ส่ง LINE Notify
   dashboard.js                # สถิติ (เขียน public/json/dashboard.json เหมือนเดิม)
   (ไฟล์เดิมอื่นๆ)              # แก้ hardcode → settings.get*()
-public/admin/                 # หน้า Admin (login.html, index.html)
+public/admin/                 # หน้า Admin (login.html, index.html, auto_pattern.js)
 public/plugins/tabulator/     # Tabulator 6 (local)
-sql/init_admin_tables.sql     # สคริปต์ DBA รันครั้งแรก
+sql/init_admin_tables.sql     # สคริปต์ DBA รันครั้งแรก (Admin + Heartbeat)
+sql/init_auto_visit_pattern.sql # สคริปต์ DBA รันครั้งแรก (Auto-Insert Visit Pattern)
 Dockerfile / docker-compose.yml / .env.example / .dockerignore
 ```
 
