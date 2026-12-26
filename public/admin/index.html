@@ -2331,9 +2331,11 @@ async function loadSettings() {
           <div class="hint">รองรับ PNG/JPG ขนาดไม่เกิน 5 MB — อัปโหลดแล้วมีผลกับตู้เมื่อโหลดการตั้งค่ารอบถัดไป</div></div>`;
       } else if (s.type === 'bool') {
         input = `<div class="form-group">
-          <label for="${id}">${esc(s.label)}</label><br>
-          <input type="checkbox" id="${id}" data-key="${s.key}" data-type="bool" ${s.value ? 'checked' : ''} data-toggle="toggle">
-          <span class="hint">เปิด / ปิด</span></div>`;
+          <div class="custom-control custom-switch">
+            <input type="checkbox" class="custom-control-input setting-bool-switch" id="${id}" data-key="${s.key}" data-type="bool" ${s.value ? 'checked' : ''}>
+            <label class="custom-control-label" for="${id}" style="cursor:pointer;">${esc(s.label)} <span class="badge ${s.value ? 'badge-success' : 'badge-secondary'} ml-1 bool-state">${s.value ? 'เปิดใช้งาน' : 'ปิดใช้งาน'}</span></label>
+          </div>
+          ${s.env ? `<div class="hint">env: ${esc(s.env)}</div>` : ''}</div>`;
       } else if (s.type === 'int') {
         input = `<div class="form-group"><label for="${id}">${esc(s.label)}</label>
           <input type="number" class="form-control form-control-sm" id="${id}" data-key="${s.key}" data-type="int" value="${s.value}">
@@ -2373,7 +2375,13 @@ async function loadSettings() {
     $c.append($card);
   }
 
-    $('.btn-reset-secret').on('click', function () {
+  $('.setting-bool-switch').off('change').on('change', function () {
+    const on = $(this).is(':checked');
+    const $badge = $(this).closest('.custom-switch').find('.bool-state');
+    $badge.toggleClass('badge-success', on).toggleClass('badge-secondary', !on).text(on ? 'เปิดใช้งาน' : 'ปิดใช้งาน');
+  });
+
+  $('.btn-reset-secret').on('click', function () {
     const key = $(this).data('key');
     $(`#set-${key}`).data('reset', true).attr('placeholder', 'จะกลับไปใช้ค่าเริ่มต้น').val('');
     });

@@ -1,5 +1,6 @@
 const PDFDocument = require('pdfkit-table');
 const QRCode = require('qrcode');
+const moment = require('moment-timezone');
 const { db_ } = require('./db_config');
 const settings = require('./settings');
 const { getSavedLayout, renderTicketPdf } = require('./ticket_renderer');
@@ -160,6 +161,8 @@ function buildSlotSchedule(rows, primaryRow, activeCln, fallbackClinicName, regi
   // คำนวณเวลาเริ่มลงทะเบียนก่อนนัด (ลบจากเวลาที่เร็วที่สุด เช่น LAB / X-RAY / คลินิก)
   const beforeMin = Number.isFinite(registerBeforeMin) ? Math.max(0, Math.floor(registerBeforeMin)) : 0;
   let registerSlotTime = '';
+  let registerOpenTimeInt = isValidFutime(earliestSlotItem.sortTime) ? earliestSlotItem.sortTime : null;
+  let registerOpenTimeStr = isValidFutime(earliestSlotItem.sortTime) ? formatFutime(earliestSlotItem.sortTime) : '';
   let firstSlotTime = earliestSlotItem.displayTime || clinicSlotTimeStr;
   let firstSlotKind = earliestSlotItem.kind;
 
@@ -167,6 +170,8 @@ function buildSlotSchedule(rows, primaryRow, activeCln, fallbackClinicName, regi
     const reg = subtractMinutesFromFutime(earliestSlotItem.sortTime, beforeMin);
     if (reg) {
       registerSlotTime = `เริ่มลงทะเบียน ${reg.formatted}`;
+      registerOpenTimeInt = reg.timeInt;
+      registerOpenTimeStr = reg.formatted;
       firstSlotTime = registerSlotTime;
       firstSlotKind = 'REGISTER';
     }
@@ -210,6 +215,11 @@ function buildSlotSchedule(rows, primaryRow, activeCln, fallbackClinicName, regi
     firstSlotKind,
     registerSlotTime,
     registerBeforeMin: beforeMin,
+    registerOpenTimeInt,
+    registerOpenTimeStr,
+    earliestTimeInt: isValidFutime(earliestSlotItem.sortTime) ? earliestSlotItem.sortTime : null,
+    earliestTimeStr: isValidFutime(earliestSlotItem.sortTime) ? formatFutime(earliestSlotItem.sortTime) : '',
+    earliestItemLabel: earliestSlotItem.displayTime || clinicSlotTimeStr,
     clinicSlotTime: clinicSlotTimeStr,
     otherItems: entries.map(e => e.text).join('\n'),
   };
@@ -331,6 +341,11 @@ async function resolveHislotInfo(body) {
       slot_time: slotTime || '-',
       slot_register_time: schedule.registerSlotTime || '',
       slot_register_before_min: schedule.registerBeforeMin,
+      register_open_time_int: schedule.registerOpenTimeInt,
+      register_open_time_str: schedule.registerOpenTimeStr || '',
+      earliest_time_int: schedule.earliestTimeInt,
+      earliest_time_str: schedule.earliestTimeStr || '',
+      earliest_item_label: schedule.earliestItemLabel || '',
       slot_clinic_time: schedule.clinicSlotTime || '',
       slot_first_kind: schedule.firstSlotKind,
       slot_other_items: slotOtherItems,
@@ -470,10 +485,103 @@ async function PDF_hislot(body) {
   });
 }
 
+/**
+ * ประเมินว่าขณะนี้ถึงเวลาที่อนุญาตให้ลงทะเบียนนัดแบบ Slot แล้วหรือยัง
+ * (เช่น นัดรายการแรก เจาะเลือด 07:00 น. และตั้งค่าก่อนนัด 30 นาที -> ลงทะเบียนได้ตั้งแต่ 06:30 น.)
+ */
+function evaluateRegisterWindow(slotInfo, nowMoment, opts = {}) {
+  if (!slotInfo || !slotInfo.is_slot) {
+    return { allowed: true, is_slot: false };
+  }
+  const enforce = opts.enforce !== undefined
+    ? Boolean(opts.enforce)
+    : settings.get('hislot_enforce_register_time') !== false;
+  const beforeMin = Number.isFinite(slotInfo.slot_register_before_min)
+    ? Math.max(0, slotInfo.slot_register_before_min)
+    : getRegisterBeforeMin();
+  const openInt = slotInfo.register_open_time_int;
+  const openStr = slotInfo.register_open_time_str || '';
+  const earliestLabel = slotInfo.earliest_item_label || slotInfo.earliest_time_str || '';
+
+  if (!enforce || beforeMin <= 0 || openInt === null || openInt === undefined || !Number.isFinite(openInt)) {
+    return {
+      allowed: true,
+      is_slot: true,
+      enforced: false,
+      register_before_min: beforeMin,
+      register_open_time_int: openInt,
+      register_open_time_str: openStr,
+      earliest_item_label: earliestLabel,
+      message: '',
+    };
+  }
+
+  const now = nowMoment ? moment(nowMoment).tz('Asia/Bangkok') : moment().tz('Asia/Bangkok');
+  const nowMinutes = now.hours() * 60 + now.minutes();
+  const openH = Math.floor(openInt / 100);
+  const openM = openInt % 100;
+  const openMinutes = openH * 60 + openM;
+
+  if (nowMinutes < openMinutes) {
+    const waitMinutes = openMinutes - nowMinutes;
+    const title = (opts.title !== undefined ? String(opts.title) : settings.getStr('hislot_early_alert_title')).trim()
+      || 'ยังไม่ถึงเวลาลงทะเบียนนัดตามเวลา';
+    const template = (opts.messageTemplate !== undefined ? String(opts.messageTemplate) : settings.getStr('hislot_early_alert_message')).trim()
+      || 'ยังไม่ถึงเวลาลงทะเบียนนัดตรวจตามเวลา ({first_item}) สามารถลงทะเบียนได้ตั้งแต่เวลา {open_time} (ก่อนเวลานัด {before_min} นาที)';
+    const vars = {
+      open_time: openStr,
+      first_item: earliestLabel,
+      before_min: String(beforeMin),
+      wait_min: String(waitMinutes),
+    };
+    const message = template
+      .replace(/\{(open_time|first_item|before_min|wait_min)\}/g, (_, k) => vars[k] ?? '')
+      .replace(/\(\s*\)/g, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+    return {
+      allowed: false,
+      is_slot: true,
+      enforced: true,
+      wait_minutes: waitMinutes,
+      register_before_min: beforeMin,
+      register_open_time_int: openInt,
+      register_open_time_str: openStr,
+      earliest_item_label: earliestLabel,
+      title,
+      message,
+    };
+  }
+
+  return {
+    allowed: true,
+    is_slot: true,
+    enforced: true,
+    wait_minutes: 0,
+    register_before_min: beforeMin,
+    register_open_time_int: openInt,
+    register_open_time_str: openStr,
+    earliest_item_label: earliestLabel,
+    title: '',
+    message: '',
+  };
+}
+
+async function checkHislotRegisterWindow(body, nowMoment, opts = {}) {
+  const slotInfo = await resolveHislotInfo(body);
+  if (!slotInfo) return { allowed: true, is_slot: false };
+  return {
+    ...evaluateRegisterWindow(slotInfo, nowMoment, opts),
+    slot_info: slotInfo,
+  };
+}
+
 module.exports = {
   PDF_hislot,
   resolveHislotInfo,
   buildSlotSchedule,
+  evaluateRegisterWindow,
+  checkHislotRegisterWindow,
   formatFutime,
   formatSlotTime,
   subtractMinutesFromFutime,

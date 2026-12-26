@@ -33,7 +33,7 @@ fastify.register(require('@fastify/static'), {
 /*======================================= Function ========================================*/
 const { PDF_queue } = require('./controllers/queue');
 const { PDF_queue30 } = require('./controllers/queue_30');
-const { PDF_hislot, resolveHislotInfo } = require('./controllers/queue_hislot');
+const { PDF_hislot, resolveHislotInfo, evaluateRegisterWindow } = require('./controllers/queue_hislot');
 const { notify_queue } = require('./controllers/queue_notify');
 const { notify_dm } = require('./controllers/dm_notify');
 const { notify_massage } = require('./controllers/massage_notify');
@@ -240,7 +240,16 @@ fastify.post('/getData/fudate_check', async (request, reply) => {
 fastify.post('/getData/hislot_check', async (request, reply) => {
   try {
     const slot = await resolveHislotInfo(request.body || {});
-    reply.send(slot ? { is_slot: true, ...slot } : { is_slot: false });
+    if (!slot) return reply.send({ is_slot: false });
+    const win = evaluateRegisterWindow(slot);
+    reply.send({
+      is_slot: true,
+      ...slot,
+      can_register_now: win.allowed !== false,
+      register_block_title: win.title || '',
+      register_block_message: win.message || '',
+      wait_minutes: win.wait_minutes || 0,
+    });
   } catch (error) {
     console.error(error);
     reply.status(500).send({ error: 'Something went wrong hislot_check' });

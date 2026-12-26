@@ -4,6 +4,7 @@ const moment = require('moment-timezone');
 const settings = require('./settings');
 const { getLastSearchTime } = require('./pt_search');
 const { getActivePatternByClinic, executeAutoVisit } = require('./auto_visit_engine');
+const { checkHislotRegisterWindow } = require('./queue_hislot');
 const currentDate = moment().tz('Asia/Bangkok');
 const formattedDate = `${currentDate.date()}/${currentDate.month() + 1}/${currentDate.year() + 543} ${currentDate.hours()}:${currentDate.minutes().toString().padStart(2, '0')}:${currentDate.seconds().toString().padStart(2, '0')}`;
 
@@ -49,6 +50,11 @@ body.forEach(item => {
  
  
   if(data1.length==0){   
+          // ตรวจสอบช่วงเวลาอนุญาตลงทะเบียนสำหรับนัดแบบ Slot (เช่น ก่อนเวลานัดรายการแรก 30 นาที)
+          const slotWindow = await checkHislotRegisterWindow({ hn: body.hn, cln: body.cln });
+          if (slotWindow && slotWindow.allowed === false) {
+            return `4|${slotWindow.message}|${slotWindow.title || ''}`;
+          }
   
           data2 = await sql_checkFU(body);
           data3 = await sql_instOvst(body);

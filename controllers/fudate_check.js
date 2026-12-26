@@ -1,12 +1,44 @@
 const { db_ } = require('./db_config');
 const fs = require("fs");
 const moment = require('moment-timezone');
+const { checkHislotRegisterWindow } = require('./queue_hislot');
 const currentDate = moment().tz('Asia/Bangkok');
 const formattedDate = `${currentDate.date()}/${currentDate.month() + 1}/${currentDate.year() + 543} ${currentDate.hours()}:${currentDate.minutes().toString().padStart(2, '0')}:${currentDate.seconds().toString().padStart(2, '0')}`;
 
 async function fudate_check(body) {
   
   const data = await query_connect(body);
+  if (Array.isArray(data) && data.length > 0 && body && body.hn) {
+    const slotWindowCache = new Map();
+    for (const row of data) {
+      const slotId = Number(row.slot_id) || 0;
+      if (slotId > 0) {
+        if (!slotWindowCache.has(slotId)) {
+          try {
+            const win = await checkHislotRegisterWindow({
+              hn: body.hn,
+              cln: row.slot_cln || row.cln,
+              slot_id: slotId,
+            });
+            slotWindowCache.set(slotId, win);
+          } catch (_) {
+            slotWindowCache.set(slotId, null);
+          }
+        }
+        const win = slotWindowCache.get(slotId);
+        if (win && win.is_slot) {
+          row.can_register_now = win.allowed !== false;
+          row.register_open_time = win.register_open_time_str || '';
+          row.register_open_time_int = win.register_open_time_int;
+          row.earliest_item_label = win.earliest_item_label || '';
+          row.register_before_min = win.register_before_min;
+          row.wait_minutes = win.wait_minutes || 0;
+          row.register_block_title = win.title || '';
+          row.register_block_message = win.message || '';
+        }
+      }
+    }
+  }
  
   return  data;
 }

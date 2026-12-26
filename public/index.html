@@ -2363,6 +2363,7 @@ $.ajax({ // fu check
                  // ล้างค่าเก่าทิ้งทุกครั้งที่มีการเช็คคนไข้ใหม่
                  window.current_fu_clns = [];
                  window.current_slot_clns = [];
+                 window.current_slot_windows = {};
                 
                  if (data.length > 0) {
                 
@@ -2379,9 +2380,33 @@ $.ajax({ // fu check
                     </tbody>
                     </table>`);
 
+                    let earlySlotSeen = new Set();
+                    let earlySlots = [];
+
                     data.forEach((element, index) => {
                       let isSlotItem = element.slot_id && Number(element.slot_id) > 0;
-                      let slotTag = isSlotItem ? ` <span class="badge badge-success">นัดตรวจตามเวลา</span>` : '';
+                      let slotTag = '';
+                      if (isSlotItem) {
+                        if (element.can_register_now === false && element.register_open_time) {
+                          slotTag = ` <span class="badge badge-warning">นัดตรวจตามเวลา (เปิดลงทะเบียน ${element.register_open_time})</span>`;
+                          if (!earlySlotSeen.has(element.slot_id)) {
+                            earlySlotSeen.add(element.slot_id);
+                            earlySlots.push({
+                              slot_id: element.slot_id,
+                              register_open_time: element.register_open_time,
+                              earliest_item_label: element.earliest_item_label || '',
+                              register_before_min: element.register_before_min,
+                              wait_minutes: Number(element.wait_minutes) || 0,
+                              register_block_title: element.register_block_title || '',
+                              register_block_message: element.register_block_message || '',
+                            });
+                          }
+                        } else if (element.register_open_time) {
+                          slotTag = ` <span class="badge badge-success">นัดตรวจตามเวลา (เริ่มลงทะเบียน ${element.register_open_time})</span>`;
+                        } else {
+                          slotTag = ` <span class="badge badge-success">นัดตรวจตามเวลา</span>`;
+                        }
+                      }
                       $("#fu-info table> tbody").append(`<tr><td>${index+1}</td><td>${element.cln_list.replace("LAB", "LAB จำนวน").replace("XRAY", "XRAY จำนวน").replace("EA", "รายการ")}${slotTag}</td></tr>`);
                 
                       // เพิ่มรหัสคลินิกที่มีนัดเข้า Array ชั่วคราว
@@ -2394,9 +2419,49 @@ $.ajax({ // fu check
                         if (slotCln) {
                           if (!window.current_slot_clns.includes(slotCln)) window.current_slot_clns.push(slotCln);
                           if (!window.current_fu_clns.includes(slotCln)) window.current_fu_clns.push(slotCln);
+                          window.current_slot_windows[slotCln] = {
+                            can_register_now: element.can_register_now !== false,
+                            register_open_time: element.register_open_time || '',
+                            register_open_time_int: element.register_open_time_int,
+                            earliest_item_label: element.earliest_item_label || '',
+                            register_before_min: element.register_before_min,
+                            wait_minutes: Number(element.wait_minutes) || 0,
+                            register_block_title: element.register_block_title || '',
+                            register_block_message: element.register_block_message || '',
+                          };
                         }
                       }
                     });
+
+                    // หากพบนัด Slot ที่ยังไม่ถึงเวลาเปิดลงทะเบียน -> แสดงแบนเนอร์เตือนบนหน้าจอ + แจ้งเตือนทันทีหลังเสียบบัตร
+                    if (earlySlots.length > 0) {
+                      const firstEarly = earlySlots[0];
+                      const alertTitle = firstEarly.register_block_title || "ยังไม่ถึงเวลาลงทะเบียนนัดตามเวลา";
+                      const waitText = firstEarly.wait_minutes > 0 ? ` (อีก ${firstEarly.wait_minutes} นาที)` : '';
+                      const bannerMsg = firstEarly.register_block_message
+                        ? `<div>${$('<div>').text(firstEarly.register_block_message).html()}${waitText}</div>`
+                        : `<div>สามารถลงทะเบียนได้ตั้งแต่เวลา <b class="text-danger" style="font-size:1.4rem;">${firstEarly.register_open_time}</b>${waitText}</div>`;
+                      $("#fu-info").prepend(`
+                        <div class="alert alert-warning shadow-sm mb-2 text-left" style="font-size:1.2rem; border:2px solid #dc2626; border-left:8px solid #dc2626; background:#fffbeb; color:#7f1d1d;">
+                          <div class="font-weight-bold text-danger mb-1" style="font-size:1.3rem;">
+                            <i class="fas fa-clock mr-1"></i> ${$('<div>').text(alertTitle).html()}
+                          </div>
+                          ${bannerMsg}
+                        </div>
+                      `);
+
+                      const popupLines = earlySlots.map(s => {
+                        const w = s.wait_minutes > 0 ? `\nกรุณารออีก ${s.wait_minutes} นาที` : '';
+                        if (s.register_block_message) return `${s.register_block_message}${w}`;
+                        return `สามารถลงทะเบียนได้ตั้งแต่เวลา ${s.register_open_time}${w}`;
+                      });
+                      swal({
+                        title: alertTitle,
+                        text: popupLines.join("\n\n"),
+                        icon: "warning",
+                        button: "รับทราบ",
+                      });
+                    }
                                  
                  } else {
                    $("#fu-info").html(`-`);
@@ -3899,6 +3964,17 @@ $.ajax({
              if(Claimcode3=="") {  _getAuth_q4u(); }else{ _saveAuth_q4u(); }  
              if(kios_mainInscl=='WEL' || kios_mainInscl=='UCS' || kios_mainInscl=='STP'){  _sendFDH(); } 
           break;
+
+            case '4':
+            isSubmittingOvst = false;
+            $("#btnClnSave").prop("disabled", false);
+            swal({
+              title: arrVN[2] || "ยังไม่ถึงเวลาลงทะเบียน",
+              text: arrVN[1] || "ยังไม่ถึงเวลาที่อนุญาตให้ลงทะเบียนนัดตรวจตามเวลา",
+              icon: "warning",
+              button: "ตกลง",
+            });
+          break;
           }                       
        
          
@@ -4966,6 +5042,25 @@ enabled_cln.sort((a, b) => {
           position: relative;
           z-index: 2;
         }
+        .badge-cln-slot-wait {
+          background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+          color: #ffffff;
+          font-size: 0.56em;
+          line-height: 1.15;
+          padding: 0.32em 1.1em;
+          border-radius: 50px;
+          border: 2px solid #fee2e2;
+          box-shadow: 0 6px 18px rgba(185, 28, 28, 0.45);
+          margin-bottom: 0.25em;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          font-weight: 800;
+          white-space: nowrap;
+          position: relative;
+          z-index: 2;
+        }
       </style>
     `);
   }
@@ -4982,11 +5077,17 @@ for (let i = 0; i < totalItems; i++) {
       
       // ── ปรับ Badge: ถ้ามีนัด Slot แสดง "มีนัดตรวจตามเวลา" แบบเด่นชัด / นัดปกติแสดง "ตรงกับนัดวันนี้" ──
       let isSlot = (window.current_slot_clns || []).includes(element.cln);
+      let slotWin = (window.current_slot_windows || {})[element.cln] || null;
+      let isSlotWaiting = Boolean(slotWin && slotWin.can_register_now === false && slotWin.register_open_time);
       let isFu = window.current_fu_clns.includes(element.cln);
       let fuBadge = isSlot
-        ? `<div class="badge-cln-slot">
-             <i class="fas fa-clock" style="font-size: 1.1em;"></i> มีนัดตรวจตามเวลา
-           </div>`
+        ? (isSlotWaiting
+          ? `<div class="badge-cln-slot-wait">
+               <i class="fas fa-hourglass-half" style="font-size: 1.05em;"></i> เปิดลงทะเบียน ${slotWin.register_open_time}
+             </div>`
+          : `<div class="badge-cln-slot">
+               <i class="fas fa-clock" style="font-size: 1.1em;"></i> มีนัดตรวจตามเวลา${slotWin && slotWin.register_open_time ? ` (${slotWin.register_open_time})` : ''}
+             </div>`)
         : (isFu
           ? `<div style="background: linear-gradient(135deg, var(--kios-gold), var(--kios-gold-dk)); color: #ffffff; font-size: 0.55em; line-height: 1.15; padding: 0.28em 1.1em; border-radius: 50px; box-shadow: 0 4px 15px rgba(201, 161, 75, 0.5); margin-bottom: 0.2em; display: inline-flex; align-items: center; justify-content: center; gap: 10px; font-weight: 700; white-space: nowrap; position: relative; z-index: 2;">
                <i class="fas fa-calendar-check" style="font-size: 1.05em;"></i> ตรงกับนัดวันนี้
@@ -5024,10 +5125,28 @@ for (let i = 0; i < totalItems; i++) {
 
   // Bind Event Click ให้ปุ่มที่ถูกสร้างใหม่ (ใช้ .off เพื่อป้องกัน Click ซ้อนทับ)
   $(document).off("click", ".btn-cln-regis").on("click", ".btn-cln-regis", (e) => {
+    let id = e.currentTarget.id;
+
+    // ตรวจสอบช่วงเวลาเปิดลงทะเบียนนัด Slot (เช่น ก่อนเวลานัดรายการแรก 30 นาที)
+    let slotWin = (window.current_slot_windows || {})[id];
+    if (slotWin && slotWin.can_register_now === false) {
+      let openInt = Number(slotWin.register_open_time_int);
+      let nowD = new Date();
+      let nowHHMM = nowD.getHours() * 100 + nowD.getMinutes();
+      if (!Number.isFinite(openInt) || nowHHMM < openInt) {
+        swal({
+          title: slotWin.register_block_title || "ยังไม่ถึงเวลาลงทะเบียน",
+          text: slotWin.register_block_message || `สามารถลงทะเบียนได้ตั้งแต่เวลา ${slotWin.register_open_time}`,
+          icon: "warning",
+          button: "ตกลง",
+        });
+        return;
+      }
+    }
+
     $(".btn-cln-regis").removeClass("bg-gradient-info text-white");
     $(".btn-cln-regis").addClass("btn-outline-info");
 
-    let id = e.currentTarget.id;
     $(`#${id}`).removeClass("btn-outline-info");
     $(`#${id}`).addClass("bg-gradient-info text-white");
 
