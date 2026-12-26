@@ -527,7 +527,9 @@ function evaluateRegisterWindow(slotInfo, nowMoment, opts = {}) {
     const title = (opts.title !== undefined ? String(opts.title) : settings.getStr('hislot_early_alert_title')).trim()
       || 'ยังไม่ถึงเวลาลงทะเบียนนัดตามเวลา';
     const template = (opts.messageTemplate !== undefined ? String(opts.messageTemplate) : settings.getStr('hislot_early_alert_message')).trim()
-      || 'ยังไม่ถึงเวลาลงทะเบียนนัดตรวจตามเวลา ({first_item}) สามารถลงทะเบียนได้ตั้งแต่เวลา {open_time} (ก่อนเวลานัด {before_min} นาที)';
+      || 'ขออภัยในความไม่สะดวก\nขณะนี้ยังไม่ถึงเวลาเปิดลงทะเบียนสำหรับผู้รับบริการตามนัดหมาย ({first_item})\nสามารถลงทะเบียนได้ตั้งแต่เวลา {open_time} (ก่อนเวลานัด {before_min} นาที)\nเพื่อความเป็นระเบียบและความสะดวกรวดเร็ว ขอความกรุณาลงทะเบียนเมื่อใกล้ถึงเวลานัดหมาย';
+    const alignRaw = (opts.align !== undefined ? String(opts.align) : settings.getStr('hislot_early_alert_align')).trim().toLowerCase();
+    const align = ['left', 'center', 'right'].includes(alignRaw) ? alignRaw : 'center';
     const vars = {
       open_time: openStr,
       first_item: earliestLabel,
@@ -535,9 +537,11 @@ function evaluateRegisterWindow(slotInfo, nowMoment, opts = {}) {
       wait_min: String(waitMinutes),
     };
     const message = template
+      .replace(/\r\n/g, '\n')
       .replace(/\{(open_time|first_item|before_min|wait_min)\}/g, (_, k) => vars[k] ?? '')
       .replace(/\(\s*\)/g, '')
-      .replace(/\s{2,}/g, ' ')
+      .replace(/[ \t]{2,}/g, ' ')
+      .replace(/[ \t]+\n/g, '\n')
       .trim();
     return {
       allowed: false,
@@ -550,6 +554,7 @@ function evaluateRegisterWindow(slotInfo, nowMoment, opts = {}) {
       earliest_item_label: earliestLabel,
       title,
       message,
+      align,
     };
   }
 

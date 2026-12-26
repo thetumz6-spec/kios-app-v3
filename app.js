@@ -248,6 +248,7 @@ fastify.post('/getData/hislot_check', async (request, reply) => {
       can_register_now: win.allowed !== false,
       register_block_title: win.title || '',
       register_block_message: win.message || '',
+      register_block_align: win.align || 'center',
       wait_minutes: win.wait_minutes || 0,
     });
   } catch (error) {

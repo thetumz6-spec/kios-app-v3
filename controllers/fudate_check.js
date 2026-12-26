@@ -35,6 +35,7 @@ async function fudate_check(body) {
           row.wait_minutes = win.wait_minutes || 0;
           row.register_block_title = win.title || '';
           row.register_block_message = win.message || '';
+          row.register_block_align = win.align || 'center';
         }
       }
     }

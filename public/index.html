@@ -2464,6 +2464,7 @@ $.ajax({ // fu check
                               wait_minutes: Number(element.wait_minutes) || 0,
                               register_block_title: element.register_block_title || '',
                               register_block_message: element.register_block_message || '',
+                              register_block_align: element.register_block_align || 'center',
                             });
                           }
                         } else if (element.register_open_time) {
@@ -2502,12 +2503,13 @@ $.ajax({ // fu check
                     if (earlySlots.length > 0) {
                       const firstEarly = earlySlots[0];
                       const alertTitle = firstEarly.register_block_title || "ยังไม่ถึงเวลาลงทะเบียนนัดตามเวลา";
+                      const alertAlign = ['left', 'center', 'right'].includes(firstEarly.register_block_align) ? firstEarly.register_block_align : 'center';
                       const waitText = firstEarly.wait_minutes > 0 ? ` (อีก ${firstEarly.wait_minutes} นาที)` : '';
                       const bannerMsg = firstEarly.register_block_message
-                        ? `<div>${$('<div>').text(firstEarly.register_block_message).html()}${waitText}</div>`
+                        ? `<div style="white-space:pre-line; line-height:1.6;">${$('<div>').text(firstEarly.register_block_message).html()}${waitText}</div>`
                         : `<div>สามารถลงทะเบียนได้ตั้งแต่เวลา <b class="text-danger" style="font-size:1.4rem;">${firstEarly.register_open_time}</b>${waitText}</div>`;
                       $("#fu-info").prepend(`
-                        <div class="alert alert-warning shadow-sm mb-2 text-left" style="font-size:1.2rem; border:2px solid #dc2626; border-left:8px solid #dc2626; background:#fffbeb; color:#7f1d1d;">
+                        <div class="alert alert-warning shadow-sm mb-2" style="text-align:${alertAlign}; font-size:1.2rem; border:2px solid #dc2626; border-left:8px solid #dc2626; background:#fffbeb; color:#7f1d1d;">
                           <div class="font-weight-bold text-danger mb-1" style="font-size:1.3rem;">
                             <i class="fas fa-clock mr-1"></i> ${$('<div>').text(alertTitle).html()}
                           </div>

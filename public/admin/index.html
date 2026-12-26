@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/public/plugins/fontawesome-free/css/all.min.css">
   <link rel="stylesheet" href="/public/dist/css/adminlte.min.css">
   <link rel="stylesheet" href="/public/plugins/toastr/toastr.min.css">
+  <link rel="stylesheet" href="/public/plugins/sweetalert2/sweetalert2.min.css">
   <link rel="stylesheet" href="/public/plugins/tabulator/css/tabulator_bootstrap4.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <style>
@@ -466,6 +467,50 @@
     transition: background .12s, opacity .12s !important;
   }
   .close:hover { opacity: 1 !important; background: var(--bg) !important; }
+
+  /* ─── Slot Alert Preview Modal (override global !important modal styles) ─── */
+  #slotAlertPreviewModal .modal-dialog {
+    max-width: 720px;
+    margin: 1rem auto;
+  }
+  #slotAlertPreviewModal .modal-content {
+    border-radius: 18px !important;
+    max-height: calc(100vh - 2rem);
+    display: flex;
+    flex-direction: column;
+  }
+  #slotAlertPreviewModal .modal-header {
+    background: linear-gradient(135deg, #f59e0b 0%, #dc2626 100%) !important;
+    border-bottom: none !important;
+    padding: 1rem 1.35rem !important;
+    color: #fff !important;
+    flex-shrink: 0;
+  }
+  #slotAlertPreviewModal .modal-title {
+    font-size: 1.35rem !important;
+    font-weight: 700 !important;
+    color: #fff !important;
+  }
+  #slotAlertPreviewModal .close {
+    color: #fff !important;
+    opacity: .95 !important;
+    font-size: 1.8rem !important;
+    text-shadow: none !important;
+  }
+  #slotAlertPreviewModal .close:hover {
+    background: rgba(255,255,255,.18) !important;
+  }
+  #slotAlertPreviewModal .modal-body {
+    background: #f8fafc !important;
+    padding: 1.15rem 1.35rem !important;
+    overflow-y: auto;
+  }
+  #slotAlertPreviewModal .modal-footer {
+    background: #fff !important;
+    border-top: 1px solid #e2e8f0 !important;
+    padding: .85rem 1.35rem !important;
+    flex-shrink: 0;
+  }
   #confirm-delete-hcode {
     font-size: 1.4rem !important;
     letter-spacing: .4rem !important;
@@ -1837,6 +1882,81 @@ pm2 logs kios-api      <span class="c"># ดู log</span></div>
   </div></div>
 </div>
 
+<!-- Modal: preview slot early registration alert -->
+<div class="modal fade" id="slotAlertPreviewModal" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="d-flex align-items-center">
+          <div class="d-flex align-items-center justify-content-center mr-3" style="width:44px; height:44px; border-radius:12px; background:rgba(255,255,255,0.22); font-size:1.35rem; color:#fff; flex-shrink:0;">
+            <i class="fas fa-bell"></i>
+          </div>
+          <div>
+            <div style="font-size:0.82rem; color:rgba(255,255,255,0.92);">ตัวอย่างการแจ้งเตือนหน้าตู้ Kiosk</div>
+            <h4 class="modal-title mb-0" id="slot-prev-modal-title">ยังไม่ถึงเวลาลงทะเบียนนัดตามเวลา</h4>
+          </div>
+        </div>
+        <button type="button" class="close" data-dismiss="modal" aria-label="ปิด">&times;</button>
+      </div>
+      <div class="modal-body">
+        <!-- Key Highlight Cards -->
+        <div class="row mb-3">
+          <div class="col-4 pr-1">
+            <div class="p-2 bg-white border text-center h-100" style="border-radius:12px;">
+              <div class="text-muted mb-1" style="font-size:0.82rem; font-weight:600;"><i class="fas fa-vial mr-1 text-info"></i>รายการนัดแรก</div>
+              <div class="font-weight-bold text-dark" id="slot-prev-first-item" style="font-size:1.15rem;">ตรวจแล๊ป 07:00 น.</div>
+            </div>
+          </div>
+          <div class="col-5 px-1">
+            <div class="p-2 text-center h-100" style="border-radius:12px; background:linear-gradient(135deg,#fffbeb 0%,#fef3c7 100%); border:2px solid #f59e0b;">
+              <div class="mb-1" style="font-size:0.82rem; font-weight:700; color:#92400e;"><i class="fas fa-clock mr-1"></i>เริ่มลงทะเบียนได้ตั้งแต่เวลา</div>
+              <div class="font-weight-bold" id="slot-prev-open-time" style="font-size:1.75rem; color:#dc2626; line-height:1.15;">06:30 น.</div>
+            </div>
+          </div>
+          <div class="col-3 pl-1">
+            <div class="p-2 bg-white border text-center h-100" style="border-radius:12px;">
+              <div class="text-muted mb-1" style="font-size:0.82rem; font-weight:600;"><i class="fas fa-hourglass-half mr-1 text-warning"></i>รออีก</div>
+              <div class="font-weight-bold text-danger" id="slot-prev-wait-min" style="font-size:1.35rem;">20 นาที</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Preview 1: Popup Message -->
+        <div class="mb-3">
+          <div class="text-muted font-weight-bold mb-1" style="font-size:0.85rem;"><i class="fas fa-comment-dots mr-1 text-primary"></i>ตัวอย่างข้อความแจ้งเตือน (Popup หลังเสียบบัตร)</div>
+          <div class="bg-white p-3 text-center shadow-sm" style="border-radius:14px; border:2px solid #e2e8f0;">
+            <div class="mb-1" style="font-size:2.2rem; color:#f59e0b; line-height:1;"><i class="fas fa-exclamation-circle"></i></div>
+            <div class="font-weight-bold mb-2" id="slot-prev-popup-title" style="font-size:1.4rem; color:#0f172a;"></div>
+            <div id="slot-prev-popup-msg" style="font-size:1.15rem; color:#334155; line-height:1.7;"></div>
+            <div class="mt-2">
+              <span class="badge badge-pill px-3 py-2" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; font-size:1rem;">
+                <i class="fas fa-hourglass-half mr-1"></i> <span id="slot-prev-popup-wait">กรุณารออีก 20 นาที</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Preview 2: On-Screen Banner -->
+        <div>
+          <div class="text-muted font-weight-bold mb-1" style="font-size:0.85rem;"><i class="fas fa-tv mr-1 text-danger"></i>ตัวอย่างแบนเนอร์บนหน้าจอข้อมูลผู้ป่วย (ตู้ Kiosk)</div>
+          <div class="p-3 shadow-sm" style="border-radius:12px; border:2px solid #dc2626; border-left:8px solid #dc2626; background:#fffbeb; color:#7f1d1d;">
+            <div class="font-weight-bold text-danger mb-1" id="slot-prev-banner-title" style="font-size:1.2rem;"></div>
+            <div id="slot-prev-banner-msg" style="font-size:1.05rem; line-height:1.6;"></div>
+          </div>
+        </div>
+
+        <div id="slot-prev-disabled-note" class="alert alert-secondary mt-3 mb-0 py-2 px-3 d-none" style="font-size:0.9rem; border-radius:10px;">
+          <i class="fas fa-info-circle mr-1"></i> <b>หมายเหตุ:</b> ขณะนี้สวิตช์จำกัดเวลาลงทะเบียนถูก <b>ปิดใช้งาน</b> (หรือตั้งค่า 0 นาที) — ตู้จะยังไม่แสดงแจ้งเตือนนี้จนกว่าจะเปิดสวิตช์และกดบันทึก
+        </div>
+      </div>
+      <div class="modal-footer d-flex justify-content-between align-items-center">
+        <div id="slot-prev-status-pill"></div>
+        <button type="button" class="btn btn-primary px-4 font-weight-bold" data-dismiss="modal" style="border-radius:10px; font-size:1rem;">รับทราบ / ปิดพรีวิว</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script src="/public/plugins/jquery/jquery.min.js"></script>
 <script src="/public/plugins/bootstrap/js/bootstrap.bundle.min.js"></script>
 <script src="/public/dist/js/adminlte.min.js"></script>
@@ -2353,6 +2473,27 @@ async function loadSettings() {
             <div class="input-group-append"><button class="btn btn-outline-secondary btn-reset-secret" data-key="${s.key}" type="button" title="กลับไปใช้ค่าเริ่มต้น">↺ ค่าเริ่มต้น</button></div>
           </div>
           ${s.env ? `<div class="hint">env: ${esc(s.env)}</div>` : ''}</div>`;
+      } else if (s.key === 'hislot_early_alert_message') {
+        input = `<div class="form-group"><label for="${id}">${esc(s.label)}</label>
+          <div class="d-flex flex-wrap align-items-center mb-2" style="gap:6px;">
+            <span class="text-muted" style="font-size:.8rem;">แทรกตัวแปร:</span>
+            <button type="button" class="btn btn-xs btn-outline-info btn-insert-slot-var" data-var="{first_item}">+ {first_item}</button>
+            <button type="button" class="btn btn-xs btn-outline-danger btn-insert-slot-var" data-var="{open_time}">+ {open_time}</button>
+            <button type="button" class="btn btn-xs btn-outline-warning btn-insert-slot-var" data-var="{before_min}">+ {before_min}</button>
+            <button type="button" class="btn btn-xs btn-outline-secondary btn-insert-slot-var" data-var="{wait_min}">+ {wait_min}</button>
+            <button type="button" class="btn btn-xs btn-outline-dark ml-auto" id="btn-reset-slot-alert-msg"><i class="fas fa-undo mr-1"></i>ข้อความเริ่มต้น</button>
+          </div>
+          <textarea class="form-control form-control-sm" id="${id}" data-key="${s.key}" data-type="string" rows="5" style="line-height:1.6;">${esc(String(s.value))}</textarea>
+          <div class="hint">กด Enter เพื่อขึ้นบรรทัดใหม่ได้ตามต้องการ${s.env ? ` • env: ${esc(s.env)}` : ''}</div></div>`;
+      } else if (s.key === 'hislot_early_alert_align') {
+        const curAlign = ['left', 'center', 'right'].includes(String(s.value)) ? String(s.value) : 'center';
+        input = `<div class="form-group"><label for="${id}">${esc(s.label)}</label>
+          <input type="hidden" id="${id}" data-key="${s.key}" data-type="string" value="${esc(curAlign)}">
+          <div class="btn-group btn-group-sm d-block" role="group" id="slot-align-group">
+            <button type="button" class="btn ${curAlign === 'left' ? 'btn-primary' : 'btn-outline-secondary'} btn-slot-align" data-align="left"><i class="fas fa-align-left mr-1"></i>ชิดซ้าย</button>
+            <button type="button" class="btn ${curAlign === 'center' ? 'btn-primary' : 'btn-outline-secondary'} btn-slot-align" data-align="center"><i class="fas fa-align-center mr-1"></i>กึ่งกลาง</button>
+            <button type="button" class="btn ${curAlign === 'right' ? 'btn-primary' : 'btn-outline-secondary'} btn-slot-align" data-align="right"><i class="fas fa-align-right mr-1"></i>ชิดขวา</button>
+          </div></div>`;
       } else if (s.type === 'string' && Array.isArray(s.options) && s.options.length > 0) {
         const opts = s.options.map(o => `<option value="${esc(o)}" ${String(s.value) === o ? 'selected' : ''}>${esc(o)}</option>`).join('');
         input = `<div class="form-group"><label for="${id}">${esc(s.label)}</label>
@@ -2394,53 +2535,76 @@ async function loadSettings() {
     $(`#set-${key}`).data('reset', true).attr('placeholder', 'จะกลับไปใช้ค่าเริ่มต้น').val('');
     });
 
+  const DEFAULT_SLOT_ALERT_MSG = 'ขออภัยในความไม่สะดวก\nขณะนี้ยังไม่ถึงเวลาเปิดลงทะเบียนสำหรับผู้รับบริการตามนัดหมาย ({first_item})\nสามารถลงทะเบียนได้ตั้งแต่เวลา {open_time} (ก่อนเวลานัด {before_min} นาที)\nเพื่อความเป็นระเบียบและความสะดวกรวดเร็ว ขอความกรุณาลงทะเบียนเมื่อใกล้ถึงเวลานัดหมาย';
+
+  $('.btn-insert-slot-var').off('click').on('click', function () {
+    const tokenText = $(this).data('var');
+    const el = document.getElementById('set-hislot_early_alert_message');
+    if (!el) return;
+    const start = el.selectionStart ?? el.value.length;
+    const end = el.selectionEnd ?? el.value.length;
+    el.value = el.value.slice(0, start) + tokenText + el.value.slice(end);
+    el.focus();
+    el.selectionStart = el.selectionEnd = start + tokenText.length;
+  });
+
+  $('#btn-reset-slot-alert-msg').off('click').on('click', function () {
+    $('#set-hislot_early_alert_message').val(DEFAULT_SLOT_ALERT_MSG);
+  });
+
+  $('.btn-slot-align').off('click').on('click', function () {
+    const align = $(this).data('align');
+    $('#set-hislot_early_alert_align').val(align);
+    $('.btn-slot-align').removeClass('btn-primary').addClass('btn-outline-secondary');
+    $(this).removeClass('btn-outline-secondary').addClass('btn-primary');
+  });
+
   $('#btn-preview-slot-alert').off('click').on('click', function () {
     const enabled = $('#set-hislot_enforce_register_time').is(':checked');
     const beforeRaw = parseInt($('#set-hislot_register_before_min').val(), 10);
     const beforeMin = Number.isFinite(beforeRaw) ? Math.max(0, beforeRaw) : 30;
     const title = String($('#set-hislot_early_alert_title').val() || '').trim() || 'ยังไม่ถึงเวลาลงทะเบียนนัดตามเวลา';
-    const tpl = String($('#set-hislot_early_alert_message').val() || '').trim()
-      || 'ยังไม่ถึงเวลาลงทะเบียนนัดตรวจตามเวลา ({first_item}) สามารถลงทะเบียนได้ตั้งแต่เวลา {open_time} (ก่อนเวลานัด {before_min} นาที)';
+    const tpl = String($('#set-hislot_early_alert_message').val() || '').trim() || DEFAULT_SLOT_ALERT_MSG;
+    const alignRaw = String($('#set-hislot_early_alert_align').val() || 'center').trim().toLowerCase();
+    const align = ['left', 'center', 'right'].includes(alignRaw) ? alignRaw : 'center';
 
     // ตัวอย่าง: นัดรายการแรก ตรวจแล๊ป 07:00 น.
     const openTotal = Math.max(0, 7 * 60 - beforeMin);
     const openTime = `${String(Math.floor(openTotal / 60)).padStart(2, '0')}:${String(openTotal % 60).padStart(2, '0')} น.`;
+    const firstItem = 'ตรวจแล๊ป 07:00 น.';
     const waitMin = 20;
-    const vars = {
-      open_time: openTime,
-      first_item: 'ตรวจแล๊ป 07:00 น.',
-      before_min: String(beforeMin),
-      wait_min: String(waitMin),
-    };
-    const renderedMsg = tpl
-      .replace(/\{(open_time|first_item|before_min|wait_min)\}/g, (_, k) => vars[k] ?? '')
+
+    // แทนค่าพร้อมไฮไลต์ข้อความสำคัญและรองรับการขึ้นบรรทัดใหม่
+    const highlightedHtml = esc(tpl)
+      .replace(/\r\n/g, '\n')
+      .replace(/\{open_time\}/g, `<span style="display:inline-block; padding:2px 10px; border-radius:8px; background:#fef2f2; color:#dc2626; font-weight:800; font-size:1.35rem; border:1px solid #fecaca;">${esc(openTime)}</span>`)
+      .replace(/\{first_item\}/g, `<span style="font-weight:800; color:#0f766e;">${esc(firstItem)}</span>`)
+      .replace(/\{before_min\}/g, `<span style="font-weight:800; color:#b45309;">${esc(String(beforeMin))}</span>`)
+      .replace(/\{wait_min\}/g, `<span style="font-weight:800; color:#dc2626;">${esc(String(waitMin))}</span>`)
       .replace(/\(\s*\)/g, '')
-      .replace(/\s{2,}/g, ' ')
+      .replace(/\n/g, '<br>')
       .trim();
 
-    const statusNote = (!enabled || beforeMin <= 0)
-      ? `<div class="alert alert-secondary py-1 px-2 mt-3 mb-0 text-left" style="font-size:.82rem;"><i class="fas fa-info-circle mr-1"></i>หมายเหตุ: ขณะนี้การจำกัดเวลาลงทะเบียนถูก <b>ปิดใช้งาน</b> (หรือตั้งค่า 0 นาที) — ตู้จะไม่แสดงแจ้งเตือนนี้จนกว่าจะเปิดสวิตช์และบันทึก</div>`
-      : '';
+    $('#slot-prev-modal-title').text(title);
+    $('#slot-prev-first-item').text(firstItem);
+    $('#slot-prev-open-time').text(openTime);
+    $('#slot-prev-wait-min').text(`${waitMin} นาที`);
 
-    Swal.fire({
-      icon: 'warning',
-      title: title,
-      width: 560,
-      html: `
-        <div style="font-size:1rem; color:#334155; line-height:1.6;">
-          ${esc(renderedMsg)}<br>
-          <span class="text-muted" style="font-size:.9rem;">กรุณารออีก ${waitMin} นาที</span>
-        </div>
-        <hr class="my-3">
-        <div class="text-left" style="font-size:.82rem; color:#64748b; margin-bottom:6px;">ตัวอย่างแบนเนอร์บนหน้าจอตู้ Kiosk:</div>
-        <div class="text-left p-2 rounded" style="font-size:.9rem; border:2px solid #dc2626; border-left:6px solid #dc2626; background:#fffbeb; color:#7f1d1d;">
-          <div class="font-weight-bold text-danger mb-1"><i class="fas fa-clock mr-1"></i> ${esc(title)}</div>
-          <div>${esc(renderedMsg)} (อีก ${waitMin} นาที)</div>
-        </div>
-        ${statusNote}
-      `,
-      confirmButtonText: 'รับทราบ',
-    });
+    $('#slot-prev-popup-title').text(title);
+    $('#slot-prev-popup-msg').css('text-align', align).html(highlightedHtml);
+    $('#slot-prev-popup-wait').text(`กรุณารออีก ${waitMin} นาที`);
+
+    $('#slot-prev-banner-title').css('text-align', align).html(`<i class="fas fa-clock mr-2"></i>${esc(title)}`);
+    $('#slot-prev-banner-msg').css('text-align', align).html(`${highlightedHtml}<br><b class="text-danger">(กรุณารออีก ${waitMin} นาที)</b>`);
+
+    const isActive = enabled && beforeMin > 0;
+    $('#slot-prev-disabled-note').toggleClass('d-none', isActive);
+    $('#slot-prev-status-pill').html(isActive
+      ? `<span class="badge badge-success px-3 py-2" style="font-size:0.95rem;"><i class="fas fa-check-circle mr-1"></i>สถานะ: เปิดใช้งาน (ก่อนนัด ${beforeMin} นาที)</span>`
+      : `<span class="badge badge-secondary px-3 py-2" style="font-size:0.95rem;"><i class="fas fa-pause-circle mr-1"></i>สถานะ: ปิดใช้งาน</span>`
+    );
+
+    $('#slotAlertPreviewModal').modal('show');
   });
 
   $('#btn-upload-kiosk-logo').off('click').on('click', function () { $('#kiosk-logo-file').trigger('click'); });
@@ -2464,7 +2628,7 @@ async function loadSettings() {
   $('.btn-save-group').on('click', async function () {
     const $card = $(this).closest('.card');
     const payload = {};
-    $card.find('input[data-key], select[data-key]').each(function () {
+    $card.find('input[data-key], select[data-key], textarea[data-key]').each(function () {
       const $i = $(this), type = $i.data('type');
       if (type === 'bool') { payload[$i.data('key')] = $i.is(':checked') ? '1' : '0'; return; }
       if (type === 'secret') {
