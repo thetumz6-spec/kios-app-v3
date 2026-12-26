@@ -2336,6 +2336,11 @@ async function loadSettings() {
             <label class="custom-control-label" for="${id}" style="cursor:pointer;">${esc(s.label)} <span class="badge ${s.value ? 'badge-success' : 'badge-secondary'} ml-1 bool-state">${s.value ? 'เปิดใช้งาน' : 'ปิดใช้งาน'}</span></label>
           </div>
           ${s.env ? `<div class="hint">env: ${esc(s.env)}</div>` : ''}</div>`;
+      } else if (s.key === 'kiosk_service_open' || s.key === 'kiosk_service_close') {
+        const valStr = /^\d{2}:\d{2}$/.test(String(s.value || '').trim()) ? String(s.value).trim() : (s.key === 'kiosk_service_open' ? '05:00' : '20:00');
+        input = `<div class="form-group"><label for="${id}">${esc(s.label)}</label>
+          <input type="time" class="form-control form-control-sm" id="${id}" data-key="${s.key}" data-type="string" value="${esc(valStr)}" style="max-width:200px;">
+          ${s.env ? `<div class="hint">env: ${esc(s.env)}</div>` : ''}</div>`;
       } else if (s.type === 'int') {
         input = `<div class="form-group"><label for="${id}">${esc(s.label)}</label>
           <input type="number" class="form-control form-control-sm" id="${id}" data-key="${s.key}" data-type="int" value="${s.value}">
@@ -2370,6 +2375,9 @@ async function loadSettings() {
     if (group === 'hospital') {
       $body.append(`<a href="#slides" class="btn btn-sm btn-outline-primary mt-2"><i class="fas fa-images mr-1"></i>จัดการรูปสไลด์หน้าตู้ + พรีวิว</a>`);
     }
+    if (group === 'queue_pdf') {
+      $body.append(`<button class="btn btn-sm btn-outline-warning mt-2" type="button" id="btn-preview-slot-alert"><i class="fas fa-bell mr-1"></i>พรีวิว Alert แจ้งเตือนนัด Slot</button>`);
+    }
     $body.append(`<button class="btn btn-sm btn-primary mt-2 float-right btn-save-group">บันทึกกลุ่มนี้</button>`);
     $card.data('group', group);
     $c.append($card);
@@ -2385,6 +2393,55 @@ async function loadSettings() {
     const key = $(this).data('key');
     $(`#set-${key}`).data('reset', true).attr('placeholder', 'จะกลับไปใช้ค่าเริ่มต้น').val('');
     });
+
+  $('#btn-preview-slot-alert').off('click').on('click', function () {
+    const enabled = $('#set-hislot_enforce_register_time').is(':checked');
+    const beforeRaw = parseInt($('#set-hislot_register_before_min').val(), 10);
+    const beforeMin = Number.isFinite(beforeRaw) ? Math.max(0, beforeRaw) : 30;
+    const title = String($('#set-hislot_early_alert_title').val() || '').trim() || 'ยังไม่ถึงเวลาลงทะเบียนนัดตามเวลา';
+    const tpl = String($('#set-hislot_early_alert_message').val() || '').trim()
+      || 'ยังไม่ถึงเวลาลงทะเบียนนัดตรวจตามเวลา ({first_item}) สามารถลงทะเบียนได้ตั้งแต่เวลา {open_time} (ก่อนเวลานัด {before_min} นาที)';
+
+    // ตัวอย่าง: นัดรายการแรก ตรวจแล๊ป 07:00 น.
+    const openTotal = Math.max(0, 7 * 60 - beforeMin);
+    const openTime = `${String(Math.floor(openTotal / 60)).padStart(2, '0')}:${String(openTotal % 60).padStart(2, '0')} น.`;
+    const waitMin = 20;
+    const vars = {
+      open_time: openTime,
+      first_item: 'ตรวจแล๊ป 07:00 น.',
+      before_min: String(beforeMin),
+      wait_min: String(waitMin),
+    };
+    const renderedMsg = tpl
+      .replace(/\{(open_time|first_item|before_min|wait_min)\}/g, (_, k) => vars[k] ?? '')
+      .replace(/\(\s*\)/g, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+
+    const statusNote = (!enabled || beforeMin <= 0)
+      ? `<div class="alert alert-secondary py-1 px-2 mt-3 mb-0 text-left" style="font-size:.82rem;"><i class="fas fa-info-circle mr-1"></i>หมายเหตุ: ขณะนี้การจำกัดเวลาลงทะเบียนถูก <b>ปิดใช้งาน</b> (หรือตั้งค่า 0 นาที) — ตู้จะไม่แสดงแจ้งเตือนนี้จนกว่าจะเปิดสวิตช์และบันทึก</div>`
+      : '';
+
+    Swal.fire({
+      icon: 'warning',
+      title: title,
+      width: 560,
+      html: `
+        <div style="font-size:1rem; color:#334155; line-height:1.6;">
+          ${esc(renderedMsg)}<br>
+          <span class="text-muted" style="font-size:.9rem;">กรุณารออีก ${waitMin} นาที</span>
+        </div>
+        <hr class="my-3">
+        <div class="text-left" style="font-size:.82rem; color:#64748b; margin-bottom:6px;">ตัวอย่างแบนเนอร์บนหน้าจอตู้ Kiosk:</div>
+        <div class="text-left p-2 rounded" style="font-size:.9rem; border:2px solid #dc2626; border-left:6px solid #dc2626; background:#fffbeb; color:#7f1d1d;">
+          <div class="font-weight-bold text-danger mb-1"><i class="fas fa-clock mr-1"></i> ${esc(title)}</div>
+          <div>${esc(renderedMsg)} (อีก ${waitMin} นาที)</div>
+        </div>
+        ${statusNote}
+      `,
+      confirmButtonText: 'รับทราบ',
+    });
+  });
 
   $('#btn-upload-kiosk-logo').off('click').on('click', function () { $('#kiosk-logo-file').trigger('click'); });
   $('#kiosk-logo-file').off('change').on('change', async function () {

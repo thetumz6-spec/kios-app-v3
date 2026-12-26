@@ -1475,6 +1475,7 @@
                                      
                     <div class="row bg-light rounded-lg border p-3 mb-4 mx-1">                          
                       <div class="col-12 col-md-12"> 
+                        <div id="kios-service-time-admin-notice" class="alert alert-info py-2 px-3 mb-2 d-none" style="font-size: 1rem;"></div>
                         <div class="container my-1">
                           <div class="row">
                               <div class="col-md-6">
@@ -1622,11 +1623,71 @@ var api_= localStorage.getItem('kios_api');
 // ---------- KIOSK HEARTBEAT: รายงานสถานะตู้ไปที่เซิร์ฟเวอร์ทุก 30 วินาที ----------
 window.KIOS_MINIO_URL = ''; // โหลดค่าจริงจาก /getData/public_config
 window.KIOS_QUEUE_GROUPS = {}; // แผนที่คิวรวมคลินิก (โหลดจาก /getData/public_config)
+window.KIOS_ADMIN_SERVICE_TIME = null;
+try {
+  const _cachedAdminTime = JSON.parse(localStorage.getItem('kios_admin_service_time'));
+  if (_cachedAdminTime && typeof _cachedAdminTime === 'object') window.KIOS_ADMIN_SERVICE_TIME = _cachedAdminTime;
+} catch (e) {}
+
+function kios_get_effective_service_time_() {
+  const adminCfg = window.KIOS_ADMIN_SERVICE_TIME;
+  if (adminCfg && adminCfg.admin_managed === true) {
+    return {
+      open: parseInt(adminCfg.open, 10) || 0,
+      close: parseInt(adminCfg.close, 10) || 2000,
+      open_text: adminCfg.open_text || '05:00',
+      close_text: adminCfg.close_text || '20:00',
+      source: 'admin',
+    };
+  }
+  let localCfg = null;
+  try { localCfg = JSON.parse(localStorage.getItem('kios_service_time')); } catch (e) {}
+  if (localCfg && localCfg.open != null) {
+    return {
+      open: parseInt(localCfg.open, 10) || 0,
+      close: parseInt(localCfg.close, 10) || 2000,
+      open_text: localCfg.open_text || String(localCfg.open),
+      close_text: localCfg.close_text || String(localCfg.close),
+      source: 'local',
+    };
+  }
+  return { open: 500, close: 2000, open_text: '05:00', close_text: '20:00', source: 'local' };
+}
+
+function kios_apply_service_time_ui_() {
+  const adminCfg = window.KIOS_ADMIN_SERVICE_TIME;
+  const isAdminManaged = Boolean(adminCfg && adminCfg.admin_managed === true);
+  const $notice = $('#kios-service-time-admin-notice');
+  const $open = $('#modal-setting #kios_open');
+  const $close = $('#modal-setting #kios_close');
+
+  if (isAdminManaged) {
+    const timeLabel = Number(adminCfg.open) === 0
+      ? 'เปิด 24 ชม.'
+      : `${adminCfg.open_text} - ${adminCfg.close_text} น.`;
+    $notice
+      .html(`<i class="fas fa-lock mr-1"></i> เวลาเปิด-ปิดถูกควบคุมจากส่วนกลาง (Admin): <b>${timeLabel}</b> (หากต้องการให้ตู้ตั้งเวลาเอง ให้ปิดโหมดนี้ที่หน้า Admin)`)
+      .removeClass('d-none');
+    $open.prop('disabled', true);
+    $close.prop('disabled', true);
+  } else {
+    $notice.addClass('d-none').empty();
+    $open.prop('disabled', false);
+    $close.prop('disabled', false);
+  }
+}
+
+function kios_apply_service_time_config_(cfg) {
+  if (!cfg || typeof cfg !== 'object') return;
+  window.KIOS_ADMIN_SERVICE_TIME = cfg;
+  try { localStorage.setItem('kios_admin_service_time', JSON.stringify(cfg)); } catch (e) {}
+  kios_apply_service_time_ui_();
+}
 
 function kios_heartbeat_() {
   let _name = localStorage.getItem("kiosname_") || 'UNKNOWN';
-  let _st = '0000-0000';
-  try { let t = JSON.parse(localStorage.getItem("kios_service_time")); if (t && t.open != null) _st = `${t.open}-${t.close}`; } catch (e) {}
+  let _eff = kios_get_effective_service_time_();
+  let _st = `${_eff.open}-${_eff.close}`;
   $.ajax({
     url: `${api_}/getData/kios_heartbeat`,
     method: "POST",
@@ -1641,6 +1702,7 @@ function kios_heartbeat_() {
     })
   }).done(function (cfg) {
     if (cfg && cfg.minio_public_base_url) window.KIOS_MINIO_URL = cfg.minio_public_base_url;
+    if (cfg && cfg.kiosk_service_time) kios_apply_service_time_config_(cfg.kiosk_service_time);
   }).fail(function () { /* เงียบไว้ ไม่กระทบการทำงานของตู้ */ });
 }
 
@@ -1717,6 +1779,7 @@ function kios_load_public_config_() {
     if (cfg && cfg.queue_print_copies) localStorage.setItem('kios_print_copies', cfg.queue_print_copies);
     if (cfg && cfg.queue_groups && typeof cfg.queue_groups === 'object') window.KIOS_QUEUE_GROUPS = cfg.queue_groups;
     if (cfg && cfg.kiosk_slides) kios_apply_slides_(cfg.kiosk_slides);
+    if (cfg && cfg.kiosk_service_time) kios_apply_service_time_config_(cfg.kiosk_service_time);
   })
   .fail(function () { /* ใช้ค่าสำรอง */ });
 }
@@ -2070,6 +2133,7 @@ const KiosVoice = (() => {
   }else{ 
      let service_time_= JSON.parse(kios_service_time_);   
     $(`#kios_open option[value=${service_time_.open}]`).prop('selected', true); $(`#kios_close option[value=${service_time_.close}]`).prop('selected', true); }
+    kios_apply_service_time_ui_();
 
     let kios_check4hour_enabled = localStorage.getItem('kios_check4hour_enabled');
     if(kios_check4hour_enabled==null ){ localStorage.setItem("kios_check4hour_enabled", 1); }
@@ -2087,9 +2151,10 @@ _realtimeIntervalId = setInterval(() => {
 
 let timenow_  = moment().format('Hmm'); 
 
-let kios_service_time_ = JSON.parse(localStorage.getItem("kios_service_time"));
+let kios_service_time_ = kios_get_effective_service_time_();
+let isOpen24h = parseInt(kios_service_time_.open, 10) === 0;
 
-  if (parseInt(kios_service_time_.open) <= parseInt(timenow_) && parseInt(timenow_) <= parseInt(kios_service_time_.close)) {
+  if (isOpen24h || (parseInt(kios_service_time_.open, 10) <= parseInt(timenow_, 10) && parseInt(timenow_, 10) <= parseInt(kios_service_time_.close, 10))) {
      
   Swal.close(); 
           // 
@@ -4793,7 +4858,11 @@ function alert_success() {
         
     $(".card-status").show();
 
-    $("#card-status").text("ตู้อยู่นอกเวลาให้บริการ").removeClass("text-warning text-success").addClass("text-danger");
+    let _effClose = kios_get_effective_service_time_();
+    let _hoursTxt = (_effClose && _effClose.open_text && _effClose.close_text)
+      ? ` (${_effClose.open_text} - ${_effClose.close_text} น.)`
+      : '';
+    $("#card-status").text(`ตู้อยู่นอกเวลาให้บริการ${_hoursTxt}`).removeClass("text-warning text-success").addClass("text-danger");
  
     $(".card-status.far").removeClass("fa-address-card text-teal-dk").addClass("fa-clock text-danger");
         
@@ -5270,11 +5339,13 @@ $('#modal-setting #btnSettingSave').click(()=>{
     
  let kiosname = $("#kiosname_").val().replace(/[ /%\-]/g, '');
  localStorage.setItem('kiosname_', kiosname);    
- let kios_open_=$("#modal-setting #kios_open").val();
- let kios_close_=$("#modal-setting #kios_close").val();
- let kios_open_txt=$("#modal-setting #kios_open option:selected").text();
- let kios_close_txt=$("#modal-setting #kios_close option:selected").text();
- localStorage.setItem('kios_service_time',JSON.stringify({"open":kios_open_,"close":kios_close_,"open_text":kios_open_txt,"close_text":kios_close_txt}));  
+ if (!(window.KIOS_ADMIN_SERVICE_TIME && window.KIOS_ADMIN_SERVICE_TIME.admin_managed === true)) {
+   let kios_open_=$("#modal-setting #kios_open").val();
+   let kios_close_=$("#modal-setting #kios_close").val();
+   let kios_open_txt=$("#modal-setting #kios_open option:selected").text();
+   let kios_close_txt=$("#modal-setting #kios_close option:selected").text();
+   localStorage.setItem('kios_service_time',JSON.stringify({"open":kios_open_,"close":kios_close_,"open_text":kios_open_txt,"close_text":kios_close_txt}));  
+ }
 
   setTimeout(() => {    location.reload();   }, 1000);
 

@@ -74,7 +74,10 @@ const CATALOG = [
   { key: 'job_status_check_interval_sec', group: 'jobs', label: 'Kiosk status check (วินาที)', type: 'int', default: 60, env: 'JOB_STATUS_CHECK_INTERVAL' },
 
   // ---- Kiosk status / heartbeat ----
-  { key: 'kiosk_offline_sec',    group: 'kiosk_status', label: 'ถือว่าตู้ Offline ถ้าไม่มี heartbeat (วินาที)', type: 'int', default: 120, env: 'KIOSK_OFFLINE_SEC' },
+  { key: 'kiosk_offline_sec',                group: 'kiosk_status', label: 'ถือว่าตู้ Offline ถ้าไม่มี heartbeat (วินาที)', type: 'int',    default: 120,     env: 'KIOSK_OFFLINE_SEC' },
+  { key: 'kiosk_admin_service_time_enabled', group: 'kiosk_status', label: 'ควบคุมเวลาเปิด-ปิดทุกตู้จาก Admin (ปิด = ให้แต่ละตู้ตั้งเวลาเอง)', type: 'bool', default: false, env: 'KIOSK_ADMIN_SERVICE_TIME_ENABLED' },
+  { key: 'kiosk_service_open',               group: 'kiosk_status', label: 'เวลาเปิดให้บริการทุกตู้ (00:00 = เปิด 24 ชม.)', type: 'string', default: '05:00', env: 'KIOSK_SERVICE_OPEN' },
+  { key: 'kiosk_service_close',              group: 'kiosk_status', label: 'เวลาปิดให้บริการทุกตู้', type: 'string', default: '20:00', env: 'KIOSK_SERVICE_CLOSE' },
 
   // ---- LINE Notify (admin alerts) ----
   { key: 'line_notify_enabled',        group: 'line_notify', label: 'เปิดใช้ LINE Notify (แจ้งเตือนผู้ดูแล)', type: 'bool',   default: false, env: 'LINE_NOTIFY_ENABLED' },
@@ -389,12 +392,47 @@ function getSlidesConfig() {
   }
 }
 
+function parseServiceTimeInt(raw, fallbackInt) {
+  const s = String(raw ?? '').trim();
+  if (!s) return fallbackInt;
+  if (s === '0' || s === '00:00' || s === '0:00' || s === '0000') return 0;
+  const m = s.match(/^(\d{1,2})[:.](\d{2})$/);
+  if (m) {
+    const h = parseInt(m[1], 10);
+    const min = parseInt(m[2], 10);
+    if (h >= 0 && h <= 23 && min >= 0 && min <= 59) return h * 100 + min;
+  }
+  const n = parseInt(s, 10);
+  if (Number.isFinite(n) && n >= 0 && n <= 2359) return n;
+  return fallbackInt;
+}
+
+function formatServiceTimeText(timeInt) {
+  if (timeInt === 0) return '00:00';
+  const s = String(timeInt).padStart(4, '0');
+  return `${s.slice(0, 2)}:${s.slice(2, 4)}`;
+}
+
+/** Get centralized kiosk opening/closing time config */
+function getKioskServiceTimeConfig() {
+  const adminManaged = Boolean(get('kiosk_admin_service_time_enabled'));
+  const openInt = parseServiceTimeInt(getStr('kiosk_service_open'), 500);
+  const closeInt = parseServiceTimeInt(getStr('kiosk_service_close'), 2000);
+  return {
+    admin_managed: adminManaged,
+    open: openInt,
+    close: closeInt,
+    open_text: openInt === 0 ? 'เปิด 24 ชม' : formatServiceTimeText(openInt),
+    close_text: formatServiceTimeText(closeInt),
+  };
+}
+
 function isReady() { return ready; }
 
 module.exports = {
   CATALOG, GROUP_LABELS, DEFAULT_SLIDES_CONFIG,
   get, getStr, mophTokenUrl, minioOptions,
-  getSlidesConfig, normalizeSlidesConfig,
+  getSlidesConfig, normalizeSlidesConfig, getKioskServiceTimeConfig,
   getAllForAdmin, groups, setMany,
   init, isReady, loadCache,
 };

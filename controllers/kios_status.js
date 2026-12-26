@@ -51,7 +51,11 @@ async function handleHeartbeat(body, ip, userAgent) {
       extra,
     ]
   );
-  return { ok: true, kios_name: name };
+  return {
+    ok: true,
+    kios_name: name,
+    kiosk_service_time: settings.getKioskServiceTimeConfig(),
+  };
 }
 
 /** List all kiosks with computed online flag + seconds since last heartbeat
