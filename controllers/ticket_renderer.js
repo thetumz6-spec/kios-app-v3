@@ -358,14 +358,13 @@ async function renderTicketPdf(layout, body) {
 function sampleBody() {
   const beforeRaw = settings.get('hislot_register_before_min');
   const beforeMin = Number.isFinite(beforeRaw) ? Math.max(0, beforeRaw) : 30;
-  let sampleSlotTime = 'ตรวจแล๊ป 07:00 น.';
+  const sampleSlotTime = '07:00 น. ตรวจแล๊ป';
   let sampleRegisterTime = '';
   if (beforeMin > 0) {
     const totalMin = Math.max(0, 7 * 60 - beforeMin);
     const hh = String(Math.floor(totalMin / 60)).padStart(2, '0');
     const mm = String(totalMin % 60).padStart(2, '0');
     sampleRegisterTime = `เริ่มลงทะเบียน ${hh}:${mm} น.`;
-    sampleSlotTime = sampleRegisterTime;
   }
   return {
     vn: '99999999',

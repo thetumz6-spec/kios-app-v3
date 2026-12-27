@@ -98,11 +98,12 @@ function buildSlotSchedule(rows, primaryRow, activeCln, fallbackClinicName, regi
   const clinicSlotTimeStr = formatSlotTime(primaryRow, primaryRow.futime_int || primaryRow.futime);
   const clinicName = String(primaryRow.slot_clinic_name || fallbackClinicName || 'ตรวจคลินิก').trim();
 
-  // เก็บเวลาที่เร็วที่สุดจากทุกรายการ (LAB / X-RAY / คลินิกหลัก / คลินิกอื่น) เพื่อนำไปคำนวณเวลาเริ่มลงทะเบียน
+  // เก็บเวลาที่เร็วที่สุดจากทุกรายการ (LAB / X-RAY / คลินิกหลัก / คลินิกอื่น) เพื่อแสดงเป็นรายการแรกบนบัตรและคำนวณเวลาเปิดลงทะเบียน
+  const clinicDisplayLabel = [clinicSlotTimeStr, clinicName].filter(Boolean).join(' ').trim();
   let earliestSlotItem = {
     sortTime: clinicSortTime,
     kind: 'CLINIC',
-    displayTime: clinicSlotTimeStr,
+    displayTime: clinicDisplayLabel || clinicSlotTimeStr,
   };
 
   for (const r of rows) {
@@ -115,7 +116,7 @@ function buildSlotSchedule(rows, primaryRow, activeCln, fallbackClinicName, regi
         earliestSlotItem = {
           sortTime: t,
           kind: 'LAB',
-          displayTime: `ตรวจแล๊ป ${formatFutime(t)}`,
+          displayTime: `${formatFutime(t)} ตรวจแล๊ป`.trim(),
         };
       }
     } else if (r.item_type === 'XRAY') {
@@ -125,7 +126,7 @@ function buildSlotSchedule(rows, primaryRow, activeCln, fallbackClinicName, regi
         earliestSlotItem = {
           sortTime: t,
           kind: 'XRAY',
-          displayTime: `X-RAY ${formatFutime(t)}`,
+          displayTime: `${formatFutime(t)} X-RAY`.trim(),
         };
       }
     } else {
@@ -152,19 +153,19 @@ function buildSlotSchedule(rows, primaryRow, activeCln, fallbackClinicName, regi
         earliestSlotItem = {
           sortTime: t,
           kind: 'OTHER_CLINIC',
-          displayTime: `${name} ${timeStr}`.trim(),
+          displayTime: `${timeStr} ${name}`.trim(),
         };
       }
     }
   }
 
-  // คำนวณเวลาเริ่มลงทะเบียนก่อนนัด (ลบจากเวลาที่เร็วที่สุด เช่น LAB / X-RAY / คลินิก)
+  // คำนวณเวลาเริ่มลงทะเบียนก่อนนัด (ใช้สำหรับตรวจสิทธิ์ช่วงเวลาเปิดลงทะเบียนที่ตู้ KIOS — ไม่แสดงแทนรายการแรกบนบัตร)
   const beforeMin = Number.isFinite(registerBeforeMin) ? Math.max(0, Math.floor(registerBeforeMin)) : 0;
   let registerSlotTime = '';
   let registerOpenTimeInt = isValidFutime(earliestSlotItem.sortTime) ? earliestSlotItem.sortTime : null;
   let registerOpenTimeStr = isValidFutime(earliestSlotItem.sortTime) ? formatFutime(earliestSlotItem.sortTime) : '';
-  let firstSlotTime = earliestSlotItem.displayTime || clinicSlotTimeStr;
-  let firstSlotKind = earliestSlotItem.kind;
+  const firstSlotTime = earliestSlotItem.displayTime || clinicDisplayLabel || clinicSlotTimeStr;
+  const firstSlotKind = earliestSlotItem.kind;
 
   if (beforeMin > 0 && isValidFutime(earliestSlotItem.sortTime)) {
     const reg = subtractMinutesFromFutime(earliestSlotItem.sortTime, beforeMin);
@@ -172,8 +173,6 @@ function buildSlotSchedule(rows, primaryRow, activeCln, fallbackClinicName, regi
       registerSlotTime = `เริ่มลงทะเบียน ${reg.formatted}`;
       registerOpenTimeInt = reg.timeInt;
       registerOpenTimeStr = reg.formatted;
-      firstSlotTime = registerSlotTime;
-      firstSlotKind = 'REGISTER';
     }
   }
 
