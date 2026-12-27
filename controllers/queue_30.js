@@ -2,7 +2,7 @@ const { PDFpath_ } = require('./db_config');
 const PDFDocument = require("pdfkit-table");
 const QRCode = require('qrcode');
 const settings = require('./settings');
-const { getSavedLayout, renderTicketPdf } = require('./ticket_renderer');
+const { getSavedLayout, renderTicketPdf, generateQrBuffer } = require('./ticket_renderer');
 
 async function PDF_queue30(body) {
   const saved = getSavedLayout('queue30');
@@ -42,10 +42,8 @@ async function PDF_queue30(body) {
       datetime = datetime || '-';
       kios_name = kios_name || '-';
 
-      // ✅ สร้าง QR Code เป็น DataURL
-      const qrDataUrl = await QRCode.toDataURL(vn);
-      const base64Data = qrDataUrl.split(',')[1];
-      const imageBuffer = Buffer.from(base64Data, 'base64');
+      // ✅ สร้าง QR Code ขอบบาง คมชัดสูง
+      const imageBuffer = await generateQrBuffer(vn);
 
       // ✅ สร้าง PDF ลง memory
       const doc = new PDFDocument({ margin: 110, size: 'A3' });

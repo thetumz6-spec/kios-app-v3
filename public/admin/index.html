@@ -1258,11 +1258,11 @@
           .td-el.sel { border:2px dashed #007bff !important; }
           /* จุดจับมุมย่อขยาย / กรอบกลุ่ม / กรอบลากคลุม */
           .td-handle { width:10px; height:10px; background:#007bff; border:2px solid #fff !important;
-            border-radius:50%; cursor:nwse-resize; z-index:6 !important; box-shadow:0 0 3px rgba(0,0,0,.4); }
+            border-radius:50%; cursor:nwse-resize; z-index:9999 !important; box-shadow:0 0 3px rgba(0,0,0,.4); }
           .td-handle::after { content: '' !important; }
-          .td-gbox { position:absolute; border:1px dashed #007bff; pointer-events:none; z-index:4; }
+          .td-gbox { position:absolute; border:1px dashed #007bff; pointer-events:none; z-index:9997; }
           .td-marquee { position:absolute; border:1px dashed #007bff; background:rgba(0,123,255,.08);
-            pointer-events:none; z-index:5; }
+            pointer-events:none; z-index:9998; }
           .td-param { cursor:grab; font-size:12px; user-select:none; }
           #td-props label { font-size:.8rem; margin-bottom:0; }
           #td-props .form-control { font-size:.8rem; }
@@ -1310,7 +1310,14 @@
                   <button class="btn btn-sm btn-outline-secondary btn-block mb-1" id="td-add-logo"><i class="fas fa-image mr-1"></i>+ โลโก้ (เลือกไฟล์)</button>
                   <button class="btn btn-sm btn-outline-secondary btn-block mb-1" id="td-add-notebox"><i class="fas fa-sticky-note mr-1"></i>+ กล่องหมายเหตุ</button>
                   <button class="btn btn-sm btn-outline-danger btn-block mb-1" id="td-del"><i class="fas fa-trash mr-1"></i>ลบที่เลือก</button>
-                  <button class="btn btn-sm btn-outline-secondary btn-block" id="td-dup"><i class="fas fa-copy mr-1"></i>ทำซ้ำ</button>
+                  <button class="btn btn-sm btn-outline-secondary btn-block mb-2" id="td-dup"><i class="fas fa-copy mr-1"></i>ทำซ้ำ</button>
+                  <div class="small text-muted mb-1"><i class="fas fa-layer-group mr-1"></i>ลำดับชั้น (z-index)</div>
+                  <div class="btn-group btn-group-sm d-flex" role="group" aria-label="จัดลำดับชั้น">
+                    <button type="button" class="btn btn-outline-primary flex-fill" id="td-layer-top" title="นำขึ้นบนสุด (Bring to Front)"><i class="fas fa-angle-double-up"></i></button>
+                    <button type="button" class="btn btn-outline-primary flex-fill" id="td-layer-up" title="เลื่อนขึ้น 1 ชั้น (Bring Forward)"><i class="fas fa-angle-up"></i></button>
+                    <button type="button" class="btn btn-outline-primary flex-fill" id="td-layer-down" title="เลื่อนลง 1 ชั้น (Send Backward)"><i class="fas fa-angle-down"></i></button>
+                    <button type="button" class="btn btn-outline-primary flex-fill" id="td-layer-bottom" title="ส่งลงล่างสุด (Send to Back)"><i class="fas fa-angle-double-down"></i></button>
+                  </div>
                   <input type="file" id="td-logo-file" accept="image/png,image/jpeg" class="d-none">
                 </div></div>
                 <div class="card card-outline card-info mb-2"><div class="card-header py-1"><b>Param — คลิก = แทรกในข้อความที่เลือก, ลากลงกระดาษ = สร้างข้อความใหม่</b></div><div class="card-body p-2" id="td-params"></div></div>
@@ -1318,7 +1325,7 @@
               </div>
               <div class="col-md-9">
                 <div style="overflow:auto;"><div id="td-canvas"><canvas id="td-bg" width="421" height="595"></canvas></div></div>
-                <p class="text-muted small text-center mt-1 mb-0">ขนาดจริง A3 842×1190 pt (แสดงที่สเกล 50%) — ลาก element ด้วยเมาส์เพื่อจัดวาง</p>
+                <p class="text-muted small text-center mt-1 mb-0">ขนาดจริง A3 842×1190 pt (แสดงที่สเกล 50%) — ลากด้วยเมาส์ หรือกดปุ่มลูกศร ↑↓←→ ขยับทีละ 1 pt (กด Shift ค้าง = 10 pt)</p>
               </div>
             </div>
           </div>
@@ -3156,33 +3163,97 @@ const DESIGNER = (() => {
     return '/public/img/uploads/' + src.split('/').pop();
   }
 
+  /*---------------- ลำดับชั้น (z-index) ----------------*/
+  function getZ(el, idx) {
+    return (el && el.zIndex !== undefined && el.zIndex !== null && el.zIndex !== '' && Number.isFinite(Number(el.zIndex)))
+      ? Number(el.zIndex)
+      : (idx + 1);
+  }
+  function getLayerRanks() {
+    const els = (layout && layout.elements) || [];
+    const sorted = els.map((el, i) => ({ i, z: getZ(el, i) })).sort((a, b) => (a.z - b.z) || (a.i - b.i));
+    const ranks = new Array(els.length);
+    sorted.forEach((item, rank) => { ranks[item.i] = rank + 1; });
+    return ranks;
+  }
+  function reorderLayer(action) {
+    const ids = selArr();
+    if (!ids.length) return toastErr('เลือก element ก่อน');
+    const els = layout.elements;
+    const picked = new Set(ids.map(i => els[i]));
+    // จัดเรียงตาม z-index ปัจจุบันก่อนเพื่อให้การเลื่อนชั้นตรงกับที่เห็นบนกระดาษ
+    const ordered = els
+      .map((el, i) => ({ el, i, z: getZ(el, i) }))
+      .sort((a, b) => (a.z - b.z) || (a.i - b.i))
+      .map(item => item.el);
+
+    if (action === 'top') {
+      const rest = ordered.filter(el => !picked.has(el));
+      const moved = ordered.filter(el => picked.has(el));
+      layout.elements = [...rest, ...moved];
+    } else if (action === 'bottom') {
+      const rest = ordered.filter(el => !picked.has(el));
+      const moved = ordered.filter(el => picked.has(el));
+      layout.elements = [...moved, ...rest];
+    } else if (action === 'up') {
+      const arr = [...ordered];
+      for (let i = arr.length - 2; i >= 0; i--) {
+        if (picked.has(arr[i]) && !picked.has(arr[i + 1])) {
+          const tmp = arr[i]; arr[i] = arr[i + 1]; arr[i + 1] = tmp;
+        }
+      }
+      layout.elements = arr;
+    } else if (action === 'down') {
+      const arr = [...ordered];
+      for (let i = 1; i < arr.length; i++) {
+        if (picked.has(arr[i]) && !picked.has(arr[i - 1])) {
+          const tmp = arr[i]; arr[i] = arr[i - 1]; arr[i - 1] = tmp;
+        }
+      }
+      layout.elements = arr;
+    }
+
+    // อัปเดต zIndex ให้เรียง 1..N และรักษาการเลือกเดิมไว้
+    const newSel = [];
+    layout.elements.forEach((el, idx) => {
+      el.zIndex = idx + 1;
+      if (picked.has(el)) newSel.push(idx);
+    });
+    sel = new Set(newSel);
+    renderCanvas();
+    renderProps();
+    schedulePreview(150);
+  }
+
   function renderCanvas() {
     const $c = $('#td-canvas');
     $c.toggleClass('bg-ready', bgReady);
     $c.find('.td-el, .td-gbox, .td-marquee').remove();
+    const ranks = getLayerRanks();
     (layout.elements || []).forEach((el, i) => {
+      const zRank = ranks[i] || (i + 1);
       const $el = $('<div class="td-el"></div>').attr('data-idx', i).toggleClass('sel', sel.has(i));
       if (bgReady) {
         // โหมดพรีวิวจริง: เห็นเนื้อหาจาก PDF พื้นหลังอยู่แล้ว — overlay เป็นกรอบเลือก/ลาก
-        $el.css({ left: el.x * SCALE, top: el.y * SCALE, width: getW(el) * SCALE, height: getH(el) * SCALE, background: 'transparent', border: '' })
-           .attr('data-label', el.type + ' #' + (i + 1));
+        $el.css({ left: el.x * SCALE, top: el.y * SCALE, width: getW(el) * SCALE, height: getH(el) * SCALE, background: 'transparent', border: '', zIndex: 10 + zRank })
+           .attr('data-label', el.type + ' #' + (i + 1) + ' (z:' + getZ(el, i) + ')');
       } else if (el.type === 'text') {
-        $el.css({ left: el.x * SCALE, top: el.y * SCALE, width: (el.width || 650) * SCALE,
+        $el.css({ left: el.x * SCALE, top: el.y * SCALE, width: (el.width || 650) * SCALE, zIndex: 10 + zRank,
                   fontSize: (el.fontSize || 60) * SCALE + 'px', fontFamily: 'THSarabunAdmin', fontWeight: 'bold',
                   color: el.color || 'black', lineHeight: 1.15 })
            .text(el.content || '');
       } else if (el.type === 'qr') {
-        $el.css({ left: el.x * SCALE, top: el.y * SCALE, width: (el.size || 480) * SCALE, height: (el.size || 480) * SCALE,
+        $el.css({ left: el.x * SCALE, top: el.y * SCALE, width: (el.size || 480) * SCALE, height: (el.size || 480) * SCALE, zIndex: 10 + zRank,
                   background: '#f0f0f0', border: '1px solid #333' })
            .html('<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:10px;color:#555;text-align:center;">QR<br>' + esc2(el.mode || 'track') + '</div>');
       } else if (el.type === 'logo') {
         const u = logoUrl(el.src);
-        $el.css({ left: el.x * SCALE, top: el.y * SCALE, width: (el.width || 110) * SCALE, height: (el.height || 110) * SCALE, background: '#fafafa', border: '1px solid #ccc' });
+        $el.css({ left: el.x * SCALE, top: el.y * SCALE, width: (el.width || 110) * SCALE, height: (el.height || 110) * SCALE, zIndex: 10 + zRank, background: '#fafafa', border: '1px solid #ccc' });
         const $img = $('<img>').attr('src', u).css({ width: '100%', height: '100%', objectFit: 'contain' })
           .on('error', function () { $(this).replaceWith('<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:10px;color:#999;">LOGO</div>'); });
         $el.append($img);
       } else if (el.type === 'notebox') {
-        $el.css({ left: el.x * SCALE, top: el.y * SCALE, width: (el.width || 700) * SCALE,
+        $el.css({ left: el.x * SCALE, top: el.y * SCALE, width: (el.width || 700) * SCALE, zIndex: 10 + zRank,
                   fontSize: (el.fontSize || 60) * SCALE + 'px', fontFamily: 'THSarabunAdmin', fontWeight: 'bold',
                   color: el.color || 'black', border: '2px solid ' + (el.color || 'black'), padding: '1px 0 0 ' + (10 * SCALE) + 'px', background: '#fff' })
            .text((el.lines || []).join('\n'));
@@ -3239,12 +3310,16 @@ const DESIGNER = (() => {
     if (ids.length === 0) { $p.html('<p class="text-muted small mb-0">คลิก / ลากคลุม element บนกระดาษก่อน</p>'); return; }
     if (ids.length > 1) {
       $p.html(`<p class="small text-primary mb-1">เลือกอยู่ <b>${ids.length}</b> elements</p>
-        <p class="small text-muted mb-0">ลาก = ย้ายทั้งกลุ่ม · ลากจุดจับมุมขวาล่าง = ย่อขยายทั้งกลุ่ม · กด Shift คลิก = เพิ่ม/ถอดรายการ</p>`);
+        <p class="small text-muted mb-0">ลาก / กดลูกศร ↑↓←→ = ย้ายทั้งกลุ่ม (Shift+ลูกศร = 10 pt) · ลากจุดจับมุมขวาล่าง = ย่อขยายทั้งกลุ่ม · ปุ่มลำดับชั้นด้านบน = เลื่อนขึ้น/ลง</p>`);
       return;
     }
     const el = layout.elements[ids[0]];
-    let html = `<p class="small text-primary mb-1">ประเภท: <b>${el.type}</b> (#${ids[0] + 1})</p>`;
+    const ranks = getLayerRanks();
+    const curRank = ranks[ids[0]] || (ids[0] + 1);
+    const totalEls = layout.elements.length;
+    let html = `<p class="small text-primary mb-1">ประเภท: <b>${el.type}</b> (#${ids[0] + 1}) · ชั้นที่ ${curRank}/${totalEls}</p>`;
     html += numInput('x', 'X (pt)', el.x) + numInput('y', 'Y (pt)', el.y);
+    html += numInput('zIndex', 'ลำดับชั้น (z-index — ค่ามากอยู่บน)', getZ(el, ids[0]));
 
     if (el.type === 'text') {
       html += `<div class="form-group mb-1"><label>ข้อความ (ใส่ {param} ได้)</label><textarea class="form-control form-control-sm" rows="2" data-prop="content">${esc2(el.content || '')}</textarea></div>`;
@@ -3253,6 +3328,7 @@ const DESIGNER = (() => {
       html += `<div class="form-group mb-1"><label>สี</label><input type="text" class="form-control form-control-sm" data-prop="color" value="${esc2(el.color || 'black')}"></div>`;
     } else if (el.type === 'qr') {
       html += numInput('size', 'ขนาด (pt)', el.size || 480);
+      html += `<div class="form-group mb-1"><label>ขอบขาว QR (margin: 0–4)</label><input type="number" min="0" max="4" class="form-control form-control-sm" data-prop="margin" value="${el.margin !== undefined && el.margin !== null ? Number(el.margin) : 1}"></div>`;
       html += `<div class="form-group mb-1"><label>โหมด</label><select class="form-control form-control-sm" data-prop="mode">
         <option value="track" ${(el.mode || 'track') === 'track' ? 'selected' : ''}>track (ลิงก์ติดตามคิว)</option>
         <option value="text" ${el.mode === 'text' ? 'selected' : ''}>text (จากข้อความ/param)</option></select></div>`;
@@ -3275,8 +3351,10 @@ const DESIGNER = (() => {
     const ids = selArr();
     if (ids.length !== 1) return;
     const el = layout.elements[ids[0]];
-    if (prop === 'x' || prop === 'y' || prop === 'width' || prop === 'height' || prop === 'size' || prop === 'fontSize') {
+    if (prop === 'x' || prop === 'y' || prop === 'width' || prop === 'height' || prop === 'size' || prop === 'fontSize' || prop === 'zIndex') {
       el[prop] = Number(val) || 0;
+    } else if (prop === 'margin') {
+      el.margin = Math.max(0, Math.min(4, Math.round(Number(val) || 0)));
     } else if (prop === 'line0' || prop === 'line1') {
       if (!Array.isArray(el.lines)) el.lines = ['', ''];
       el.lines[Number(prop.slice(4))] = val;
@@ -3472,8 +3550,43 @@ const DESIGNER = (() => {
     });
 
     $('#td-add-text').on('click', () => addElement({ type: 'text', x: 110, y: 200, width: 650, fontSize: 60, align: 'center', color: 'black', content: 'พิมพ์ข้อความที่นี่' }));
-    $('#td-add-qr').on('click', () => addElement({ type: 'qr', x: 190, y: 680, size: 480, mode: 'track', content: '{vn}' }));
+    $('#td-add-qr').on('click', () => addElement({ type: 'qr', x: 190, y: 680, size: 480, margin: 1, mode: 'track', content: '{vn}' }));
     $('#td-add-notebox').on('click', () => addElement({ type: 'notebox', x: 90, y: 670, width: 700, fontSize: 60, align: 'left', color: 'black', lines: ['{queue30_note1}', '{queue30_note2}'] }));
+
+    // ปุ่มจัดลำดับชั้น (z-index)
+    $('#td-layer-top').on('click', () => reorderLayer('top'));
+    $('#td-layer-up').on('click', () => reorderLayer('up'));
+    $('#td-layer-down').on('click', () => reorderLayer('down'));
+    $('#td-layer-bottom').on('click', () => reorderLayer('bottom'));
+
+    // กดปุ่มลูกศร ↑↓←→ เพื่อขยับตำแหน่ง element ที่เลือก (Shift ค้าง = 10 pt)
+    $(document).on('keydown.tdarrow', function (e) {
+      if (!$('#section-designer').is(':visible') || !layout) return;
+      const ids = selArr();
+      if (!ids.length) return;
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) return;
+      let dx = 0, dy = 0;
+      if (e.key === 'ArrowLeft') dx = -1;
+      else if (e.key === 'ArrowRight') dx = 1;
+      else if (e.key === 'ArrowUp') dy = -1;
+      else if (e.key === 'ArrowDown') dy = 1;
+      else return;
+      e.preventDefault();
+      const step = e.shiftKey ? 10 : 1;
+      ids.forEach(i => {
+        const el = layout.elements[i];
+        el.x = Math.max(0, Math.round((Number(el.x) || 0) + dx * step));
+        el.y = Math.max(0, Math.round((Number(el.y) || 0) + dy * step));
+      });
+      liveUpdatePositions();
+      if (ids.length === 1) {
+        const el = layout.elements[ids[0]];
+        $('#td-props [data-prop="x"]').val(el.x);
+        $('#td-props [data-prop="y"]').val(el.y);
+      }
+      schedulePreview(250);
+    });
     $('#td-add-logo').on('click', () => {
       const ids = selArr();
       if (ids.length === 1 && layout.elements[ids[0]].type === 'logo') return $('#td-logo-file').click();

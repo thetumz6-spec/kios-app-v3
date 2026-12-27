@@ -3,7 +3,7 @@ const QRCode = require('qrcode');
 const moment = require('moment-timezone');
 const { db_ } = require('./db_config');
 const settings = require('./settings');
-const { getSavedLayout, renderTicketPdf } = require('./ticket_renderer');
+const { getSavedLayout, renderTicketPdf, generateQrBuffer } = require('./ticket_renderer');
 
 /*=========================== Helpers ===========================*/
 
@@ -404,12 +404,10 @@ async function PDF_hislot(body) {
       const slotTime = enriched.slot_time || '-';
       const slotOtherItems = String(enriched.slot_other_items || '').trim();
 
-      // สร้าง QR Code และลิงก์ติดตามคิว (MyQ) — ใช้ลิงก์เดียวกันกับ QR Code
+      // สร้าง QR Code และลิงก์ติดตามคิว (MyQ) — ขอบบาง คมชัดสูง
       const trackBaseUrl = settings.getStr('queue_qr_track_url') || 'https://www.warin.go.th/myQ/index.html';
       const myqUrl = vn ? `${trackBaseUrl}?vn=${vn}#${vn}` : trackBaseUrl;
-      const qrDataUrl = await QRCode.toDataURL(myqUrl);
-      const base64Data = qrDataUrl.split(',')[1];
-      const imageBuffer = Buffer.from(base64Data, 'base64');
+      const imageBuffer = await generateQrBuffer(myqUrl);
 
       const FONT_PATH = './fonts/THSarabun Bold.ttf';
       const PAGE_W = 842;

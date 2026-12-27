@@ -226,6 +226,19 @@ function defaultPreset(type) {
 
 function num(v, dflt) { const n = Number(v); return Number.isFinite(n) ? n : dflt; }
 
+/** สร้าง PNG Buffer ของ QR Code แบบคมชัดและขอบบาง (ค่าเริ่มต้น margin=1, scale=16) */
+async function generateQrBuffer(data, opts = {}) {
+  const margin = Number.isFinite(Number(opts.margin)) ? Math.max(0, Math.min(8, Math.round(Number(opts.margin)))) : 1;
+  const scale = Number.isFinite(Number(opts.scale)) ? Math.max(4, Math.min(32, Math.round(Number(opts.scale)))) : 16;
+  const qrDataUrl = await QRCode.toDataURL(String(data), {
+    margin,
+    scale,
+    errorCorrectionLevel: opts.errorCorrectionLevel || 'M',
+    color: { dark: '#000000', light: '#FFFFFF' },
+  });
+  return Buffer.from(qrDataUrl.split(',')[1], 'base64');
+}
+
 function resolveImageSrc(src) {
   if (!src) return null;
   const candidates = [
@@ -251,7 +264,19 @@ async function renderTicketPdf(layout, body) {
     doc.on('error', reject);
 
     const run = async () => {
-      for (const el of (layout.elements || [])) {
+      // เรียงลำดับการวาดตาม zIndex (ค่าน้อยอยู่ล่าง ค่ามากอยู่บน — เท่ากันเรียงตามลำดับเดิมใน array)
+      const orderedEls = (layout.elements || [])
+        .map((el, idx) => ({
+          el,
+          idx,
+          z: (el && el.zIndex !== undefined && el.zIndex !== null && el.zIndex !== '' && Number.isFinite(Number(el.zIndex)))
+            ? Number(el.zIndex)
+            : idx,
+        }))
+        .sort((a, b) => (a.z - b.z) || (a.idx - b.idx))
+        .map(item => item.el);
+
+      for (const el of orderedEls) {
         switch (el.type) {
           case 'logo': {
             const src = resolveImageSrc(el.src);
@@ -267,8 +292,8 @@ async function renderTicketPdf(layout, body) {
             } else {
               data = replaceParams(el.content, params) || params.vn;
             }
-            const qrDataUrl = await QRCode.toDataURL(String(data));
-            doc.image(Buffer.from(qrDataUrl.split(',')[1], 'base64'), num(el.x, 190), num(el.y, 680), { width: num(el.size, 480), height: num(el.size, 480) });
+            const qrBuf = await generateQrBuffer(data, { margin: el.margin });
+            doc.image(qrBuf, num(el.x, 190), num(el.y, 680), { width: num(el.size, 480), height: num(el.size, 480) });
             break;
           }
           case 'text': {
@@ -366,4 +391,4 @@ function sampleBody() {
   };
 }
 
-module.exports = { renderTicketPdf, getSavedLayout, defaultPreset, buildParams, replaceParams, sampleBody, layoutKey, pageOpts, PAGE_SIZES };
+module.exports = { renderTicketPdf, generateQrBuffer, getSavedLayout, defaultPreset, buildParams, replaceParams, sampleBody, layoutKey, pageOpts, PAGE_SIZES };
