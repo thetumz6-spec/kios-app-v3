@@ -126,47 +126,39 @@ function buildPresetFromFlow(kind) {
   doc.image(path.join(APP_ROOT, 'img', 'logo-mini.png'), 120, kind === 'queue30' ? 0 : 15, { width: 110, height: 110 });
 
   if (kind === 'hislot') {
-    doc.moveUp(5.5);
-    step('{hospname}', 60);
-    doc.moveUp(0.20);
-    step('{slot_type}', 58);
-    doc.moveUp(0.25);
-    step('HN {hn}', 90);
-    doc.moveUp(0.30);
-    step('{fullname}', 75);
-    doc.moveUp(0.20);
-    step('เพศ: {sex} อายุ: {age} ปี', 55);
-    doc.moveUp(0.20);
-    step('{pttype}', 55);
-    doc.moveUp(0.35);
-    step('{slot_time}', 90);
-    doc.moveUp(0.25);
-    step('เลข Authen {authencode}', 55);
-    doc.moveUp(0.15);
-    step('วันที่ {datetime} น.', 42);
-    doc.moveUp(0.15);
-    step('ระบบตู้ KIOS : {kios_name}', 42);
-
-    els.push({
-      type: 'notebox',
-      x: 70, y: 585, width: 702, fontSize: 38, align: 'left', color: 'black',
-      lines: ['รายการตามเวลานัดอื่นๆ', '{slot_other_items}'],
-    });
-    els.push({
-      type: 'qr',
-      x: 311, y: 785, size: 220, mode: 'track', content: '{vn}',
-    });
-    els.push({
-      type: 'text',
-      x: 70, y: 1012, width: 702, fontSize: 32, align: 'center', color: 'black',
-      content: 'สแกน QR Code หรือเข้าลิงก์ติดตามคิว (MyQ)',
-    });
-    els.push({
-      type: 'text',
-      x: 70, y: 1044, width: 702, fontSize: 28, align: 'center', color: 'black',
-      content: '{myq_url}',
-    });
-    return { enabled: false, page: { size: 'A3', margin: 110 }, elements: els };
+    const hislotEls = [
+      { type: 'logo', x: 50, y: 24, width: 96, height: 96, src: 'img/logo-mini.png' },
+      { type: 'text', x: 164, y: 26, width: 628, fontSize: 56, align: 'left', color: 'black', content: '{hospname}' },
+      { type: 'text', x: 164, y: 88, width: 628, fontSize: 42, align: 'left', color: 'black', content: '{slot_type}' },
+      { type: 'text', x: 50, y: 146, width: 742, fontSize: 80, align: 'center', color: 'black', content: 'HN {hn}' },
+      { type: 'text', x: 50, y: 238, width: 742, fontSize: 60, align: 'center', color: 'black', content: '{fullname}' },
+      { type: 'text', x: 50, y: 308, width: 742, fontSize: 46, align: 'center', color: 'black', content: 'เพศ: {sex}   อายุ: {age} ปี' },
+      { type: 'text', x: 50, y: 362, width: 742, fontSize: 44, align: 'center', color: 'black', content: '{pttype}' },
+      { type: 'text', x: 50, y: 426, width: 742, fontSize: 78, align: 'center', color: 'black', content: '{slot_time}' },
+      { type: 'text', x: 50, y: 526, width: 742, fontSize: 44, align: 'center', color: 'black', content: 'เลข Authen {authencode}' },
+      { type: 'text', x: 50, y: 578, width: 742, fontSize: 38, align: 'center', color: 'black', content: 'วันที่ {datetime} น.' },
+      { type: 'text', x: 50, y: 623, width: 742, fontSize: 38, align: 'center', color: 'black', content: 'ระบบตู้ KIOS : {kios_name}' },
+      {
+        type: 'notebox',
+        x: 50, y: 678, width: 742, fontSize: 34, align: 'left', color: 'black',
+        lines: ['รายการตามเวลานัดอื่นๆ', '{slot_other_items}'],
+      },
+      {
+        type: 'qr',
+        x: 326, y: 896, size: 190, mode: 'track', content: '{vn}',
+      },
+      {
+        type: 'text',
+        x: 50, y: 1094, width: 742, fontSize: 28, align: 'center', color: 'black',
+        content: 'สแกน QR Code หรือเข้าลิงก์ติดตามคิว (MyQ)',
+      },
+      {
+        type: 'text',
+        x: 50, y: 1128, width: 742, fontSize: 24, align: 'center', color: 'black',
+        content: '{myq_url}',
+      },
+    ];
+    return { enabled: false, page: { size: 'A3', margin: 24 }, elements: hislotEls };
   }
 
   // เหมือนโค้ดจริง: moveUp ของบรรทัดแรกเกิดก่อนเซ็ตฟอนต์ (line height ยังเป็น default font)

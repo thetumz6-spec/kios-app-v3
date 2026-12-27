@@ -400,7 +400,6 @@ async function PDF_hislot(body) {
       const datetime = enriched.datetime || '-';
       const kios_name = enriched.kios_name || '-';
       const hospname = enriched.hospname || ' ';
-      const clnname = enriched.clnname || ' ';
       const slotType = enriched.slot_type || 'ประเภท: นัดตามเวลา (SLOT)';
       const slotTime = enriched.slot_time || '-';
       const slotOtherItems = String(enriched.slot_other_items || '').trim();
@@ -412,71 +411,222 @@ async function PDF_hislot(body) {
       const base64Data = qrDataUrl.split(',')[1];
       const imageBuffer = Buffer.from(base64Data, 'base64');
 
-      const doc = new PDFDocument({ margin: 110, size: 'A3' });
+      const FONT_PATH = './fonts/THSarabun Bold.ttf';
+      const PAGE_W = 842;
+      const PAGE_H = 1190;
+      const PAD_X = 50;
+      const CONTENT_W = PAGE_W - PAD_X * 2; // 742
+      const BOTTOM_LIMIT = PAGE_H - 22;     // 1168
+
+      const doc = new PDFDocument({
+        size: 'A3',
+        margins: { top: 24, bottom: 20, left: PAD_X, right: PAD_X },
+      });
       const buffers = [];
 
       doc.on('data', buffers.push.bind(buffers));
       doc.on('end', () => resolve(Buffer.concat(buffers)));
 
-      doc.image('./img/logo-mini.png', 120, 15, { width: 110, height: 110 });
+      const fitFontSize = (text, maxW, maxSize, minSize) => {
+        const s = String(text || '');
+        let sz = maxSize;
+        while (sz > minSize) {
+          doc.font(FONT_PATH).fontSize(sz);
+          if (doc.widthOfString(s) <= maxW) break;
+          sz -= 2;
+        }
+        return sz;
+      };
 
-      doc.moveUp(5.5);
-      doc.font('./fonts/THSarabun Bold.ttf').fontSize(60).text(hospname, { width: 650, align: 'center' });
-      doc.moveUp(0.20);
-      // ข้อความประเภท Slot
-      doc.font('./fonts/THSarabun Bold.ttf').fontSize(58).text(slotType, { width: 650, align: 'center' });
-      doc.moveUp(0.25);
-      doc.font('./fonts/THSarabun Bold.ttf').fontSize(90).text(`HN ${hn}`, { width: 650, align: 'center' });
-      doc.moveUp(0.30);
-      doc.font('./fonts/THSarabun Bold.ttf').fontSize(75).text(fullname, { width: 650, align: 'center' });
-      doc.moveUp(0.20);
-      doc.font('./fonts/THSarabun Bold.ttf').fontSize(55).text(`เพศ: ${sex} อายุ: ${age} ปี`, { width: 650, align: 'center' });
-      doc.moveUp(0.20);
-      doc.font('./fonts/THSarabun Bold.ttf').fontSize(55).text(pttype, { width: 650, align: 'center' });
-      doc.moveUp(0.35);
-      // แสดงเวลาแทนเลข Q (ปรับขนาดฟอนต์อัตโนมัติไม่ให้ขึ้นบรรทัดใหม่)
-      doc.font('./fonts/THSarabun Bold.ttf').fontSize(110);
-      const slotTimeFontSize = doc.widthOfString(slotTime) > 650 ? 90 : 110;
-      doc.fontSize(slotTimeFontSize).text(slotTime, { width: 650, align: 'center' });
-      doc.moveUp(0.25);
-      doc.font('./fonts/THSarabun Bold.ttf').fontSize(55).text(`เลข Authen ${authencode}`, { width: 650, align: 'center' });
-      doc.moveUp(0.15);
-      doc.font('./fonts/THSarabun Bold.ttf').fontSize(42).text(`วันที่ ${datetime} น.`, { width: 650, align: 'center' });
-      doc.moveUp(0.15);
-      doc.font('./fonts/THSarabun Bold.ttf').fontSize(42).text(`ระบบตู้ KIOS : ${kios_name}`, { width: 650, align: 'center' });
+      const drawCentered = (text, yPos, fontSize, opts = {}) => {
+        const s = String(text || '');
+        const lineGap = opts.lineGap || 0;
+        doc.font(FONT_PATH).fontSize(fontSize).fillColor('black');
+        const h = doc.heightOfString(s, { width: CONTENT_W, lineGap });
+        doc.text(s, PAD_X, yPos, { width: CONTENT_W, align: 'center', lineGap });
+        return yPos + h;
+      };
 
-      // กล่องรายการตามเวลานัดอื่นๆ (LAB / X-RAY / คลินิกอื่น)
-      let qrY = 635;
-      let qrSize = 350;
+      /* ---- 1. ส่วนหัว: โลโก้ซ้าย + ชื่อโรงพยาบาลและประเภทนัดด้านขวา (ไม่ซ้อนทับโลโก้) ---- */
+      const logoSize = 96;
+      const headerTop = 24;
+      doc.image('./img/logo-mini.png', PAD_X, headerTop, { width: logoSize, height: logoSize });
+
+      const hdrX = PAD_X + logoSize + 18;
+      const hdrW = PAGE_W - PAD_X - hdrX; // 628
+      const hospFont = fitFontSize(hospname, hdrW, 56, 36);
+      doc.font(FONT_PATH).fontSize(hospFont).fillColor('black');
+      const hospH = doc.heightOfString(hospname, { width: hdrW });
+      doc.text(hospname, hdrX, headerTop + 2, { width: hdrW, align: 'left' });
+
+      const typeFont = fitFontSize(slotType, hdrW, 42, 28);
+      doc.font(FONT_PATH).fontSize(typeFont).fillColor('black');
+      const typeY = headerTop + 2 + hospH + 2;
+      const typeH = doc.heightOfString(slotType, { width: hdrW });
+      doc.text(slotType, hdrX, typeY, { width: hdrW, align: 'left' });
+
+      let y = Math.max(headerTop + logoSize + 10, typeY + typeH + 10);
+      doc.moveTo(PAD_X, y).lineTo(PAGE_W - PAD_X, y).lineWidth(2).strokeColor('black').stroke();
+      y += 12;
+
+      /* ---- 2. ข้อมูลผู้รับบริการ (จัดระยะห่างชัดเจน ไม่ใช้ moveUp ป้องกันสระ/วรรณยุกต์ชนกัน) ---- */
+      const hnText = `HN ${hn}`;
+      const hnFont = fitFontSize(hnText, CONTENT_W, 80, 56);
+      y = drawCentered(hnText, y, hnFont) + 2;
+
+      const nameFont = fitFontSize(fullname, CONTENT_W, 60, 42);
+      y = drawCentered(fullname, y, nameFont, { lineGap: 2 }) + 2;
+
+      y = drawCentered(`เพศ: ${sex}   อายุ: ${age} ปี`, y, 46) + 2;
+
+      const pttypeFont = fitFontSize(pttype, CONTENT_W, 44, 34);
+      y = drawCentered(pttype, y, pttypeFont, { lineGap: 2 }) + 10;
+
+      /* ---- 3. กรอบเด่นแสดงเวลาลงทะเบียน / เวลานัดหลัก ---- */
+      const slotInnerW = CONTENT_W - 40;
+      const slotFont = fitFontSize(slotTime, slotInnerW, 78, 46);
+      doc.font(FONT_PATH).fontSize(slotFont).fillColor('black');
+      const slotTextH = doc.heightOfString(slotTime, { width: slotInnerW });
+      const slotBoxH = Math.ceil(slotTextH + 22);
+
+      doc.roundedRect(PAD_X, y, CONTENT_W, slotBoxH, 14).lineWidth(3).strokeColor('black').stroke();
+      doc.text(slotTime, PAD_X + 20, y + 10, { width: slotInnerW, align: 'center' });
+      y += slotBoxH + 10;
+
+      /* ---- 4. ข้อมูล Authen / วันที่ / ตู้ KIOS ---- */
+      const authenText = `เลข Authen ${authencode}`;
+      y = drawCentered(authenText, y, fitFontSize(authenText, CONTENT_W, 44, 32)) + 2;
+
+      const dateText = `วันที่ ${datetime} น.`;
+      y = drawCentered(dateText, y, fitFontSize(dateText, CONTENT_W, 38, 28)) + 2;
+
+      const kiosText = `ระบบตู้ KIOS : ${kios_name}`;
+      y = drawCentered(kiosText, y, fitFontSize(kiosText, CONTENT_W, 38, 28)) + 12;
+
+      /* ---- 5. คำนวณพื้นที่ท้ายบัตร (QR + ลิงก์ MyQ) และกล่องรายการตามเวลานัดอื่นๆ ---- */
+      const footerLabel = 'สแกน QR Code หรือเข้าลิงก์ติดตามคิว (MyQ)';
+      const footerLabelFont = 28;
+      doc.font(FONT_PATH).fontSize(footerLabelFont);
+      const footerLabelH = doc.heightOfString(footerLabel, { width: CONTENT_W });
+
+      const footerUrlFont = fitFontSize(myqUrl, CONTENT_W, 24, 16);
+      doc.font(FONT_PATH).fontSize(footerUrlFont);
+      const footerUrlH = doc.heightOfString(myqUrl, { width: CONTENT_W });
+
+      const footerTopGap = 8;
+      const footerBlockH = footerTopGap + footerLabelH + 4 + footerUrlH;
+      const availH = BOTTOM_LIMIT - y;
+
+      let qrY;
+      let qrSize;
+
       if (slotOtherItems) {
-        const boxX = 70;
-        const boxY = Math.max(Math.round(doc.y) + 8, 580);
-        const boxW = 702;
-        const headerFont = 44;
-        const bodyFont = 38;
-        doc.font('./fonts/THSarabun Bold.ttf').fontSize(bodyFont);
-        const bodyHeight = doc.heightOfString(slotOtherItems, { width: boxW - 36, lineGap: 2 });
-        const boxH = Math.min(200, headerFont + bodyHeight + 24);
+        const itemLines = slotOtherItems.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        const boxPadX = 20;
+        const innerW = CONTENT_W - boxPadX * 2; // 702
+        const minQrReserve = 160 + 16; // QR ขั้นต่ำ + ระยะห่างบน
+        const maxBoxH = Math.max(120, availH - footerBlockH - minQrReserve);
 
-        doc.rect(boxX, boxY, boxW, boxH).lineWidth(2).strokeColor('black').stroke();
-        doc.font('./fonts/THSarabun Bold.ttf').fontSize(headerFont)
-          .text('รายการตามเวลานัดอื่นๆ', boxX + 18, boxY + 6, { width: boxW - 36, align: 'left' });
-        doc.font('./fonts/THSarabun Bold.ttf').fontSize(bodyFont)
-          .text(slotOtherItems, boxX + 18, boxY + headerFont + 6, { width: boxW - 36, align: 'left', lineGap: 2 });
+        const sizePresets = [
+          { header: 40, body: 36, lineGap: 2, itemGap: 6 },
+          { header: 38, body: 32, lineGap: 2, itemGap: 5 },
+          { header: 34, body: 28, lineGap: 1, itemGap: 4 },
+          { header: 30, body: 24, lineGap: 1, itemGap: 3 },
+          { header: 26, body: 20, lineGap: 0, itemGap: 2 },
+        ];
 
-        qrY = boxY + boxH + 12;
-        qrSize = Math.max(180, Math.min(240, 995 - qrY));
+        const measureBox = (preset, lines) => {
+          doc.font(FONT_PATH).fontSize(preset.header);
+          const headerH = doc.heightOfString('รายการตามเวลานัดอื่นๆ', { width: innerW });
+          doc.font(FONT_PATH).fontSize(preset.body);
+          let itemsH = 0;
+          const heights = lines.map((ln, idx) => {
+            const h = doc.heightOfString(ln, { width: innerW, lineGap: preset.lineGap });
+            itemsH += h + (idx > 0 ? preset.itemGap : 0);
+            return h;
+          });
+          // padding บน 8 + header + ระยะเส้นคั่น 8 + items + padding ล่าง 12
+          const totalH = Math.ceil(8 + headerH + 8 + itemsH + 12);
+          return { headerH, heights, totalH };
+        };
+
+        let chosen = sizePresets[sizePresets.length - 1];
+        let measured = measureBox(chosen, itemLines);
+        for (const p of sizePresets) {
+          const m = measureBox(p, itemLines);
+          if (m.totalH <= maxBoxH) {
+            chosen = p;
+            measured = m;
+            break;
+          }
+        }
+
+        // กรณีรายการเยอะมากจนฟอนต์เล็กสุดยังเกินพื้นที่ ให้ตัดบรรทัดท้ายที่เกินเพื่อไม่ให้ล้นกรอบหรือตกหน้า 2
+        let renderLines = itemLines;
+        if (measured.totalH > maxBoxH && itemLines.length > 1) {
+          const kept = [];
+          for (let i = 0; i < itemLines.length; i++) {
+            const candidate = [...kept, itemLines[i]];
+            const m = measureBox(chosen, candidate);
+            if (m.totalH <= maxBoxH) {
+              kept.push(itemLines[i]);
+            } else {
+              if (kept.length > 0) {
+                const restCount = itemLines.length - kept.length;
+                kept[kept.length - 1] = `${kept[kept.length - 1]} (...และอีก ${restCount} รายการ)`;
+              } else {
+                kept.push(itemLines[i]);
+              }
+              break;
+            }
+          }
+          renderLines = kept;
+          measured = measureBox(chosen, renderLines);
+        }
+
+        const boxH = measured.totalH;
+        doc.roundedRect(PAD_X, y, CONTENT_W, boxH, 10).lineWidth(2).strokeColor('black').stroke();
+
+        // หัวกล่อง + เส้นคั่นบางภายในกล่อง
+        doc.font(FONT_PATH).fontSize(chosen.header).fillColor('black')
+          .text('รายการตามเวลานัดอื่นๆ', PAD_X + boxPadX, y + 8, { width: innerW, align: 'left' });
+        const sepY = y + 8 + measured.headerH + 2;
+        doc.moveTo(PAD_X + boxPadX, sepY).lineTo(PAGE_W - PAD_X - boxPadX, sepY)
+          .lineWidth(1).strokeColor('black').stroke();
+
+        // เนื้อหารายการทีละบรรทัด
+        let curY = sepY + 6;
+        doc.font(FONT_PATH).fontSize(chosen.body).fillColor('black');
+        renderLines.forEach((ln, idx) => {
+          doc.text(ln, PAD_X + boxPadX, curY, { width: innerW, align: 'left', lineGap: chosen.lineGap });
+          curY += measured.heights[idx] + chosen.itemGap;
+        });
+
+        y += boxH + 14;
+        const qrAvail = BOTTOM_LIMIT - footerBlockH - y;
+        qrSize = Math.max(130, Math.min(230, Math.floor(qrAvail)));
+        qrY = y + Math.max(0, Math.floor((qrAvail - qrSize) / 2));
+      } else {
+        const qrAvail = BOTTOM_LIMIT - footerBlockH - y;
+        qrSize = Math.max(180, Math.min(320, Math.floor(qrAvail - 16)));
+        qrY = y + Math.max(8, Math.floor((qrAvail - qrSize) / 2));
       }
 
-      const qrX = Math.round((842 - qrSize) / 2);
+      const qrX = Math.round((PAGE_W - qrSize) / 2);
       doc.image(imageBuffer, qrX, qrY, { width: qrSize, height: qrSize });
 
-      // ลิงก์ติดตามคิว MyQ ท้ายบัตรนัด
-      const footerY = qrY + qrSize + 8;
-      doc.font('./fonts/THSarabun Bold.ttf').fontSize(32).fillColor('black')
-        .text('สแกน QR Code หรือเข้าลิงก์ติดตามคิว (MyQ)', 70, footerY, { width: 702, align: 'center', lineBreak: false });
-      doc.font('./fonts/THSarabun Bold.ttf').fontSize(28).fillColor('black')
-        .text(myqUrl, 70, footerY + 34, { width: 702, align: 'center', link: myqUrl, underline: true, lineBreak: false });
+      // ลิงก์ติดตามคิว MyQ ท้ายบัตรนัด (ไม่ให้ตัดขึ้นหน้าใหม่)
+      const footerY = qrY + qrSize + footerTopGap;
+      doc.font(FONT_PATH).fontSize(footerLabelFont).fillColor('black')
+        .text(footerLabel, PAD_X, footerY, { width: CONTENT_W, align: 'center', lineBreak: false });
+      doc.font(FONT_PATH).fontSize(footerUrlFont).fillColor('black')
+        .text(myqUrl, PAD_X, footerY + footerLabelH + 4, {
+          width: CONTENT_W,
+          align: 'center',
+          link: myqUrl,
+          underline: true,
+          lineBreak: false,
+        });
 
       doc.end();
     } catch (error) {
