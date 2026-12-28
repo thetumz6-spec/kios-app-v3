@@ -311,7 +311,7 @@ const DEFAULT_Z6100_RULES = [
         history_labcodes: '070,583,D63',
       },
       {
-        labcode: '224', // Anti-HCV
+        labcode: 'D64', // HCV Ab (Screening)- STRIP
         gender: 'ALL',
         age_min_months: null,
         age_max_months: null,
@@ -393,7 +393,7 @@ const DEFAULT_Z6100_RULES = [
         history_labcodes: '070,583,D63',
       },
       {
-        labcode: '224', // Anti-HCV
+        labcode: 'D64', // HCV Ab (Screening)- STRIP
         gender: 'ALL',
         age_min_months: null,
         age_max_months: null,
@@ -466,7 +466,7 @@ const DEFAULT_Z6100_RULES = [
         history_labcodes: '070,583,D63',
       },
       {
-        labcode: '224', // Anti-HCV
+        labcode: 'D64', // HCV Ab (Screening)- STRIP
         gender: 'ALL',
         age_min_months: null,
         age_max_months: null,
