@@ -312,6 +312,27 @@ async function registerAdminRoutes(app) {
     let saved = null;
     const raw = settings.getStr(layoutKey(type));
     if (raw) { try { saved = JSON.parse(raw); } catch (e) { saved = null; } }
+    // กรณี layout เดิมที่บันทึกไว้ก่อนมีฟีเจอร์ {queueDisplay} ให้แยก element {queueDisplay} ออกมาเป็นชิ้นอิสระให้อัตโนมัติ (ถ้าผู้ใช้ยังไม่เคยลบออกเอง)
+    if (saved && Array.isArray(saved.elements) && !saved.queueDisplayManaged) {
+      const hasQD = saved.elements.some(el => el && el.type === 'text' && String(el.content || '').includes('{queueDisplay}'));
+      if (!hasQD) {
+        const anchor = saved.elements.find(el => el && el.type === 'text' && (String(el.content || '').includes('{queueNumber}') || String(el.content || '').includes('{slot_time}')));
+        const isHislot = type === 'hislot';
+        const subFontSize = isHislot ? 44 : (Number(settings.get('queue_display_font_size')) || 56);
+        const anchorFont = anchor ? (Number(anchor.fontSize) || (isHislot ? 78 : 150)) : (isHislot ? 78 : 150);
+        const subY = anchor ? Math.round((Number(anchor.y) || 0) + anchorFont * 1.15) : (isHislot ? 506 : 510);
+        saved.elements.push({
+          type: 'text',
+          x: anchor ? (Number(anchor.x) || 0) : (isHislot ? 50 : 110),
+          y: subY,
+          width: anchor ? (Number(anchor.width) || 650) : (isHislot ? 742 : 650),
+          fontSize: subFontSize,
+          align: (anchor && anchor.align) || 'center',
+          color: (anchor && anchor.color) || 'black',
+          content: '{queueDisplay}',
+        });
+      }
+    }
     return { type, layout: saved || defaultPreset(type), is_saved: !!saved };
   });
 
@@ -319,7 +340,7 @@ async function registerAdminRoutes(app) {
     const { type, layout } = request.body || {};
     if (!TICKET_TYPES.includes(type)) return reply.status(400).send({ error: 'type ต้องเป็น queue, queue30 หรือ hislot' });
     if (!layout || !Array.isArray(layout.elements)) return reply.status(400).send({ error: 'layout ไม่ถูกต้อง (ต้องมี elements เป็น array)' });
-    const json = JSON.stringify({ enabled: !!layout.enabled, page: layout.page, elements: layout.elements });
+    const json = JSON.stringify({ enabled: !!layout.enabled, page: layout.page, elements: layout.elements, queueDisplayManaged: true });
     if (json.length > 55000) return reply.status(400).send({ error: 'layout ใหญ่เกินที่เก็บได้ — ลองลบ element ที่ไม่ใช้' });
     await settings.setMany({ [layoutKey(type)]: json }, true);
     return { ok: true, enabled: !!layout.enabled, elements: layout.elements.length };
@@ -477,7 +498,7 @@ async function registerAdminRoutes(app) {
     const t = TICKET_TYPES.includes(type) ? type : 'queue';
     const useLayout = (layout && Array.isArray(layout.elements)) ? layout : (getSavedLayout(t) || { ...defaultPreset(t), enabled: true });
     try {
-      const buffer = await renderTicketPdf(useLayout, sampleBody(t));
+      const buffer = await renderTicketPdf(useLayout, sampleBody(t), { disableAutoQueueDisplay: true });
       reply.type('application/pdf').header('Content-Disposition', 'inline; filename=preview.pdf').send(buffer);
     } catch (err) {
       reply.status(500).send({ error: 'render ไม่สำเร็จ: ' + err.message });

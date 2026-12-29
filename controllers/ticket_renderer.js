@@ -134,9 +134,9 @@ function buildPresetFromFlow(kind) {
   doc.on('data', () => {}); // ไม่บริโภคก็ได้ แค่กัน buffer error
   const els = [];
 
-  const step = (content, fontSize, align, width) => {
+  const step = (content, fontSize, align, width, measureText) => {
     els.push({ type: 'text', x: Math.round(doc.x), y: Math.round(doc.y * 10) / 10, width: width || 650, fontSize, align: align || 'center', color: 'black', content });
-    doc.font(FONT_PATH).fontSize(fontSize).text(content, { width: width || 650, align: align || 'center' });
+    doc.font(FONT_PATH).fontSize(fontSize).text(measureText || content, { width: width || 650, align: align || 'center' });
   };
 
   els.push({ type: 'logo', x: 120, y: kind === 'queue30' ? 0 : 15, width: 110, height: 110, src: 'img/logo-mini.png' });
@@ -194,10 +194,10 @@ function buildPresetFromFlow(kind) {
   doc.moveUp(0.20);
   step('{pttype}', 60);
   doc.moveUp(kind === 'queue' ? 0.5 : 0.8);
-  step('{queueNumber}', 150);
-  doc.moveUp(kind === 'queue' ? 0.35 : 0.45);
-  step('{queueDisplay}', Number(settings.get('queue_display_font_size')) || 56);
-  doc.moveUp(kind === 'queue' ? 0.05 : 0.1);
+  step('{queueNumber}', 150, 'center', 650, 'E-47');
+  doc.moveUp(kind === 'queue' ? 0.15 : 0.25);
+  step('{queueDisplay}', Number(settings.get('queue_display_font_size')) || 56, 'center', 650, 'O1-W-047');
+  doc.moveUp(kind === 'queue' ? 0.05 : 0.10);
   step('เลข Authen {authencode}', 60);
   doc.moveUp(0.10);
   step('วันที่ {datetime} น.', 45);
@@ -272,9 +272,10 @@ function resolveImageSrc(src) {
 }
 
 /** render บัตรจาก layout JSON — คืน Promise<Buffer> */
-async function renderTicketPdf(layout, body) {
+async function renderTicketPdf(layout, body, opts = {}) {
   const params = buildParams(body);
   const popts = pageOpts(layout);
+  const disableAutoQueueDisplay = Boolean(opts && opts.disableAutoQueueDisplay);
 
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ margin: popts.margin, size: popts.size });
@@ -336,7 +337,9 @@ async function renderTicketPdf(layout, body) {
                .fillColor(el.color || 'black')
                .text(rendered, num(el.x, 110), num(el.y, 110), textOpts);
             // ถ้าเปิดแสดงรหัสคิวเสริมและ layout ยังไม่ได้วาง {queueDisplay} เอง ให้แสดงด้านล่างเล็กลงต่อจาก {queueNumber}/{slot_time}
+            // (ปิด auto-draw ในโหมดพรีวิว Ticket Designer เพื่อให้เห็นเฉพาะ element ที่จับลากได้จริง)
             if (
+              !disableAutoQueueDisplay &&
               !hasExplicitQueueDisplay &&
               !autoQueueDisplayDrawn &&
               params.queueDisplay &&
