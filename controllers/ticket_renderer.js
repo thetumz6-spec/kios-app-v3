@@ -278,7 +278,8 @@ async function renderTicketPdf(layout, body, opts = {}) {
   const disableAutoQueueDisplay = Boolean(opts && opts.disableAutoQueueDisplay);
 
   return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ margin: popts.margin, size: popts.size });
+    // ทุก element ใน Ticket Designer ใช้พิกัดสัมบูรณ์ (x, y) จึงใช้ margin=0 เพื่อไม่ให้ข้อความท้ายหน้าตกไปหน้า 2 และตรงกับพรีวิว 100%
+    const doc = new PDFDocument({ margin: 0, size: popts.size });
     const buffers = [];
     doc.on('data', buffers.push.bind(buffers));
     doc.on('end', () => resolve(Buffer.concat(buffers)));

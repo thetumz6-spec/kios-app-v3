@@ -1287,6 +1287,10 @@
             </div>
           </div>
           <div class="card-body">
+            <div id="td-disabled-banner" class="alert alert-warning py-2 px-3 mb-3 d-none" style="font-size:.9rem;">
+              <i class="fas fa-exclamation-triangle mr-1"></i>
+              <b>ยังไม่ได้เปิดใช้งานแบบที่ออกแบบ:</b> บัตรที่พิมพ์จริงจะยังคงใช้รูปแบบมาตรฐานเดิม (ไม่ตรงกับที่จัดวางด้านล่าง) — กรุณาเปิดสวิตช์ <b>"เปิดใช้แบบที่ออกแบบ"</b> ด้านบนแล้วกด <b>บันทึก</b>
+            </div>
             <div class="row">
               <div class="col-md-3">
                 <div class="card card-outline card-secondary mb-2"><div class="card-header py-1"><b>ขนาดกระดาษ</b></div><div class="card-body p-2">
@@ -3196,13 +3200,19 @@ const DESIGNER = (() => {
     await load();
   }
 
+  function syncEnabledBanner() {
+    const on = !!(layout && layout.enabled);
+    $('#td-enabled').prop('checked', on);
+    $('#td-disabled-banner').toggleClass('d-none', on);
+  }
+
   async function load() {
     try {
       const d = await api({ url: '/admin/api/ticket_layout?type=' + type, method: 'GET' });
       layout = d.layout && Array.isArray(d.layout.elements) ? d.layout : { enabled: false, elements: [] };
     } catch (e) { layout = { enabled: false, elements: [] }; }
     sel.clear();
-    $('#td-enabled').prop('checked', !!layout.enabled);
+    syncEnabledBanner();
     applyPageSize();
     renderParams(); renderCanvas(); renderProps();
     schedulePreview(0);
@@ -3626,7 +3636,10 @@ const DESIGNER = (() => {
   function bindOnce() {
     $('.tab-ticket').on('click', function () { selectType($(this).data('type')); });
 
-    $('#td-enabled').on('change', function () { if (layout) layout.enabled = $(this).is(':checked'); });
+    $('#td-enabled').on('change', function () {
+      if (layout) layout.enabled = $(this).is(':checked');
+      syncEnabledBanner();
+    });
 
     // ขนาดกระดาษ
     $('#td-page-size').on('change', function () {
@@ -3763,8 +3776,16 @@ const DESIGNER = (() => {
 
     $('#td-save').on('click', async () => {
       try {
+        if (layout && !layout.enabled) {
+          const wantEnable = confirm('ขณะนี้ยังไม่ได้เปิดสวิตช์ "เปิดใช้แบบที่ออกแบบ"\nต้องการเปิดใช้งานแบบที่ออกแบบนี้ให้ตู้ KIOS พิมพ์จริงเลยหรือไม่?');
+          if (wantEnable) {
+            layout.enabled = true;
+            syncEnabledBanner();
+          }
+        }
         const d = await api({ url: '/admin/api/ticket_layout', method: 'PUT', data: JSON.stringify({ type, layout }) });
-        toastOk(d.enabled ? 'บันทึกแล้ว — เปิดใช้แบบที่ออกแบบ' : 'บันทึกแล้ว (ยังปิดใช้งาน — ตู้ใช้แบบปัจจุบัน)');
+        syncEnabledBanner();
+        toastOk(d.enabled ? 'บันทึกแล้ว — เปิดใช้แบบที่ออกแบบ (พิมพ์ตรงตามนี้ทันที)' : 'บันทึกแล้ว (ยังปิดใช้งาน — ตู้ใช้แบบมาตรฐานเดิม)');
       } catch (e) { toastErr((e.responseJSON && e.responseJSON.error) || 'บันทึกไม่สำเร็จ'); }
     });
 
@@ -3787,7 +3808,7 @@ const DESIGNER = (() => {
         layout = d.layout || { enabled: false, elements: [] };
         layout.enabled = false;
         sel.clear();
-        $('#td-enabled').prop('checked', false);
+        syncEnabledBanner();
         applyPageSize();
         renderCanvas(); renderProps();
         schedulePreview();
