@@ -3,8 +3,8 @@ const fs = require("fs");
 const path = require('path');
 const moment = require('moment-timezone');
 const axios = require('axios');
-const QRCode = require('qrcode');
 const settings = require('./settings');
+const { formatQueueDisplay, resolveQueueDisplay } = require('./queue_display');
 
 async function notify_queue(body) {
   
@@ -17,16 +17,24 @@ async function notify_queue(body) {
   if(checkToken_.length > 0) {
 
     console.log(moment(checkToken_[0].cdate).format('YYYY-MM-DD'));
+
+    let enrichedBody = body || {};
+    if (enrichedBody.queueDisplay === undefined && settings.get('queue_display_enabled')) {
+      try {
+        const qDisp = await resolveQueueDisplay(enrichedBody);
+        enrichedBody = { ...enrichedBody, ...qDisp };
+      } catch (_) { /* fallback to sync formatQueueDisplay */ }
+    }
  
     if(moment(checkToken_[0].cdate).format('YYYY-MM-DD')==currentDateEn){
        console.log('ok');
        Token_= checkToken_[0].values5;      
-       queue_notify (body,Token_);   
+       queue_notify (enrichedBody,Token_);   
     }else{
       console.log('no');
       Token_ = await queue_tokenGet();  
       await queue_saveToken(Token_, currentDateEn); 
-      queue_notify (body,Token_); 
+      queue_notify (enrichedBody,Token_); 
     }  
  
   }
@@ -142,8 +150,9 @@ async function queue_notify (body,Token_){
     const slotType_ = body.slot_type || settings.getStr('hislot_type_label') || 'ประเภท: นัดตามเวลา (SLOT)';
     const slotTime_ = body.slot_time || queueNumber_;
     const slotOtherItems_ = body.slot_other_items ? String(body.slot_other_items).trim() : '';
-
-    queue_getQrcode(vn_);
+    const queueDisplay_ = body.queueDisplay !== undefined
+      ? String(body.queueDisplay || '').trim()
+      : (formatQueueDisplay(body).text || '');
 
       let data = JSON.stringify({
         "datas": [
@@ -242,7 +251,18 @@ async function queue_notify (body,Token_){
                           "contents": []
                         }
                       ]
-                    }
+                    },
+                    ...(queueDisplay_ ? [{
+                      "type": "text",
+                      "text": queueDisplay_,
+                      "weight": "bold",
+                      "size": "xl",
+                      "color": "#333333",
+                      "align": "center",
+                      "wrap": true,
+                      "margin": "xs",
+                      "contents": []
+                    }] : [])
                   ]
                 },
                 ...(slotOtherItems_ ? [{
@@ -291,31 +311,15 @@ async function queue_notify (body,Token_){
                   "contents": []
                 },
                 {
-                  "type": "box",
-                  "layout": "vertical",
-                  "margin": "xxl",
-                  "contents": [
-                    {
-                      "type": "spacer"
-                    },
-                    {
-                      "type": "image",
-                      "url": `${settings.getStr('queue_qrcode_img_url')}?ver=${version_}`,
-                      "size": "xl",
-                      "aspectMode": "cover"
-                    },
-                    {
-                      "type": "text",
-                      "text": "โปรดรอเรียกคิวจากเจ้าหน้าที่ ณ จุดบริการ",
-                      "weight": "bold",
-                      "size": "xs",
-                      "color": "#000000",
-                      "margin": "xl",
-                      "wrap": true,
-                      "align": "center",
-                      "contents": []
-                    } 
-                  ]
+                  "type": "text",
+                  "text": "โปรดรอเรียกคิวจากเจ้าหน้าที่ ณ จุดบริการ",
+                  "weight": "bold",
+                  "size": "xs",
+                  "color": "#000000",
+                  "margin": "md",
+                  "wrap": true,
+                  "align": "center",
+                  "contents": []
                 }
               ]
             },           

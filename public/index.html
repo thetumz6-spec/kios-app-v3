@@ -869,11 +869,10 @@
 
 /* ── SortableJS drag-and-drop (list-cln-setting3) ── */
 .kios-sortable-ghost {
-  opacity: 0 !important;
-  height: 0 !important;
-  overflow: hidden !important;
-  margin: 0 !important;
-  padding: 0 !important;
+  opacity: 0.45 !important;
+  background: var(--kios-teal-bg) !important;
+  border: 2px dashed var(--kios-teal) !important;
+  border-radius: 8px !important;
 }
 .kios-sortable-chosen {
   background: var(--kios-teal-bg) !important;
@@ -882,12 +881,12 @@
   border-radius: 8px !important;
 }
 .kios-sortable-drag {
-  opacity: 1 !important;
+  opacity: 0.95 !important;
   background: var(--kios-surface) !important;
   box-shadow: 0 14px 36px rgba(10, 42, 61, 0.22), 0 4px 10px rgba(20, 134, 163, 0.18) !important;
   border-radius: 8px !important;
   border: 2px solid var(--kios-teal) !important;
-  transform: scale(1.03) !important;
+  z-index: 10050 !important;
 }
 .sort-item {
   user-select: none;
@@ -4952,7 +4951,7 @@ function list_cln_setting_() {
   });
   localStorage.setItem('kios_cln_switches', JSON.stringify(switchStates));
 
-  // ── 3. ฟังก์ชันอัปเดต status — คงค่า sort_order เดิมไว้เสมอ
+  // ── 3. ฟังก์ชันอัปเดต status — คงค่า sort_order เดิมไว้เสมอ และอัปเดตรายการลากวางทันที
   const updateSwitchState = (dspname, cln, state) => {
     if (!switchStates[cln]) {
       switchStates[cln] = { name: dspname, status: state, sort_order: 999 };
@@ -4962,6 +4961,8 @@ function list_cln_setting_() {
       // ไม่แตะ sort_order
     }
     localStorage.setItem('kios_cln_switches', JSON.stringify(switchStates));
+    if (typeof renderSortList_ === 'function') renderSortList_();
+    render_clinic_buttons();
   };
 
   // ── 4. Build list-cln-setting1 (ครึ่งแรก — toggle switches)
@@ -5004,78 +5005,100 @@ function list_cln_setting_() {
     }
   });
 
-  // ── 6. Build list-cln-setting3 (drag-drop sortable — แสดงทุก cln เรียงตาม sort_order)
-  let sorted_cln_arr = [...kios_cln_arr].sort((a, b) => {
-    let orderA = switchStates[a.cln]?.sort_order ?? 999;
-    let orderB = switchStates[b.cln]?.sort_order ?? 999;
-    return orderA - orderB;
-  });
+  // ── 6 & 7. Build list-cln-setting3 + Initialize SortableJS (ลากวางได้ทั้งแถว + รองรับสัมผัส/Modal + ปุ่มเลื่อนขึ้นลง)
+  function saveSortOrderFromDom_(sortEl) {
+    sortEl.querySelectorAll('.sort-item').forEach((item, idx) => {
+      const cln = item.getAttribute('data-cln');
+      if (switchStates[cln]) {
+        switchStates[cln].sort_order = idx;
+      } else {
+        switchStates[cln] = { name: '', status: 1, sort_order: idx };
+      }
+      const numEl = item.querySelector('.sort-order-num');
+      if (numEl) numEl.textContent = `${idx + 1}.`;
+    });
+    localStorage.setItem('kios_cln_switches', JSON.stringify(switchStates));
+    render_clinic_buttons();
+  }
 
-  sorted_cln_arr.forEach((element) => {
-    let isEnabled    = switchStates[element.cln]?.status == 1;
-    let badgeClass   = isEnabled ? 'badge-success' : 'badge-secondary';
-    let badgeText    = isEnabled ? 'เปิด' : 'ปิด';
-    let bgStyle      = isEnabled ? 'background:#e8f8f0;' : 'background:#f8f9fa;';
+  function renderSortList_() {
+    const sortEl = document.getElementById('list-cln-setting3');
+    if (!sortEl) return;
 
-    if(isEnabled==1){
-
-    let cln_sort_item = `
-      <div class="sort-item d-flex align-items-center py-2 px-2 mb-1"
-           data-cln="${element.cln}"
-           style="${bgStyle} border-radius:8px; border:1.5px solid transparent;">
-        <span class="drag-handle mr-2 text-muted" style="font-size:1.15rem; line-height:1; padding:4px 6px;">
-          <i class="fas fa-grip-vertical"></i>
-        </span>
-        <span style="font-size:1.05rem; flex:1; pointer-events:none;">${element.dspname}</span>
-        <span class="badge ${badgeClass} ml-2" style="font-size:0.72rem; pointer-events:none;">${badgeText}</span>
-      </div>`;
-      
-    $("#list-cln-setting3").append(cln_sort_item);
-    }
-  });
-
-  // ── 7. Initialize SortableJS — destroy instance เดิมก่อนเสมอ แล้ว re-init ใหม่
-  const sortEl = document.getElementById('list-cln-setting3');
-  if (sortEl && typeof Sortable !== 'undefined') {
-    // destroy instance เดิมก่อนเพื่อไม่ให้ conflict
     if (sortEl._sortable) {
       sortEl._sortable.destroy();
       sortEl._sortable = null;
     }
 
-    const sortInstance = Sortable.create(sortEl, {
-      animation: 200,
-      easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-      handle: '.drag-handle',
-      ghostClass: 'kios-sortable-ghost',
-      chosenClass: 'kios-sortable-chosen',
-      dragClass: 'kios-sortable-drag',
-      forceFallback: false,        // ใช้ native HTML5 drag บน desktop
-      fallbackTolerance: 5,        // px ก่อน fallback จะเริ่ม drag
-      delay: 0,
-      delayOnTouchOnly: false,
-      touchStartThreshold: 3,
-      onStart: function(evt) {
-        // เพิ่ม feedback เมื่อเริ่ม drag
-        evt.item.style.opacity = '0.85';
-      },
-      onEnd: function(evt) {
-        evt.item.style.opacity = '';
-        sortEl.querySelectorAll('.sort-item').forEach((item, idx) => {
-          const cln = item.getAttribute('data-cln');
-          if (switchStates[cln]) {
-            switchStates[cln].sort_order = idx;
-          } else {
-            switchStates[cln] = { name: '', status: 0, sort_order: idx };
-          }
-        });
-        localStorage.setItem('kios_cln_switches', JSON.stringify(switchStates));
+    $("#list-cln-setting3").empty();
+
+    let sorted_cln_arr = [...kios_cln_arr].sort((a, b) => {
+      let orderA = switchStates[a.cln]?.sort_order ?? 999;
+      let orderB = switchStates[b.cln]?.sort_order ?? 999;
+      return orderA - orderB;
+    });
+
+    let seq = 0;
+    sorted_cln_arr.forEach((element) => {
+      let isEnabled = switchStates[element.cln]?.status == 1;
+      if (!isEnabled) return;
+      seq++;
+      let cln_sort_item = `
+        <div class="sort-item d-flex align-items-center py-2 px-2 mb-1"
+             data-cln="${element.cln}"
+             style="background:#e8f8f0; border-radius:8px; border:1.5px solid #c3e6d5;">
+          <span class="drag-handle mr-2 text-muted" style="font-size:1.15rem; line-height:1; padding:4px 6px;">
+            <i class="fas fa-grip-vertical"></i>
+          </span>
+          <span class="sort-order-num font-weight-bold text-muted mr-2" style="min-width:24px; pointer-events:none;">${seq}.</span>
+          <span style="font-size:1.05rem; flex:1; pointer-events:none;">${element.dspname}</span>
+          <div class="btn-group btn-group-sm ml-2">
+            <button type="button" class="btn btn-outline-secondary py-0 px-2 btn-move-cln" data-dir="-1" title="เลื่อนขึ้น"><i class="fas fa-chevron-up"></i></button>
+            <button type="button" class="btn btn-outline-secondary py-0 px-2 btn-move-cln" data-dir="1" title="เลื่อนลง"><i class="fas fa-chevron-down"></i></button>
+          </div>
+        </div>`;
+      $("#list-cln-setting3").append(cln_sort_item);
+    });
+
+    // ปุ่มเลื่อนขึ้น-ลงสำรอง (ใช้งานง่ายบนจอสัมผัส)
+    $("#list-cln-setting3").off('click', '.btn-move-cln').on('click', '.btn-move-cln', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      const dir = Number($(this).data('dir'));
+      const item = this.closest('.sort-item');
+      if (!item) return;
+      if (dir < 0 && item.previousElementSibling) {
+        sortEl.insertBefore(item, item.previousElementSibling);
+        saveSortOrderFromDom_(sortEl);
+      } else if (dir > 0 && item.nextElementSibling) {
+        sortEl.insertBefore(item.nextElementSibling, item);
+        saveSortOrderFromDom_(sortEl);
       }
     });
 
-    // เก็บ instance ไว้เพื่อ destroy ครั้งหน้า
-    sortEl._sortable = sortInstance;
+    if (typeof Sortable !== 'undefined') {
+      const sortInstance = Sortable.create(sortEl, {
+        animation: 180,
+        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+        draggable: '.sort-item',
+        filter: '.btn-move-cln',
+        preventOnFilter: false,
+        ghostClass: 'kios-sortable-ghost',
+        chosenClass: 'kios-sortable-chosen',
+        dragClass: 'kios-sortable-drag',
+        forceFallback: true,        // ใช้ pointer/mouse/touch ตรงๆ ทำงานเสถียรทั้งใน Bootstrap Modal และจอสัมผัส
+        fallbackOnBody: true,
+        fallbackTolerance: 4,
+        swapThreshold: 0.65,
+        onEnd: function () {
+          saveSortOrderFromDom_(sortEl);
+        }
+      });
+      sortEl._sortable = sortInstance;
+    }
   }
+
+  renderSortList_();
 
 // --- ให้ลบโค้ดเดิมใน list_cln_setting_() ตั้งแต่ข้อ 8 ถึงข้อ 10 แล้วใส่บรรทัดนี้แทน ---
   
