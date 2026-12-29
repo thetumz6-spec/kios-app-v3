@@ -519,12 +519,305 @@
   }
 
   /* ─── Settings section ─── */
+  .settings-layout {
+    display: grid;
+    grid-template-columns: 270px minmax(0, 1fr);
+    gap: 1.25rem;
+    align-items: start;
+  }
+  .settings-sidebar {
+    position: sticky;
+    top: 1rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    box-shadow: var(--sh-sm);
+    overflow: hidden;
+  }
+  .settings-sidebar-head {
+    padding: .85rem .9rem .75rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--light);
+  }
+  .settings-search-wrap {
+    position: relative;
+  }
+  .settings-search-wrap i {
+    position: absolute;
+    left: .68rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: .78rem;
+    pointer-events: none;
+  }
+  .settings-search-wrap input {
+    padding-left: 2rem !important;
+    border-radius: var(--r-sm) !important;
+    font-size: .82rem !important;
+  }
+  .settings-nav {
+    list-style: none;
+    margin: 0;
+    padding: .45rem;
+    max-height: calc(100vh - 210px);
+    overflow-y: auto;
+  }
+  .settings-nav-item {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    width: 100%;
+    padding: .56rem .7rem;
+    border: none;
+    background: transparent;
+    border-radius: var(--r-sm);
+    color: var(--text);
+    font-size: .82rem;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: background .12s, color .12s;
+    margin-bottom: 2px;
+  }
+  .settings-nav-item:hover {
+    background: var(--bg);
+    color: var(--primary);
+  }
+  .settings-nav-item.active {
+    background: rgba(59,130,246,.1);
+    color: var(--primary-h);
+    font-weight: 600;
+  }
+  .settings-nav-icon {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: .76rem;
+    flex-shrink: 0;
+    background: var(--bg);
+    color: var(--muted);
+    transition: background .12s, color .12s;
+  }
+  .settings-nav-item.active .settings-nav-icon {
+    background: var(--primary);
+    color: #fff;
+  }
+  .settings-nav-label {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .settings-nav-count {
+    font-size: .7rem;
+    font-weight: 600;
+    color: var(--muted);
+    background: var(--bg);
+    padding: 1px 6px;
+    border-radius: 999px;
+    flex-shrink: 0;
+  }
+  .settings-nav-item.active .settings-nav-count {
+    background: rgba(59,130,246,.16);
+    color: var(--primary-h);
+  }
+  .settings-dirty-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--warning);
+    display: none;
+    flex-shrink: 0;
+  }
+  .settings-nav-item.is-dirty .settings-dirty-dot {
+    display: inline-block;
+  }
+  .settings-nav-divider {
+    height: 1px;
+    background: var(--border);
+    margin: .35rem .45rem;
+  }
+  .settings-main {
+    min-width: 0;
+  }
+  .settings-group.card {
+    border: 1px solid var(--border) !important;
+    border-radius: var(--r) !important;
+    box-shadow: var(--sh-sm) !important;
+    overflow: hidden;
+  }
+  .settings-group .card-header {
+    background: var(--surface) !important;
+    border-bottom: 1px solid var(--border) !important;
+    padding: .95rem 1.25rem !important;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+  }
+  .settings-head-left {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    min-width: 0;
+  }
+  .settings-head-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: .95rem;
+    background: rgba(59,130,246,.1);
+    color: var(--primary);
+    flex-shrink: 0;
+  }
+  .settings-head-title {
+    font-size: .98rem;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.25;
+  }
+  .settings-head-desc {
+    font-size: .76rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .settings-group .card-body {
+    padding: 1.25rem !important;
+    background: var(--surface);
+  }
+  .settings-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem 1.25rem;
+  }
+  .setting-field {
+    margin-bottom: 0 !important;
+    display: flex;
+    flex-direction: column;
+  }
+  .setting-field.span-2 {
+    grid-column: 1 / -1;
+  }
+  .setting-field > label {
+    font-size: .82rem !important;
+    font-weight: 600 !important;
+    color: var(--text) !important;
+    margin-bottom: .35rem !important;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .35rem;
+  }
+  .setting-field .form-control {
+    font-size: .85rem !important;
+  }
+  .setting-switch-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: .75rem 1rem;
+    background: var(--light);
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    transition: border-color .15s, background .15s;
+  }
+  .setting-switch-box:hover {
+    border-color: #CBD5E1;
+  }
+  .setting-switch-meta {
+    min-width: 0;
+  }
+  .setting-switch-title {
+    font-size: .84rem;
+    font-weight: 600;
+    color: var(--text);
+    cursor: pointer;
+    margin-bottom: 0;
+  }
+  .setting-switch-ctrl {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    flex-shrink: 0;
+  }
+  .settings-card-footer {
+    background: var(--light) !important;
+    border-top: 1px solid var(--border) !important;
+    padding: .8rem 1.25rem !important;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .6rem;
+  }
+  .settings-footer-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .5rem;
+  }
   .settings-group .hint {
-    font-size: .75rem !important;
+    font-size: .73rem !important;
     color: var(--muted) !important;
     margin-top: .3rem !important;
+    line-height: 1.4;
+  }
+  .settings-env-tag {
+    font-family: Consolas, monospace;
+    font-size: .68rem;
+    color: var(--muted);
+    background: var(--bg);
+    padding: 1px 6px;
+    border-radius: 4px;
+    display: inline-block;
   }
   .secret-state { font-size: .68rem !important; }
+  .settings-empty-search {
+    text-align: center;
+    padding: 2.5rem 1rem;
+    color: var(--muted);
+    background: var(--surface);
+    border: 1px dashed var(--border);
+    border-radius: var(--r);
+  }
+  @media (max-width: 991.98px) {
+    .settings-layout {
+      grid-template-columns: 1fr;
+    }
+    .settings-sidebar {
+      position: static;
+    }
+    .settings-nav {
+      display: flex;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      max-height: none;
+      gap: .35rem;
+      padding: .5rem;
+    }
+    .settings-nav-item {
+      width: auto;
+      flex-shrink: 0;
+      margin-bottom: 0;
+    }
+    .settings-nav-divider {
+      display: none;
+    }
+  }
+  @media (max-width: 767.98px) {
+    .settings-grid {
+      grid-template-columns: 1fr;
+    }
+  }
 
   /* ─── Tabulator overrides ─── */
   .tabulator {
@@ -2438,57 +2731,181 @@ const MAPPER = new TableManager(CURRENT_MAP_TABLE, '#map-tabulator', CURRENT_MAP
  $('#map-search').on('keyup', e => { if (e.key === 'Enter') MAPPER.setSearch($(e.currentTarget).val().trim()); });
 
 /*==================== Settings ====================*/
+let activeSettingsGroup = null;
+
+const SETTINGS_GROUP_META = {
+  minio:         { icon: 'fas fa-hdd',             color: '#0EA5E9', desc: 'พื้นที่จัดเก็บรูปภาพผู้ป่วยและไฟล์อัปโหลด' },
+  moph:          { icon: 'fas fa-hospital-user',   color: '#10B981', desc: 'เชื่อมต่อ API ส่งข้อความแจ้งเตือนผ่านหมอพร้อม (MOPH)' },
+  hospital:      { icon: 'fas fa-building',        color: '#3B82F6', desc: 'ข้อมูลโรงพยาบาล โลโก้ และลิงก์แสดงผลบนตู้ KIOS' },
+  queue_system:  { icon: 'fas fa-ticket-alt',      color: '#8B5CF6', desc: 'เลือกโหมดระบบคิวหลัก (Q4U หรือ hi7)' },
+  queue_display: { icon: 'fas fa-barcode',         color: '#6366F1', desc: 'กำหนดรูปแบบรหัสคิวเสริมใต้เลขคิวเดิม พร้อมพรีวิวแบบเรียลไทม์' },
+  queue_pdf:     { icon: 'fas fa-print',           color: '#F59E0B', desc: 'ข้อความบนบัตรคิว PDF และเงื่อนไขแจ้งเตือนนัดแบบ Slot' },
+  registration:  { icon: 'fas fa-clipboard-check', color: '#14B8A6', desc: 'ค่าเริ่มต้นรหัสผู้ลงทะเบียน ข้อความคัดกรอง และหมายเหตุ' },
+  smartcard:     { icon: 'fas fa-id-card',         color: '#EC4899', desc: 'การเชื่อมต่อบริการอ่านบัตรประชาชน (Smart Card Service)' },
+  jobs:          { icon: 'fas fa-clock',           color: '#64748B', desc: 'รอบเวลาการทำงานอัตโนมัติของงานพื้นหลัง (วินาที)' },
+  kiosk_status:  { icon: 'fas fa-desktop',         color: '#06B6D4', desc: 'เกณฑ์ตรวจจับสถานะตู้ Offline และเวลาเปิด-ปิดบริการ' },
+  line_notify:   { icon: 'fab fa-line',            color: '#22C55E', desc: 'การแจ้งเตือนผู้ดูแลระบบผ่าน LINE Notify' },
+};
+
+const SETTINGS_FULL_WIDTH_KEYS = new Set([
+  'minio_public_base_url',
+  'moph_token_api_url',
+  'moph_send_url',
+  'kiosk_logo_url',
+  'queue_display_template',
+  'queue_display_clinic_map',
+  'hislot_early_alert_title',
+  'hislot_early_alert_message',
+  'screen_text',
+  'smartcard_base_url',
+  'line_notify_token',
+]);
+
 async function loadSettings() {
   const d = await api({ url: '/admin/api/settings', method: 'GET' });
   const byGroup = {};
   d.settings.forEach(s => { (byGroup[s.group] = byGroup[s.group] || []).push(s); });
-  const $c = $('#settings-container').empty();
+  const groupKeys = Object.keys(byGroup);
+  if (!activeSettingsGroup || (activeSettingsGroup !== '__ALL__' && !byGroup[activeSettingsGroup])) {
+    activeSettingsGroup = groupKeys[0] || '__ALL__';
+  }
 
-  // LINE Notify การ์ดพิเศษ: ปุ่มทดสอบ
+  const $c = $('#settings-container').empty();
+  const $layout = $(`
+    <div class="settings-layout">
+      <aside class="settings-sidebar">
+        <div class="settings-sidebar-head">
+          <div class="settings-search-wrap">
+            <i class="fas fa-search"></i>
+            <input type="text" class="form-control form-control-sm" id="settings-search" placeholder="ค้นหาการตั้งค่า...">
+          </div>
+        </div>
+        <ul class="settings-nav" id="settings-nav"></ul>
+      </aside>
+      <div class="settings-main" id="settings-main"></div>
+    </div>
+  `);
+  $c.append($layout);
+
+  const $nav = $layout.find('#settings-nav');
+  const $main = $layout.find('#settings-main');
+
+  // ปุ่ม "แสดงทั้งหมด" ด้านบนสุดของ sidebar
+  $nav.append(`
+    <li>
+      <button type="button" class="settings-nav-item ${activeSettingsGroup === '__ALL__' ? 'active' : ''}" data-group="__ALL__">
+        <span class="settings-nav-icon"><i class="fas fa-layer-group"></i></span>
+        <span class="settings-nav-label">แสดงทุกหมวดหมู่</span>
+        <span class="settings-nav-count">${d.settings.length}</span>
+      </button>
+    </li>
+    <li class="settings-nav-divider"></li>
+  `);
+
   for (const [group, items] of Object.entries(byGroup)) {
-    const $card = $(`<div class="card settings-group mb-3">
-      <div class="card-header"><i class="fas fa-cog mr-1"></i> ${esc(items[0].group_label)}</div>
-      <div class="card-body"></div></div>`);
+    const meta = SETTINGS_GROUP_META[group] || { icon: 'fas fa-cog', color: '#3B82F6', desc: '' };
+    const isAct = activeSettingsGroup === group;
+
+    $nav.append(`
+      <li>
+        <button type="button" class="settings-nav-item ${isAct ? 'active' : ''}" data-group="${esc(group)}">
+          <span class="settings-nav-icon"><i class="${meta.icon}"></i></span>
+          <span class="settings-nav-label" title="${esc(items[0].group_label)}">${esc(items[0].group_label)}</span>
+          <span class="settings-dirty-dot" title="มีการแก้ไขที่ยังไม่บันทึก"></span>
+          <span class="settings-nav-count">${items.length}</span>
+        </button>
+      </li>
+    `);
+
+    const $card = $(`
+      <div class="card settings-group mb-3" data-group="${esc(group)}">
+        <div class="card-header">
+          <div class="settings-head-left">
+            <span class="settings-head-icon" style="background:${meta.color}1A; color:${meta.color};"><i class="${meta.icon}"></i></span>
+            <div>
+              <div class="settings-head-title">${esc(items[0].group_label)}</div>
+              ${meta.desc ? `<div class="settings-head-desc">${esc(meta.desc)}</div>` : ''}
+            </div>
+          </div>
+          <div class="d-flex align-items-center" style="gap:8px;">
+            <span class="badge badge-warning d-none settings-card-dirty-badge"><i class="fas fa-pen mr-1"></i>ยังไม่บันทึก</span>
+            <span class="badge badge-light border text-muted">${items.length} รายการ</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="settings-grid"></div>
+        </div>
+        <div class="settings-card-footer">
+          <div class="settings-footer-actions"></div>
+          <button type="button" class="btn btn-sm btn-primary btn-save-group"><i class="fas fa-save mr-1"></i>บันทึกกลุ่มนี้</button>
+        </div>
+      </div>
+    `);
+
+    const $grid = $card.find('.settings-grid');
     const $body = $card.find('.card-body');
+    const $footerActions = $card.find('.settings-footer-actions');
+
     for (const s of items) {
       const id = 'set-' + s.key;
+      const spanClass = (s.type === 'bool' || SETTINGS_FULL_WIDTH_KEYS.has(s.key)) ? ' span-2' : '';
+      const envHint = s.env ? `<div class="hint"><span class="settings-env-tag">${esc(s.env)}</span></div>` : '';
+      const searchText = `${s.label} ${s.key} ${s.env || ''} ${items[0].group_label}`.toLowerCase();
       let input;
+
       if (s.key === 'kiosk_logo_url') {
-        input = `<div class="form-group"><label for="${id}">${esc(s.label)}</label>
+        input = `<div class="form-group setting-field${spanClass}" data-search="${esc(searchText)}">
+          <label for="${id}">${esc(s.label)}</label>
           <div class="input-group input-group-sm">
             <input type="text" class="form-control" id="${id}" data-key="${s.key}" data-type="string" value="${esc(String(s.value))}">
             <div class="input-group-append"><button class="btn btn-outline-primary" type="button" id="btn-upload-kiosk-logo"><i class="fas fa-upload mr-1"></i>เลือกไฟล์</button></div>
           </div>
           <input type="file" id="kiosk-logo-file" accept="image/png,image/jpeg" class="d-none">
-          <div class="hint">รองรับ PNG/JPG ขนาดไม่เกิน 5 MB — อัปโหลดแล้วมีผลกับตู้เมื่อโหลดการตั้งค่ารอบถัดไป</div></div>`;
+          <div class="hint">รองรับ PNG/JPG ขนาดไม่เกิน 5 MB — อัปโหลดแล้วมีผลกับตู้เมื่อโหลดการตั้งค่ารอบถัดไป ${s.env ? `<span class="settings-env-tag ml-1">${esc(s.env)}</span>` : ''}</div>
+        </div>`;
       } else if (s.type === 'bool') {
-        input = `<div class="form-group">
-          <div class="custom-control custom-switch">
-            <input type="checkbox" class="custom-control-input setting-bool-switch" id="${id}" data-key="${s.key}" data-type="bool" ${s.value ? 'checked' : ''}>
-            <label class="custom-control-label" for="${id}" style="cursor:pointer;">${esc(s.label)} <span class="badge ${s.value ? 'badge-success' : 'badge-secondary'} ml-1 bool-state">${s.value ? 'เปิดใช้งาน' : 'ปิดใช้งาน'}</span></label>
+        input = `<div class="form-group setting-field span-2" data-search="${esc(searchText)}">
+          <div class="setting-switch-box">
+            <div class="setting-switch-meta">
+              <label class="setting-switch-title" for="${id}">${esc(s.label)}</label>
+              ${s.env ? `<div class="hint mt-1"><span class="settings-env-tag">${esc(s.env)}</span></div>` : ''}
+            </div>
+            <div class="setting-switch-ctrl">
+              <span class="badge ${s.value ? 'badge-success' : 'badge-secondary'} bool-state">${s.value ? 'เปิดใช้งาน' : 'ปิดใช้งาน'}</span>
+              <input type="checkbox" class="setting-bool-switch" id="${id}" data-key="${s.key}" data-type="bool" ${s.value ? 'checked' : ''}>
+            </div>
           </div>
-          ${s.env ? `<div class="hint">env: ${esc(s.env)}</div>` : ''}</div>`;
+        </div>`;
       } else if (s.key === 'kiosk_service_open' || s.key === 'kiosk_service_close') {
         const valStr = /^\d{2}:\d{2}$/.test(String(s.value || '').trim()) ? String(s.value).trim() : (s.key === 'kiosk_service_open' ? '05:00' : '20:00');
-        input = `<div class="form-group"><label for="${id}">${esc(s.label)}</label>
-          <input type="time" class="form-control form-control-sm" id="${id}" data-key="${s.key}" data-type="string" value="${esc(valStr)}" style="max-width:200px;">
-          ${s.env ? `<div class="hint">env: ${esc(s.env)}</div>` : ''}</div>`;
+        input = `<div class="form-group setting-field${spanClass}" data-search="${esc(searchText)}">
+          <label for="${id}">${esc(s.label)}</label>
+          <input type="time" class="form-control form-control-sm" id="${id}" data-key="${s.key}" data-type="string" value="${esc(valStr)}">
+          ${envHint}
+        </div>`;
       } else if (s.type === 'int') {
-        input = `<div class="form-group"><label for="${id}">${esc(s.label)}</label>
+        input = `<div class="form-group setting-field${spanClass}" data-search="${esc(searchText)}">
+          <label for="${id}">${esc(s.label)}</label>
           <input type="number" class="form-control form-control-sm" id="${id}" data-key="${s.key}" data-type="int" value="${s.value}">
-          ${s.env ? `<div class="hint">env: ${esc(s.env)}</div>` : ''}</div>`;
+          ${envHint}
+        </div>`;
       } else if (s.type === 'secret') {
-        const state = s.value === '__DEFAULT__' ? '<span class="badge badge-secondary secret-state">ใช้ค่าเริ่มต้น</span>' : '<span class="badge badge-info secret-state">ตั้งค่าแล้ว</span>';
-        input = `<div class="form-group"><label for="${id}">${esc(s.label)} ${state}</label>
+        const state = s.value === '__DEFAULT__'
+          ? '<span class="badge badge-secondary secret-state">ใช้ค่าเริ่มต้น</span>'
+          : '<span class="badge badge-info secret-state">ตั้งค่าแล้ว</span>';
+        input = `<div class="form-group setting-field${spanClass}" data-search="${esc(searchText)}">
+          <label for="${id}">${esc(s.label)} ${state}</label>
           <div class="input-group input-group-sm">
             <input type="password" class="form-control" id="${id}" data-key="${s.key}" data-type="secret" placeholder="เว้นว่าง = ไม่เปลี่ยนแปลง" autocomplete="new-password">
             <div class="input-group-append"><button class="btn btn-outline-secondary btn-reset-secret" data-key="${s.key}" type="button" title="กลับไปใช้ค่าเริ่มต้น">↺ ค่าเริ่มต้น</button></div>
           </div>
-          ${s.env ? `<div class="hint">env: ${esc(s.env)}</div>` : ''}</div>`;
+          ${envHint}
+        </div>`;
       } else if (s.key === 'queue_display_template') {
-        input = `<div class="form-group"><label for="${id}">${esc(s.label)}</label>
+        input = `<div class="form-group setting-field span-2" data-search="${esc(searchText)}">
+          <label for="${id}">${esc(s.label)}</label>
           <div class="d-flex flex-wrap align-items-center mb-2" style="gap:6px;">
-            <span class="text-muted" style="font-size:.8rem;">แทรกตัวแปร:</span>
+            <span class="text-muted" style="font-size:.78rem;">แทรกตัวแปร:</span>
             <button type="button" class="btn btn-xs btn-outline-primary btn-insert-qd-var" data-var="{clinic_code}">+ {clinic_code}</button>
             <button type="button" class="btn btn-xs btn-outline-info btn-insert-qd-var" data-var="{queue_type}">+ {queue_type}</button>
             <button type="button" class="btn btn-xs btn-outline-success btn-insert-qd-var" data-var="{queue_seq}">+ {queue_seq}</button>
@@ -2496,15 +2913,19 @@ async function loadSettings() {
             <button type="button" class="btn btn-xs btn-outline-dark ml-auto" id="btn-reset-qd-template"><i class="fas fa-undo mr-1"></i>ค่าเริ่มต้น</button>
           </div>
           <input type="text" class="form-control form-control-sm qd-live-input" id="${id}" data-key="${s.key}" data-type="string" value="${esc(String(s.value))}">
-          <div class="hint">ตัวอย่าง: <code>{clinic_code}-{queue_type}-{queue_seq}</code> → <b>O1-S09-001</b></div></div>`;
+          <div class="hint">ตัวอย่าง: <code>{clinic_code}-{queue_type}-{queue_seq}</code> → <b>O1-S09-001</b></div>
+        </div>`;
       } else if (s.key === 'queue_display_clinic_map') {
-        input = `<div class="form-group"><label for="${id}">${esc(s.label)}</label>
+        input = `<div class="form-group setting-field span-2" data-search="${esc(searchText)}">
+          <label for="${id}">${esc(s.label)}</label>
           <textarea class="form-control form-control-sm qd-live-input" id="${id}" data-key="${s.key}" data-type="string" rows="4" placeholder="10100=O1&#10;M0100=M1&#10;E0100=E1" style="font-family:Consolas,monospace; line-height:1.5;">${esc(String(s.value))}</textarea>
-          <div class="hint">ระบุ 1 บรรทัดต่อคลินิก รูปแบบ <code>รหัสคลินิก=ตัวย่อ</code> (เช่น <code>10100=O1</code>) — คลินิกที่ไม่ระบุจะใช้ค่าเริ่มต้นหรือดึงตัวย่อจากคิวเดิมอัตโนมัติ</div></div>`;
+          <div class="hint">ระบุ 1 บรรทัดต่อคลินิก รูปแบบ <code>รหัสคลินิก=ตัวย่อ</code> (เช่น <code>10100=O1</code>) — คลินิกที่ไม่ระบุจะใช้ค่าเริ่มต้นหรือดึงตัวย่อจากคิวเดิมอัตโนมัติ</div>
+        </div>`;
       } else if (s.key === 'hislot_early_alert_message') {
-        input = `<div class="form-group"><label for="${id}">${esc(s.label)}</label>
+        input = `<div class="form-group setting-field span-2" data-search="${esc(searchText)}">
+          <label for="${id}">${esc(s.label)}</label>
           <div class="d-flex flex-wrap align-items-center mb-2" style="gap:6px;">
-            <span class="text-muted" style="font-size:.8rem;">แทรกตัวแปร:</span>
+            <span class="text-muted" style="font-size:.78rem;">แทรกตัวแปร:</span>
             <button type="button" class="btn btn-xs btn-outline-info btn-insert-slot-var" data-var="{first_item}">+ {first_item}</button>
             <button type="button" class="btn btn-xs btn-outline-danger btn-insert-slot-var" data-var="{open_time}">+ {open_time}</button>
             <button type="button" class="btn btn-xs btn-outline-warning btn-insert-slot-var" data-var="{before_min}">+ {before_min}</button>
@@ -2512,44 +2933,52 @@ async function loadSettings() {
             <button type="button" class="btn btn-xs btn-outline-dark ml-auto" id="btn-reset-slot-alert-msg"><i class="fas fa-undo mr-1"></i>ข้อความเริ่มต้น</button>
           </div>
           <textarea class="form-control form-control-sm" id="${id}" data-key="${s.key}" data-type="string" rows="5" style="line-height:1.6;">${esc(String(s.value))}</textarea>
-          <div class="hint">กด Enter เพื่อขึ้นบรรทัดใหม่ได้ตามต้องการ${s.env ? ` • env: ${esc(s.env)}` : ''}</div></div>`;
+          <div class="hint">กด Enter เพื่อขึ้นบรรทัดใหม่ได้ตามต้องการ ${s.env ? `<span class="settings-env-tag ml-1">${esc(s.env)}</span>` : ''}</div>
+        </div>`;
       } else if (s.key === 'hislot_early_alert_align') {
         const curAlign = ['left', 'center', 'right'].includes(String(s.value)) ? String(s.value) : 'center';
-        input = `<div class="form-group"><label for="${id}">${esc(s.label)}</label>
+        input = `<div class="form-group setting-field${spanClass}" data-search="${esc(searchText)}">
+          <label for="${id}">${esc(s.label)}</label>
           <input type="hidden" id="${id}" data-key="${s.key}" data-type="string" value="${esc(curAlign)}">
-          <div class="btn-group btn-group-sm d-block" role="group" id="slot-align-group">
-            <button type="button" class="btn ${curAlign === 'left' ? 'btn-primary' : 'btn-outline-secondary'} btn-slot-align" data-align="left"><i class="fas fa-align-left mr-1"></i>ชิดซ้าย</button>
-            <button type="button" class="btn ${curAlign === 'center' ? 'btn-primary' : 'btn-outline-secondary'} btn-slot-align" data-align="center"><i class="fas fa-align-center mr-1"></i>กึ่งกลาง</button>
-            <button type="button" class="btn ${curAlign === 'right' ? 'btn-primary' : 'btn-outline-secondary'} btn-slot-align" data-align="right"><i class="fas fa-align-right mr-1"></i>ชิดขวา</button>
-          </div></div>`;
+          <div class="btn-group btn-group-sm d-flex" role="group" id="slot-align-group">
+            <button type="button" class="btn flex-fill ${curAlign === 'left' ? 'btn-primary' : 'btn-outline-secondary'} btn-slot-align" data-align="left"><i class="fas fa-align-left mr-1"></i>ชิดซ้าย</button>
+            <button type="button" class="btn flex-fill ${curAlign === 'center' ? 'btn-primary' : 'btn-outline-secondary'} btn-slot-align" data-align="center"><i class="fas fa-align-center mr-1"></i>กึ่งกลาง</button>
+            <button type="button" class="btn flex-fill ${curAlign === 'right' ? 'btn-primary' : 'btn-outline-secondary'} btn-slot-align" data-align="right"><i class="fas fa-align-right mr-1"></i>ชิดขวา</button>
+          </div>
+        </div>`;
       } else if (s.type === 'string' && Array.isArray(s.options) && s.options.length > 0) {
         const opts = s.options.map(o => `<option value="${esc(o)}" ${String(s.value) === o ? 'selected' : ''}>${esc(o)}</option>`).join('');
-        input = `<div class="form-group"><label for="${id}">${esc(s.label)}</label>
+        input = `<div class="form-group setting-field${spanClass}" data-search="${esc(searchText)}">
+          <label for="${id}">${esc(s.label)}</label>
           <select class="form-control form-control-sm" id="${id}" data-key="${s.key}" data-type="string">${opts}</select>
-          ${s.env ? `<div class="hint">env: ${esc(s.env)}</div>` : ''}</div>`;
+          ${envHint}
+        </div>`;
       } else {
-        input = `<div class="form-group"><label for="${id}">${esc(s.label)}</label>
+        input = `<div class="form-group setting-field${spanClass}" data-search="${esc(searchText)}">
+          <label for="${id}">${esc(s.label)}</label>
           <input type="text" class="form-control form-control-sm" id="${id}" data-key="${s.key}" data-type="string" value="${esc(String(s.value))}">
-          ${s.env ? `<div class="hint">env: ${esc(s.env)}</div>` : ''}</div>`;
+          ${envHint}
+        </div>`;
       }
-      $body.append(input);
+      $grid.append(input);
     }
-    // ปุ่มพิเศษ
+
+    // ปุ่มพิเศษใน Footer ด้านซ้าย
     if (group === 'line_notify') {
-      $body.append(`<button class="btn btn-sm btn-outline-success mt-2" id="btn-test-line"><i class="fab fa-line mr-1"></i>ทดสอบส่ง LINE Notify</button>`);
+      $footerActions.append(`<button type="button" class="btn btn-sm btn-outline-success" id="btn-test-line"><i class="fab fa-line mr-1"></i>ทดสอบส่ง LINE Notify</button>`);
     }
     if (group === 'minio') {
-      $body.append(`<button class="btn btn-sm btn-outline-success mt-2" id="btn-test-minio"><i class="fas fa-server mr-1"></i>ทดสอบการเชื่อมต่อ MinIO</button>`);
+      $footerActions.append(`<button type="button" class="btn btn-sm btn-outline-success" id="btn-test-minio"><i class="fas fa-server mr-1"></i>ทดสอบการเชื่อมต่อ MinIO</button>`);
     }
     if (group === 'hospital') {
-      $body.append(`<a href="#slides" class="btn btn-sm btn-outline-primary mt-2"><i class="fas fa-images mr-1"></i>จัดการรูปสไลด์หน้าตู้ + พรีวิว</a>`);
+      $footerActions.append(`<a href="#slides" class="btn btn-sm btn-outline-primary"><i class="fas fa-images mr-1"></i>จัดการรูปสไลด์หน้าตู้ + พรีวิว</a>`);
     }
     if (group === 'queue_display') {
       $body.find('input, textarea, select').addClass('qd-live-input');
       $body.append(`
         <div class="mt-3 p-3 rounded border" style="background:#f8fafc;">
           <div class="d-flex justify-content-between align-items-center mb-2">
-            <span class="font-weight-bold text-primary" style="font-size:.9rem;"><i class="fas fa-eye mr-1"></i>พรีวิวตัวอย่างการแสดงผลบนบัตรคิว (อัปเดตทันที)</span>
+            <span class="font-weight-bold text-primary" style="font-size:.88rem;"><i class="fas fa-eye mr-1"></i>พรีวิวตัวอย่างการแสดงผลบนบัตรคิว (อัปเดตทันที)</span>
             <span id="qd-preview-status" class="badge badge-secondary">ปิดใช้งาน</span>
           </div>
           <div class="row text-center">
@@ -2582,16 +3011,68 @@ async function loadSettings() {
       `);
     }
     if (group === 'queue_pdf') {
-      $body.append(`<button class="btn btn-sm btn-outline-warning mt-2" type="button" id="btn-preview-slot-alert"><i class="fas fa-bell mr-1"></i>พรีวิว Alert แจ้งเตือนนัด Slot</button>`);
+      $footerActions.append(`<button class="btn btn-sm btn-outline-warning" type="button" id="btn-preview-slot-alert"><i class="fas fa-bell mr-1"></i>พรีวิว Alert แจ้งเตือนนัด Slot</button>`);
     }
-    $body.append(`<button class="btn btn-sm btn-primary mt-2 float-right btn-save-group">บันทึกกลุ่มนี้</button>`);
+
     $card.data('group', group);
-    $c.append($card);
+    $main.append($card);
   }
+
+  $main.append(`<div id="settings-empty-search" class="settings-empty-search d-none">
+    <i class="fas fa-search mb-2" style="font-size:1.5rem; opacity:.45;"></i>
+    <div class="font-weight-bold">ไม่พบการตั้งค่าที่ตรงกับคำค้นหา</div>
+    <div class="small mt-1">ลองเปลี่ยนคำค้นหา หรือกดเลือกหมวดหมู่จากแถบด้านซ้าย</div>
+  </div>`);
+
+  function applySettingsFilter() {
+    const q = String($('#settings-search').val() || '').trim().toLowerCase();
+    let visibleCards = 0;
+
+    $main.find('.settings-group').each(function () {
+      const $card = $(this);
+      const grp = $card.data('group');
+      if (q) {
+        let matchedFields = 0;
+        $card.find('.setting-field').each(function () {
+          const hit = String($(this).data('search') || '').includes(q);
+          $(this).toggle(hit);
+          if (hit) matchedFields++;
+        });
+        $card.toggle(matchedFields > 0);
+        if (matchedFields > 0) visibleCards++;
+      } else {
+        $card.find('.setting-field').show();
+        const show = (activeSettingsGroup === '__ALL__' || activeSettingsGroup === grp);
+        $card.toggle(show);
+        if (show) visibleCards++;
+      }
+    });
+
+    $('#settings-empty-search').toggleClass('d-none', visibleCards > 0);
+  }
+
+  $nav.on('click', '.settings-nav-item', function () {
+    activeSettingsGroup = $(this).data('group');
+    $nav.find('.settings-nav-item').removeClass('active');
+    $(this).addClass('active');
+    $('#settings-search').val('');
+    applySettingsFilter();
+  });
+
+  $('#settings-search').on('input', applySettingsFilter);
+  applySettingsFilter();
+
+  // แสดงสถานะเมื่อมีการแก้ไขค่าในกลุ่ม
+  $main.on('input change', 'input[data-key], select[data-key], textarea[data-key]', function () {
+    const $card = $(this).closest('.settings-group');
+    const grp = $card.data('group');
+    $card.find('.settings-card-dirty-badge').removeClass('d-none');
+    $nav.find(`.settings-nav-item[data-group="${grp}"]`).addClass('is-dirty');
+  });
 
   $('.setting-bool-switch').off('change').on('change', function () {
     const on = $(this).is(':checked');
-    const $badge = $(this).closest('.custom-switch').find('.bool-state');
+    const $badge = $(this).closest('.setting-switch-ctrl').find('.bool-state');
     $badge.toggleClass('badge-success', on).toggleClass('badge-secondary', !on).text(on ? 'เปิดใช้งาน' : 'ปิดใช้งาน');
   });
 
