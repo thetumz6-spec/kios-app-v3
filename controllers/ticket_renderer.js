@@ -20,6 +20,7 @@ const fs = require('fs');
 const PDFDocument = require('pdfkit-table');
 const QRCode = require('qrcode');
 const settings = require('./settings');
+const { formatQueueDisplay } = require('./queue_display');
 
 const APP_ROOT = path.join(__dirname, '..');
 const FONT_PATH = path.join(APP_ROOT, 'fonts', 'THSarabun Bold.ttf');
@@ -32,6 +33,18 @@ function buildParams(body) {
   const vnStr = str(b.vn);
   const trackBaseUrl = settings.getStr('queue_qr_track_url') || 'https://www.warin.go.th/myQ/index.html';
   const myqUrl = trackBaseUrl ? (vnStr ? `${trackBaseUrl}?vn=${vnStr}#${vnStr}` : trackBaseUrl) : '';
+  const qDisp = b.queueDisplay !== undefined
+    ? {
+        text: str(b.queueDisplay),
+        code: str(b.queueDisplayCode || b.queueDisplay),
+        fontSize: Number(b.queueDisplayFontSize) || Number(settings.get('queue_display_font_size')) || 56,
+        parts: {
+          clinic_code: str(b.queue_clinic_code),
+          queue_type: str(b.queue_type),
+          queue_seq: str(b.queue_seq),
+        },
+      }
+    : formatQueueDisplay(b);
   return {
     vn: vnStr,
     hn: str(b.hn),
@@ -41,6 +54,10 @@ function buildParams(body) {
     age: str(b.age),
     pttype: str(b.pttype),
     queueNumber: str(b.queueNumber),
+    queueDisplay: str(qDisp && qDisp.text),
+    queue_clinic_code: str(qDisp && qDisp.parts && qDisp.parts.clinic_code),
+    queue_type: str(qDisp && qDisp.parts && qDisp.parts.queue_type),
+    queue_seq: str(qDisp && qDisp.parts && qDisp.parts.queue_seq),
     authencode: str(b.authencode),
     datetime: str(b.datetime),
     kios_name: str(b.kios_name),
@@ -276,6 +293,12 @@ async function renderTicketPdf(layout, body) {
         .sort((a, b) => (a.z - b.z) || (a.idx - b.idx))
         .map(item => item.el);
 
+      const hasExplicitQueueDisplay = orderedEls.some(
+        el => el && el.type === 'text' && String(el.content || '').includes('{queueDisplay}')
+      );
+      let autoQueueDisplayDrawn = false;
+      const autoSubFontSize = Number(body && body.queueDisplayFontSize) || Number(settings.get('queue_display_font_size')) || 56;
+
       for (const el of orderedEls) {
         switch (el.type) {
           case 'logo': {
@@ -309,6 +332,24 @@ async function renderTicketPdf(layout, body) {
                .fontSize(num(el.fontSize, 60))
                .fillColor(el.color || 'black')
                .text(rendered, num(el.x, 110), num(el.y, 110), textOpts);
+            // ถ้าเปิดแสดงรหัสคิวเสริมและ layout ยังไม่ได้วาง {queueDisplay} เอง ให้แสดงด้านล่างเล็กลงต่อจาก {queueNumber}/{slot_time}
+            if (
+              !hasExplicitQueueDisplay &&
+              !autoQueueDisplayDrawn &&
+              params.queueDisplay &&
+              (String(el.content || '').includes('{queueNumber}') || String(el.content || '').includes('{slot_time}'))
+            ) {
+              autoQueueDisplayDrawn = true;
+              const mainH = doc.heightOfString(rendered || ' ', { width: textOpts.width });
+              const subSize = Math.min(autoSubFontSize, Math.max(20, Math.round(num(el.fontSize, 60) * 0.65)));
+              doc.font(FONT_PATH)
+                 .fontSize(subSize)
+                 .fillColor(el.color || 'black')
+                 .text(params.queueDisplay, num(el.x, 110), num(el.y, 110) + mainH - 4, {
+                   width: textOpts.width,
+                   align: el.align || 'center',
+                 });
+            }
             doc.fillColor('black');
             break;
           }
@@ -379,11 +420,13 @@ function sampleBody() {
     datetime: '16 ตุลาคม 2026 14:30',
     kios_name: 'KIOS_1',
     hospname: 'โรงพยาบาลวารินชำราบ',
+    cln: '10100',
     clnname: 'จุดบริการผู้ป่วยนอกตึก 1',
     slot_id: '36',
     slot_no: '1',
     slot_type: 'ประเภท: นัดตามเวลา (SLOT)',
     slot_time: sampleSlotTime,
+    slot_clinic_time: '09:00 น.',
     slot_register_time: sampleRegisterTime,
     slot_other_items: '- 07:00 น. ตรวจแล๊ป (2 รายการ): CBC, CREATININE\n- 08:00 น. X-RAY (1 รายการ): CHEST PA\n- 09:00 น. อายุรกรรม',
     slot_note: 'กรุณามาตรงเวลานัดหมาย',

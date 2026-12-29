@@ -34,6 +34,7 @@ fastify.register(require('@fastify/static'), {
 const { PDF_queue } = require('./controllers/queue');
 const { PDF_queue30 } = require('./controllers/queue_30');
 const { PDF_hislot, resolveHislotInfo, evaluateRegisterWindow } = require('./controllers/queue_hislot');
+const { resolveQueueDisplay } = require('./controllers/queue_display');
 const { notify_queue } = require('./controllers/queue_notify');
 const { notify_dm } = require('./controllers/dm_notify');
 const { notify_massage } = require('./controllers/massage_notify');
@@ -78,26 +79,33 @@ fastify.post('/getpdf/:filename', async (request, reply) => {
       case 'queue': {
         // ตรวจสอบจาก oapp.slot_id — ถ้าเป็นนัดแบบ Hislot ใช้ฟอร์มพิมพ์ Hislot อัตโนมัติ
         const slotInfo = await resolveHislotInfo(body);
-        const notifyBody = (slotInfo && slotInfo.is_slot) ? { ...body, ...slotInfo } : body;
+        const baseBody = (slotInfo && slotInfo.is_slot) ? { ...body, ...slotInfo } : body;
+        const qDisplay = await resolveQueueDisplay(baseBody);
+        const notifyBody = { ...baseBody, ...qDisplay };
         if (slotInfo && slotInfo.is_slot) {
           buffer = await PDF_hislot(notifyBody);
         } else {
-          buffer = await PDF_queue(body);       // ✅ รอสร้าง PDF
+          buffer = await PDF_queue(notifyBody);       // ✅ รอสร้าง PDF
         }
         await notify_queue(notifyBody);         // ✅ รอส่ง notify
         break;
       }
       case 'hislot': {
         const slotInfo = await resolveHislotInfo(body);
-        const hislotBody = slotInfo ? { ...body, ...slotInfo } : body;
+        const baseHislot = slotInfo ? { ...body, ...slotInfo } : body;
+        const qDisplay = await resolveQueueDisplay(baseHislot);
+        const hislotBody = { ...baseHislot, ...qDisplay };
         buffer = await PDF_hislot(hislotBody);
         await notify_queue(hislotBody);
         break;
       }
-      case 'queue30':
-        buffer = await PDF_queue30(body);       // ✅ รอสร้าง PDF
-        await notify_queue(body);             // ✅ รอส่ง notify
+      case 'queue30': {
+        const qDisplay = await resolveQueueDisplay(body);
+        const body30 = { ...body, ...qDisplay };
+        buffer = await PDF_queue30(body30);       // ✅ รอสร้าง PDF
+        await notify_queue(body30);             // ✅ รอส่ง notify
         break;
+      }
       default:
         return reply.status(400).send({ error: 'Unknown PDF type' });
     }

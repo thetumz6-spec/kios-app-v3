@@ -3,6 +3,7 @@ const QRCode = require('qrcode');
 const moment = require('moment-timezone');
 const { db_ } = require('./db_config');
 const settings = require('./settings');
+const { formatQueueDisplay } = require('./queue_display');
 const { getSavedLayout, renderTicketPdf, generateQrBuffer } = require('./ticket_renderer');
 
 /*=========================== Helpers ===========================*/
@@ -488,7 +489,18 @@ async function PDF_hislot(body) {
 
       doc.roundedRect(PAD_X, y, CONTENT_W, slotBoxH, 14).lineWidth(3).strokeColor('black').stroke();
       doc.text(slotTime, PAD_X + 20, y + 10, { width: slotInnerW, align: 'center' });
-      y += slotBoxH + 10;
+      y += slotBoxH + 8;
+
+      const qDisp = enriched.queueDisplay !== undefined
+        ? { text: String(enriched.queueDisplay || '').trim(), fontSize: Number(enriched.queueDisplayFontSize) || 56 }
+        : formatQueueDisplay(enriched);
+      if (qDisp && qDisp.text) {
+        const subFontMax = Math.min(qDisp.fontSize || 56, 52);
+        const subFont = fitFontSize(qDisp.text, CONTENT_W, subFontMax, 28);
+        y = drawCentered(qDisp.text, y, subFont) + 6;
+      } else {
+        y += 2;
+      }
 
       /* ---- 4. ข้อมูล Authen / วันที่ / ตู้ KIOS ---- */
       const authenText = `เลข Authen ${authencode}`;

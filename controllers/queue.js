@@ -2,6 +2,7 @@ const { PDFpath_ } = require('./db_config');
 const PDFDocument = require("pdfkit-table");
 const QRCode = require('qrcode');
 const settings = require('./settings');
+const { formatQueueDisplay } = require('./queue_display');
 const { getSavedLayout, renderTicketPdf, generateQrBuffer } = require('./ticket_renderer');
 
 async function PDF_queue(body) {
@@ -72,7 +73,16 @@ async function PDF_queue(body) {
       doc.font('./fonts/THSarabun Bold.ttf').fontSize(60).text(pttype, { width: 650, align: 'center' });
       doc.moveUp(0.5);
       doc.font('./fonts/THSarabun Bold.ttf').fontSize(150).text(queueNumber, { width: 650, align: 'center' });
-      doc.moveUp(0.2);
+      const qDisp = body.queueDisplay !== undefined
+        ? { text: String(body.queueDisplay || '').trim(), fontSize: Number(body.queueDisplayFontSize) || 56 }
+        : formatQueueDisplay(body);
+      if (qDisp && qDisp.text) {
+        doc.moveUp(0.35);
+        doc.font('./fonts/THSarabun Bold.ttf').fontSize(qDisp.fontSize || 56).text(qDisp.text, { width: 650, align: 'center' });
+        doc.moveUp(0.05);
+      } else {
+        doc.moveUp(0.2);
+      }
       doc.font('./fonts/THSarabun Bold.ttf').fontSize(60).text(`เลข Authen ${authencode}`, { width: 650, align: 'center' });
       doc.moveUp(0.10);
       doc.font('./fonts/THSarabun Bold.ttf').fontSize(45).text(`วันที่ ${datetime} น.`, { width: 650, align: 'center' });

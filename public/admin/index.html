@@ -2480,6 +2480,22 @@ async function loadSettings() {
             <div class="input-group-append"><button class="btn btn-outline-secondary btn-reset-secret" data-key="${s.key}" type="button" title="กลับไปใช้ค่าเริ่มต้น">↺ ค่าเริ่มต้น</button></div>
           </div>
           ${s.env ? `<div class="hint">env: ${esc(s.env)}</div>` : ''}</div>`;
+      } else if (s.key === 'queue_display_template') {
+        input = `<div class="form-group"><label for="${id}">${esc(s.label)}</label>
+          <div class="d-flex flex-wrap align-items-center mb-2" style="gap:6px;">
+            <span class="text-muted" style="font-size:.8rem;">แทรกตัวแปร:</span>
+            <button type="button" class="btn btn-xs btn-outline-primary btn-insert-qd-var" data-var="{clinic_code}">+ {clinic_code}</button>
+            <button type="button" class="btn btn-xs btn-outline-info btn-insert-qd-var" data-var="{queue_type}">+ {queue_type}</button>
+            <button type="button" class="btn btn-xs btn-outline-success btn-insert-qd-var" data-var="{queue_seq}">+ {queue_seq}</button>
+            <button type="button" class="btn btn-xs btn-outline-secondary btn-insert-qd-var" data-var="{queue_raw}">+ {queue_raw}</button>
+            <button type="button" class="btn btn-xs btn-outline-dark ml-auto" id="btn-reset-qd-template"><i class="fas fa-undo mr-1"></i>ค่าเริ่มต้น</button>
+          </div>
+          <input type="text" class="form-control form-control-sm qd-live-input" id="${id}" data-key="${s.key}" data-type="string" value="${esc(String(s.value))}">
+          <div class="hint">ตัวอย่าง: <code>{clinic_code}-{queue_type}-{queue_seq}</code> → <b>O1-S09-001</b></div></div>`;
+      } else if (s.key === 'queue_display_clinic_map') {
+        input = `<div class="form-group"><label for="${id}">${esc(s.label)}</label>
+          <textarea class="form-control form-control-sm qd-live-input" id="${id}" data-key="${s.key}" data-type="string" rows="4" placeholder="10100=O1&#10;M0100=M1&#10;E0100=E1" style="font-family:Consolas,monospace; line-height:1.5;">${esc(String(s.value))}</textarea>
+          <div class="hint">ระบุ 1 บรรทัดต่อคลินิก รูปแบบ <code>รหัสคลินิก=ตัวย่อ</code> (เช่น <code>10100=O1</code>) — คลินิกที่ไม่ระบุจะใช้ค่าเริ่มต้นหรือดึงตัวย่อจากคิวเดิมอัตโนมัติ</div></div>`;
       } else if (s.key === 'hislot_early_alert_message') {
         input = `<div class="form-group"><label for="${id}">${esc(s.label)}</label>
           <div class="d-flex flex-wrap align-items-center mb-2" style="gap:6px;">
@@ -2523,6 +2539,43 @@ async function loadSettings() {
     if (group === 'hospital') {
       $body.append(`<a href="#slides" class="btn btn-sm btn-outline-primary mt-2"><i class="fas fa-images mr-1"></i>จัดการรูปสไลด์หน้าตู้ + พรีวิว</a>`);
     }
+    if (group === 'queue_display') {
+      $body.find('input, textarea, select').addClass('qd-live-input');
+      $body.append(`
+        <div class="mt-3 p-3 rounded border" style="background:#f8fafc;">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="font-weight-bold text-primary" style="font-size:.9rem;"><i class="fas fa-eye mr-1"></i>พรีวิวตัวอย่างการแสดงผลบนบัตรคิว (อัปเดตทันที)</span>
+            <span id="qd-preview-status" class="badge badge-secondary">ปิดใช้งาน</span>
+          </div>
+          <div class="row text-center">
+            <div class="col-md-4 mb-2 mb-md-0">
+              <div class="p-2 bg-white rounded border">
+                <div class="small text-muted mb-1">Walk-in / ปกติ (cln: 10100)</div>
+                <div style="font-size:2rem; font-weight:800; line-height:1.05; color:#111;">E-47</div>
+                <div id="qd-prev-walkin" style="font-size:1rem; font-weight:700; color:#334155; margin-top:2px;">-</div>
+              </div>
+            </div>
+            <div class="col-md-4 mb-2 mb-md-0">
+              <div class="p-2 bg-white rounded border">
+                <div class="small text-muted mb-1">มาตามนัดปกติ (cln: M0100)</div>
+                <div style="font-size:2rem; font-weight:800; line-height:1.05; color:#111;">M-12</div>
+                <div id="qd-prev-fu" style="font-size:1rem; font-weight:700; color:#334155; margin-top:2px;">-</div>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="p-2 bg-white rounded border">
+                <div class="small text-muted mb-1">นัด Slot 09:00 น. (cln: 10100)</div>
+                <div style="font-size:1.55rem; font-weight:800; line-height:1.15; color:#111; border:2px solid #111; border-radius:6px; padding:2px 6px;">09:00 น.</div>
+                <div id="qd-prev-slot" style="font-size:1rem; font-weight:700; color:#334155; margin-top:4px;">-</div>
+              </div>
+            </div>
+          </div>
+          <div class="small text-muted mt-2">
+            * แยกเลขลำดับท้ายสุดจากคิวเดิมของ Q4U/hi7 (เช่น <code>E-47</code> → <code>047</code>, <code>1-1-1</code> → <code>001</code>) แล้วแสดงด้านล่างเล็กลงต่อจากคิวเดิมทุกบัตร (บัตรปกติ, บัตร 30 บาท, บัตรนัด Hislot)
+          </div>
+        </div>
+      `);
+    }
     if (group === 'queue_pdf') {
       $body.append(`<button class="btn btn-sm btn-outline-warning mt-2" type="button" id="btn-preview-slot-alert"><i class="fas fa-bell mr-1"></i>พรีวิว Alert แจ้งเตือนนัด Slot</button>`);
     }
@@ -2536,6 +2589,72 @@ async function loadSettings() {
     const $badge = $(this).closest('.custom-switch').find('.bool-state');
     $badge.toggleClass('badge-success', on).toggleClass('badge-secondary', !on).text(on ? 'เปิดใช้งาน' : 'ปิดใช้งาน');
   });
+
+  function updateQueueDisplayPreview() {
+    if (!document.getElementById('qd-preview-status')) return;
+    const enabled = $('#set-queue_display_enabled').is(':checked');
+    const tpl = String($('#set-queue_display_template').val() || '{clinic_code}-{queue_type}-{queue_seq}');
+    const prefixLabel = String($('#set-queue_display_prefix_label').val() || '').trim();
+    const mapRaw = String($('#set-queue_display_clinic_map').val() || '');
+    const clinicDefault = String($('#set-queue_display_clinic_default').val() || '').trim();
+    const typeWalkin = String($('#set-queue_display_type_walkin').val() || 'W').trim();
+    const typeFu = String($('#set-queue_display_type_fu').val() || 'F').trim();
+    const typeSlot = String($('#set-queue_display_type_slot').val() || 'S{slot_hour}').trim();
+    const pad = Math.max(1, Math.min(8, parseInt($('#set-queue_display_seq_pad').val(), 10) || 3));
+    const fontSize = Math.max(18, Math.min(120, parseInt($('#set-queue_display_font_size').val(), 10) || 56));
+
+    $('#qd-preview-status')
+      .toggleClass('badge-success', enabled)
+      .toggleClass('badge-secondary', !enabled)
+      .text(enabled ? `เปิดใช้งาน (ฟอนต์ ${fontSize} pt)` : 'ปิดใช้งาน');
+
+    const clinicMap = {};
+    mapRaw.split(/[\r\n,;]+/).forEach(line => {
+      const m = line.trim().match(/^([^=:]+?)\s*[=:]\s*(.+)$/);
+      if (m) { clinicMap[m[1].trim()] = m[2].trim(); clinicMap[m[1].trim().toUpperCase()] = m[2].trim(); }
+    });
+
+    const renderSample = ({ cln, queueRaw, mode, slotHour, slotNo }) => {
+      if (!enabled) return '(ไม่แสดง)';
+      let cc = clinicMap[cln] || clinicMap[cln.toUpperCase()] || clinicDefault || '';
+      if (!cc) {
+        const dash = queueRaw.indexOf('-');
+        cc = dash > 0 ? queueRaw.slice(0, dash) : cln.slice(0, 2).toUpperCase();
+      }
+      const qt = mode === 'slot'
+        ? typeSlot.replace(/\{slot_hour\}/g, slotHour || '09').replace(/\{slot_no\}/g, slotNo || '1')
+        : (mode === 'fu' ? typeFu : typeWalkin);
+      const numM = queueRaw.match(/(\d+)\s*$/);
+      const seq = numM ? String(parseInt(numM[1], 10)).padStart(pad, '0') : '';
+      const vars = { clinic_code: cc, queue_type: qt, queue_seq: seq, queue_raw: queueRaw, cln, slot_hour: slotHour || '', slot_no: slotNo || '' };
+      const code = tpl.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m))
+        .replace(/-{2,}/g, '-').replace(/^-+|-+$/g, '').trim();
+      return code ? (prefixLabel ? `${prefixLabel} ${code}` : code) : '(ว่าง)';
+    };
+
+    const previewPx = Math.max(12, Math.min(24, Math.round(fontSize * 0.28)));
+    $('#qd-prev-walkin').css('font-size', previewPx + 'px').text(renderSample({ cln: '10100', queueRaw: 'E-47', mode: 'walkin' }));
+    $('#qd-prev-fu').css('font-size', previewPx + 'px').text(renderSample({ cln: 'M0100', queueRaw: 'M-12', mode: 'fu' }));
+    $('#qd-prev-slot').css('font-size', previewPx + 'px').text(renderSample({ cln: '10100', queueRaw: '1-1-1', mode: 'slot', slotHour: '09', slotNo: '1' }));
+  }
+
+  $('.qd-live-input').off('input change').on('input change', updateQueueDisplayPreview);
+  $('.btn-insert-qd-var').off('click').on('click', function () {
+    const tok = $(this).data('var');
+    const el = document.getElementById('set-queue_display_template');
+    if (!el) return;
+    const start = el.selectionStart ?? el.value.length;
+    const end = el.selectionEnd ?? el.value.length;
+    el.value = el.value.slice(0, start) + tok + el.value.slice(end);
+    el.focus();
+    el.selectionStart = el.selectionEnd = start + tok.length;
+    updateQueueDisplayPreview();
+  });
+  $('#btn-reset-qd-template').off('click').on('click', function () {
+    $('#set-queue_display_template').val('{clinic_code}-{queue_type}-{queue_seq}');
+    updateQueueDisplayPreview();
+  });
+  updateQueueDisplayPreview();
 
   $('.btn-reset-secret').on('click', function () {
     const key = $(this).data('key');
@@ -3039,7 +3158,7 @@ $(document).on('click', '.qg-reset-run', async function () {
 /*==================== Ticket Designer (ออกแบบบัตรคิว) ====================*/
 const DESIGNER = (() => {
   const SCALE = 0.5;
-  const PARAMS = ['vn','hn','cid','fullname','sex','age','pttype','queueNumber','authencode','datetime','kios_name','hospname','clnname','hosp_name','queue30_note1','queue30_note2','slot_type','slot_time','slot_register_time','slot_other_items','slot_other_items_block','slot_note','slot_id','slot_no','myq_url','today'];
+  const PARAMS = ['vn','hn','cid','fullname','sex','age','pttype','queueNumber','queueDisplay','queue_clinic_code','queue_type','queue_seq','authencode','datetime','kios_name','hospname','clnname','hosp_name','queue30_note1','queue30_note2','slot_type','slot_time','slot_register_time','slot_other_items','slot_other_items_block','slot_note','slot_id','slot_no','myq_url','today'];
   let type = 'queue';
   let layout = null;        // { enabled, elements: [...] }
   let sel = new Set();      // multi-select: index ของ element ที่เลือก

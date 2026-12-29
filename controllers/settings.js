@@ -46,6 +46,18 @@ const CATALOG = [
   { key: 'queue_system_mode',      group: 'queue_system', label: 'ระบบคิวที่ใช้ (q4u / hi7)',             type: 'string', options: ['q4u', 'hi7'], default: 'q4u', env: 'QUEUE_SYSTEM_MODE' },
   { key: 'hi7_queue_type_default', group: 'queue_system', label: 'ประเภทคิวเริ่มต้น hi7 (priority_id)',   type: 'int',    default: 1, env: 'HI7_QUEUE_TYPE_DEFAULT' },
 
+  // ---- Queue display format (รหัสคิวเสริมใต้เลขคิวเดิม เช่น O1-S09-001) ----
+  { key: 'queue_display_enabled',        group: 'queue_display', label: 'เปิดแสดงรหัสคิวรูปแบบใหม่ (แสดงด้านล่าง เล็กลง ต่อจากคิวเดิม)', type: 'bool', default: false, env: 'QUEUE_DISPLAY_ENABLED' },
+  { key: 'queue_display_template',       group: 'queue_display', label: 'รูปแบบการแสดงรหัสคิว (Template)', type: 'string', default: '{clinic_code}-{queue_type}-{queue_seq}', env: 'QUEUE_DISPLAY_TEMPLATE' },
+  { key: 'queue_display_prefix_label',   group: 'queue_display', label: 'ข้อความนำหน้า (ไม่บังคับ เช่น รหัสคิว:)', type: 'string', default: '', env: 'QUEUE_DISPLAY_PREFIX_LABEL' },
+  { key: 'queue_display_clinic_map',     group: 'queue_display', label: 'Mapping รหัสคลินิก (1 บรรทัดต่อคลินิก เช่น 10100=O1)', type: 'string', default: '', env: 'QUEUE_DISPLAY_CLINIC_MAP' },
+  { key: 'queue_display_clinic_default', group: 'queue_display', label: 'รหัสคลินิกเริ่มต้น (กรณีไม่พบใน Mapping, เว้นว่าง = ดึงอัตโนมัติ)', type: 'string', default: '', env: 'QUEUE_DISPLAY_CLINIC_DEFAULT' },
+  { key: 'queue_display_type_walkin',    group: 'queue_display', label: 'รหัสประเภทคิว — ปกติ / Walk-in (W)', type: 'string', default: 'W', env: 'QUEUE_DISPLAY_TYPE_WALKIN' },
+  { key: 'queue_display_type_fu',        group: 'queue_display', label: 'รหัสประเภทคิว — นัดปกติ / Appointment (F)', type: 'string', default: 'F', env: 'QUEUE_DISPLAY_TYPE_FU' },
+  { key: 'queue_display_type_slot',      group: 'queue_display', label: 'รหัสประเภทคิว — นัดแบบ Slot / Time slot (รองรับ {slot_hour} เช่น S09, {slot_no})', type: 'string', default: 'S{slot_hour}', env: 'QUEUE_DISPLAY_TYPE_SLOT' },
+  { key: 'queue_display_seq_pad',        group: 'queue_display', label: 'จำนวนหลักของเลขลำดับคิว (เช่น 3 = 001)', type: 'int', default: 3, env: 'QUEUE_DISPLAY_SEQ_PAD' },
+  { key: 'queue_display_font_size',      group: 'queue_display', label: 'ขนาดฟอนต์รหัสคิวเสริมบนบัตร PDF (pt)', type: 'int', default: 56, env: 'QUEUE_DISPLAY_FONT_SIZE' },
+
   // ---- Queue PDF texts ----
   { key: 'queue30_note1',        group: 'queue_pdf', label: 'ข้อความบัตรคิว 30 บาท (บรรทัด 1)', type: 'string', default: '- ไปห้องการเงิน (เบอร์ 9) ชำระ 30 บาท', env: 'QUEUE30_NOTE1' },
   { key: 'queue30_note2',        group: 'queue_pdf', label: 'ข้อความบัตรคิว 30 บาท (บรรทัด 2)', type: 'string', default: '- ยื่นห้องทำแผล (เบอร์ 11)', env: 'QUEUE30_NOTE2' },
@@ -92,6 +104,7 @@ const GROUP_LABELS = {
   moph: 'LINE หมอพร (MOPH API)',
   hospital: 'โรงพยาบาล / รูปภาพ / URL',
   queue_system: 'ระบบคิว (Q4U / hi7)',
+  queue_display: 'จัดการรูปแบบแสดงคิว (เช่น O1-S09-001)',
   queue_pdf: 'ข้อความบัตรคิว (PDF)',
   registration: 'ค่าเริ่มต้นการลงทะเบียน',
   smartcard: 'Smart Card Service',
