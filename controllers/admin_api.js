@@ -477,7 +477,7 @@ async function registerAdminRoutes(app) {
     const t = TICKET_TYPES.includes(type) ? type : 'queue';
     const useLayout = (layout && Array.isArray(layout.elements)) ? layout : (getSavedLayout(t) || { ...defaultPreset(t), enabled: true });
     try {
-      const buffer = await renderTicketPdf(useLayout, sampleBody());
+      const buffer = await renderTicketPdf(useLayout, sampleBody(t));
       reply.type('application/pdf').header('Content-Disposition', 'inline; filename=preview.pdf').send(buffer);
     } catch (err) {
       reply.status(500).send({ error: 'render ไม่สำเร็จ: ' + err.message });

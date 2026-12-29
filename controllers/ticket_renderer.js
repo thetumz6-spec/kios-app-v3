@@ -152,12 +152,13 @@ function buildPresetFromFlow(kind) {
       { type: 'text', x: 50, y: 308, width: 742, fontSize: 46, align: 'center', color: 'black', content: 'เพศ: {sex}   อายุ: {age} ปี' },
       { type: 'text', x: 50, y: 362, width: 742, fontSize: 44, align: 'center', color: 'black', content: '{pttype}' },
       { type: 'text', x: 50, y: 426, width: 742, fontSize: 78, align: 'center', color: 'black', content: '{slot_time}' },
-      { type: 'text', x: 50, y: 526, width: 742, fontSize: 44, align: 'center', color: 'black', content: 'เลข Authen {authencode}' },
-      { type: 'text', x: 50, y: 578, width: 742, fontSize: 38, align: 'center', color: 'black', content: 'วันที่ {datetime} น.' },
-      { type: 'text', x: 50, y: 623, width: 742, fontSize: 38, align: 'center', color: 'black', content: 'ระบบตู้ KIOS : {kios_name}' },
+      { type: 'text', x: 50, y: 506, width: 742, fontSize: 44, align: 'center', color: 'black', content: '{queueDisplay}' },
+      { type: 'text', x: 50, y: 558, width: 742, fontSize: 44, align: 'center', color: 'black', content: 'เลข Authen {authencode}' },
+      { type: 'text', x: 50, y: 608, width: 742, fontSize: 38, align: 'center', color: 'black', content: 'วันที่ {datetime} น.' },
+      { type: 'text', x: 50, y: 652, width: 742, fontSize: 38, align: 'center', color: 'black', content: 'ระบบตู้ KIOS : {kios_name}' },
       {
         type: 'notebox',
-        x: 50, y: 678, width: 742, fontSize: 34, align: 'left', color: 'black',
+        x: 50, y: 702, width: 742, fontSize: 34, align: 'left', color: 'black',
         lines: ['รายการตามเวลานัดอื่นๆ', '{slot_other_items}'],
       },
       {
@@ -194,7 +195,9 @@ function buildPresetFromFlow(kind) {
   step('{pttype}', 60);
   doc.moveUp(kind === 'queue' ? 0.5 : 0.8);
   step('{queueNumber}', 150);
-  doc.moveUp(kind === 'queue' ? 0.2 : 0.3);
+  doc.moveUp(kind === 'queue' ? 0.35 : 0.45);
+  step('{queueDisplay}', Number(settings.get('queue_display_font_size')) || 56);
+  doc.moveUp(kind === 'queue' ? 0.05 : 0.1);
   step('เลข Authen {authencode}', 60);
   doc.moveUp(0.10);
   step('วันที่ {datetime} น.', 45);
@@ -396,7 +399,7 @@ async function renderTicketPdf(layout, body) {
 }
 
 /** ข้อมูลตัวอย่างสำหรับพรีวิว */
-function sampleBody() {
+function sampleBody(type = 'queue') {
   const beforeRaw = settings.get('hislot_register_before_min');
   const beforeMin = Number.isFinite(beforeRaw) ? Math.max(0, beforeRaw) : 30;
   const sampleSlotTime = '07:00 น. ตรวจแล๊ป';
@@ -407,7 +410,8 @@ function sampleBody() {
     const mm = String(totalMin % 60).padStart(2, '0');
     sampleRegisterTime = `เริ่มลงทะเบียน ${hh}:${mm} น.`;
   }
-  return {
+  const isSlotType = type === 'hislot';
+  const baseSample = {
     vn: '99999999',
     hn: '123456',
     cid: '1234567890123',
@@ -422,14 +426,25 @@ function sampleBody() {
     hospname: 'โรงพยาบาลวารินชำราบ',
     cln: '10100',
     clnname: 'จุดบริการผู้ป่วยนอกตึก 1',
-    slot_id: '36',
-    slot_no: '1',
+    is_slot: isSlotType,
+    slot_id: isSlotType ? '36' : '',
+    slot_no: isSlotType ? '1' : '',
     slot_type: 'ประเภท: นัดตามเวลา (SLOT)',
     slot_time: sampleSlotTime,
     slot_clinic_time: '09:00 น.',
     slot_register_time: sampleRegisterTime,
     slot_other_items: '- 07:00 น. ตรวจแล๊ป (2 รายการ): CBC, CREATININE\n- 08:00 น. X-RAY (1 รายการ): CHEST PA\n- 09:00 น. อายุรกรรม',
     slot_note: 'กรุณามาตรงเวลานัดหมาย',
+  };
+  const qSample = formatQueueDisplay(baseSample, { enabled: true });
+  return {
+    ...baseSample,
+    queueDisplay: qSample.text || (isSlotType ? 'O1-S09-099' : 'O1-W-099'),
+    queueDisplayCode: qSample.code || (isSlotType ? 'O1-S09-099' : 'O1-W-099'),
+    queueDisplayFontSize: qSample.fontSize,
+    queue_clinic_code: qSample.parts.clinic_code,
+    queue_type: qSample.parts.queue_type,
+    queue_seq: qSample.parts.queue_seq,
   };
 }
 

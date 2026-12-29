@@ -1306,6 +1306,7 @@
                 </div></div>
                 <div class="card card-outline card-secondary mb-2"><div class="card-header py-1"><b>เครื่องมือ</b></div><div class="card-body p-2">
                   <button class="btn btn-sm btn-outline-secondary btn-block mb-1" id="td-add-text"><i class="fas fa-font mr-1"></i>+ ข้อความ</button>
+                  <button class="btn btn-sm btn-outline-primary btn-block mb-1" id="td-add-qdisplay"><i class="fas fa-hashtag mr-1"></i>+ รหัสคิวแบบใหม่ ({queueDisplay})</button>
                   <button class="btn btn-sm btn-outline-secondary btn-block mb-1" id="td-add-qr"><i class="fas fa-qrcode mr-1"></i>+ QR Code</button>
                   <button class="btn btn-sm btn-outline-secondary btn-block mb-1" id="td-add-logo"><i class="fas fa-image mr-1"></i>+ โลโก้ (เลือกไฟล์)</button>
                   <button class="btn btn-sm btn-outline-secondary btn-block mb-1" id="td-add-notebox"><i class="fas fa-sticky-note mr-1"></i>+ กล่องหมายเหตุ</button>
@@ -3669,6 +3670,19 @@ const DESIGNER = (() => {
     });
 
     $('#td-add-text').on('click', () => addElement({ type: 'text', x: 110, y: 200, width: 650, fontSize: 60, align: 'center', color: 'black', content: 'พิมพ์ข้อความที่นี่' }));
+    $('#td-add-qdisplay').on('click', () => {
+      const isHislot = type === 'hislot';
+      addElement({
+        type: 'text',
+        x: isHislot ? 50 : 110,
+        y: isHislot ? 506 : 510,
+        width: isHislot ? 742 : 650,
+        fontSize: isHislot ? 44 : 56,
+        align: 'center',
+        color: 'black',
+        content: '{queueDisplay}',
+      });
+    });
     $('#td-add-qr').on('click', () => addElement({ type: 'qr', x: 190, y: 680, size: 480, margin: 1, mode: 'track', content: '{vn}' }));
     $('#td-add-notebox').on('click', () => addElement({ type: 'notebox', x: 90, y: 670, width: 700, fontSize: 60, align: 'left', color: 'black', lines: ['{queue30_note1}', '{queue30_note2}'] }));
 
