@@ -90,26 +90,7 @@ body.forEach(item => {
                     
                    if(data2.length>0){ //check fu                     
 
-                    data2.forEach(element => {
-
-                      vn_fu=element.vn;
-                      clncode=element.clncode;
-                      lab_code=element.lab_code;
-                      xray_code=element.xray_code;
-                      dct=element.dct;
-
-                      if(element.cln_id.length==1){ cln_id_x="0"+element.cln_id;  }else{ cln_id_x=element.cln_id;  }         
- 
-                      if(lab_code){ data12 =  sql_instLAB(body,vn,lab_code,cln_id_x,dct); }
-                      if(xray_code){ data13 =  sql_instXRY(body,vn,xray_code); }
-
-                      if(clncode=='70100'){ data10 =  sql_updateLAB(vn); }
-                      if(clncode=='80100'){ data11 =  sql_updateXRAY(vn); }
- 
-                      data15 = sql_instRegisterFu(body,vn,clncode);
-                      data9 = sql_updateOAPP(vn_fu);
-                    
-                    });
+                    await processFollowUpOrders(body, vn, data2);
 
                       if (autoPattern) {
                         try {
@@ -162,8 +143,18 @@ body.forEach(item => {
   
       }else{ 
 
+    const existingVn = data1[0].vn;
+    try {
+      const pendingFu = await sql_checkFU(body);
+      if (pendingFu.length > 0) {
+        await processFollowUpOrders(body, existingVn, pendingFu);
+      }
+    } catch (fuErr) {
+      console.error('[inst_ovst] pending FU sync error:', fuErr.message);
+    }
+
     status=2;
-    return `${status}|${data1[0].vn}`; 
+    return `${status}|${existingVn}`; 
  
    }   
  
@@ -191,55 +182,199 @@ function sql_regisCheck(body) {
   }
   
 function sql_checkFU(body) {
- 
-        let hn=body.hn;      
-        let cln=body.cln;
-  
-    const sql = `SELECT x.* FROM
-        (SELECT o.*,
-                SUBSTR(o.cln,1,1) as cln_id,
-                (SELECT  if(SUBSTR(o.cln,1,1)='7',labname,'') FROM lab WHERE lab.labcode = SUBSTR(o.cln,2,3)) as lab_name,
-                (SELECT  if(SUBSTR(o.cln,1,1)='8',xryname,'') FROM xray WHERE xray.xrycode = SUBSTR(o.cln,2,4)) as xray_name,
-                
-                 (SELECT  if(SUBSTR(o.cln,1,1)='7',SUBSTR(o.cln,2,3),'') FROM lab WHERE lab.labcode = SUBSTR(o.cln,2,3)) as lab_code,
-                (SELECT  if(SUBSTR(o.cln,1,1)='8',SUBSTR(o.cln,2,4),'') FROM xray WHERE xray.xrycode = SUBSTR(o.cln,2,4)) as xray_code,
-                
-                CASE LENGTH(o.cln)
-                    WHEN 1 THEN
-                        (SELECT o.cln FROM cln WHERE cln.id = o.cln)
-                    WHEN 4 THEN
-                     if(SUBSTR(o.cln,1,1)='7','70100','')
-                    WHEN 5 THEN
-                      if(SUBSTR(o.cln,1,1)='8','80100',o.cln)
-                    ELSE '10100'
-                END AS clncode,
-                
-                CASE LENGTH(o.cln)
-                    WHEN 1 THEN
-                        (SELECT namecln FROM cln WHERE cln.id = o.cln)
-                    WHEN 4 THEN
-                     if(SUBSTR(o.cln,1,1)='7','LAB','')
-                    WHEN 5 THEN
-                      if(SUBSTR(o.cln,1,1)='8','XRAY',cln.namecln)
-                    ELSE 'คลินิกตรวจโรคทั่วไป *'
-                END AS namecln
-                 FROM oapp o
-                LEFT JOIN cln ON o.cln = cln.cln
-                WHERE fudate = CURDATE() AND o.hn = '${hn}' AND o.fuok = 0 ) as x 
-                
-            WHERE x.clncode IN ('${cln}','70100','80100') GROUP BY lab_code, xray_code`;
-  
-    return new Promise((resolve, reject) => {
-      db_.query(sql, [hn, cln], (error, results) => {
-        if (error) {
-          console.error('Error executing MySQL query:', error);
-          reject(new Error('An error occurred while executing the query sql sqlCheckFU'));
-        } else {
-          resolve(results);
-        }
-      });
+  const hn = String(body.hn || '').trim();
+  const cln = String(body.cln || '').trim();
+
+  const sql = `
+    SELECT x.*
+    FROM (
+      SELECT
+        o.id,
+        o.vn,
+        o.hn,
+        o.cln,
+        o.dct,
+        o.fudate,
+        o.futime,
+        o.fuok,
+        o.slot_id,
+        o.dscrptn,
+        s.cln AS slot_cln,
+        SUBSTR(o.cln, 1, 1) AS cln_id,
+        CASE
+          WHEN LENGTH(o.cln) = 4 AND SUBSTR(o.cln, 1, 1) = '7' THEN COALESCE(l.labname, '')
+          ELSE ''
+        END AS lab_name,
+        CASE
+          WHEN LENGTH(o.cln) = 5 AND SUBSTR(o.cln, 1, 1) = '8' THEN COALESCE(xr.xryname, '')
+          ELSE ''
+        END AS xray_name,
+        CASE
+          WHEN LENGTH(o.cln) = 4 AND SUBSTR(o.cln, 1, 1) = '7' THEN COALESCE(l.labcode, '')
+          ELSE ''
+        END AS lab_code,
+        CASE
+          WHEN LENGTH(o.cln) = 5 AND SUBSTR(o.cln, 1, 1) = '8' THEN COALESCE(xr.xrycode, '')
+          ELSE ''
+        END AS xray_code,
+        CASE
+          WHEN LENGTH(o.cln) = 4 AND SUBSTR(o.cln, 1, 1) = '7' THEN '70100'
+          WHEN LENGTH(o.cln) = 5 AND SUBSTR(o.cln, 1, 1) = '8' THEN '80100'
+          WHEN o.cln = '7' THEN '70100'
+          WHEN o.cln = '8' THEN '80100'
+          WHEN o.slot_id IS NOT NULL AND o.slot_id > 0 AND s.cln IS NOT NULL AND s.cln <> '' THEN s.cln
+          WHEN LENGTH(o.cln) = 5 THEN o.cln
+          WHEN LENGTH(o.cln) = 3 AND SUBSTR(o.cln, 1, 1) = '4' THEN '40100'
+          WHEN LENGTH(o.cln) = 1 THEN
+            COALESCE(
+              (SELECT c2.cln FROM hi.cln c2 WHERE SUBSTR(c2.cln, 1, 1) = o.cln LIMIT 1),
+              '10100'
+            )
+          ELSE '10100'
+        END AS clncode
+      FROM hi.oapp o
+      LEFT JOIN hi.slot_setup s ON s.id = o.slot_id
+      LEFT JOIN hi.lab l ON LENGTH(o.cln) = 4 AND SUBSTR(o.cln, 1, 1) = '7' AND l.labcode = SUBSTR(o.cln, 2, 3)
+      LEFT JOIN hi.xray xr ON LENGTH(o.cln) = 5 AND SUBSTR(o.cln, 1, 1) = '8' AND xr.xrycode = SUBSTR(o.cln, 2, 4)
+      WHERE o.fudate = CURDATE()
+        AND o.hn = ?
+        AND o.fuok = 0
+    ) AS x
+    WHERE x.clncode IN (?, '70100', '80100')
+       OR (x.slot_id IS NOT NULL AND x.slot_id > 0 AND x.slot_cln = ?)
+    ORDER BY x.id ASC
+  `;
+
+  return new Promise((resolve, reject) => {
+    db_.query(sql, [hn, cln, cln], (error, results) => {
+      if (error) {
+        console.error('Error executing MySQL query:', error);
+        reject(new Error('An error occurred while executing the query sql sqlCheckFU'));
+      } else {
+        resolve(results);
+      }
     });
+  });
+}
+
+function getDailyTableName() {
+  const now = moment().tz('Asia/Bangkok');
+  const day = now.format('DD');
+  const month = now.format('MM');
+  const year = String(now.year() + 543).slice(-2);
+  return `hi.o${day}${month}${year}`;
+}
+
+function sql_getExistingLabCodes(vn) {
+  return new Promise((resolve) => {
+    db_.query('SELECT labcode FROM hi.lbbk WHERE vn = ?', [vn], (error, results) => {
+      if (error || !Array.isArray(results)) {
+        if (error) console.error('Error executing sql_getExistingLabCodes:', error);
+        resolve([]);
+      } else {
+        resolve(results.map(r => String(r.labcode || '').trim()).filter(Boolean));
+      }
+    });
+  });
+}
+
+function sql_getExistingXrayCodes(vn) {
+  return new Promise((resolve) => {
+    db_.query('SELECT xrycode FROM hi.xryrqt WHERE vn = ?', [vn], (error, results) => {
+      if (error || !Array.isArray(results)) {
+        if (error) console.error('Error executing sql_getExistingXrayCodes:', error);
+        resolve([]);
+      } else {
+        resolve(results.map(r => String(r.xrycode || '').trim()).filter(Boolean));
+      }
+    });
+  });
+}
+
+async function processFollowUpOrders(body, vn, fuRows) {
+  if (!Array.isArray(fuRows) || fuRows.length === 0) {
+    return { hasLab: false, hasXray: false, labCount: 0, xrayCount: 0 };
   }
+
+  const [existingLabs, existingXrays] = await Promise.all([
+    sql_getExistingLabCodes(vn),
+    sql_getExistingXrayCodes(vn),
+  ]);
+
+  const seenLabs = new Set(existingLabs);
+  const seenXrays = new Set(existingXrays);
+  const processedOappIds = [];
+  let hasLab = false;
+  let hasXray = false;
+  let labCount = 0;
+  let xrayCount = 0;
+
+  for (const element of fuRows) {
+    const clncode = String(element.clncode || '').trim();
+    const labCode = String(element.lab_code || '').trim();
+    const xrayCode = String(element.xray_code || '').trim();
+    const dct = String(element.dct || '').trim();
+    const rawClnId = String(element.cln_id || '').trim();
+    const clnIdX = rawClnId.length === 1 ? `0${rawClnId}` : rawClnId;
+
+    if (labCode) {
+      hasLab = true;
+      if (!seenLabs.has(labCode)) {
+        await sql_instLAB(body, vn, labCode, clnIdX, dct);
+        seenLabs.add(labCode);
+        labCount++;
+      }
+    }
+
+    if (xrayCode) {
+      hasXray = true;
+      if (!seenXrays.has(xrayCode)) {
+        await sql_instXRY(body, vn, xrayCode);
+        seenXrays.add(xrayCode);
+        xrayCount++;
+      }
+    }
+
+    if (clncode === '70100') hasLab = true;
+    if (clncode === '80100') hasXray = true;
+
+    if (element.id) {
+      processedOappIds.push(element.id);
+    }
+  }
+
+  if (hasLab) {
+    try {
+      await sql_updateLAB(vn);
+    } catch (err) {
+      console.error('[inst_ovst] sql_updateLAB error:', err.message);
+    }
+  }
+
+  if (hasXray) {
+    try {
+      await sql_updateXRAY(vn);
+    } catch (err) {
+      console.error('[inst_ovst] sql_updateXRAY error:', err.message);
+    }
+  }
+
+  try {
+    await sql_instRegisterFu(body, vn, body.cln);
+  } catch (err) {
+    console.error('[inst_ovst] sql_instRegisterFu error:', err.message);
+  }
+
+  if (processedOappIds.length > 0) {
+    try {
+      await sql_updateOAPPByIds(processedOappIds);
+    } catch (err) {
+      console.error('[inst_ovst] sql_updateOAPPByIds error:', err.message);
+    }
+  }
+
+  return { hasLab, hasXray, labCount, xrayCount };
+}
 
 function sql_instOvst(body) {
 
@@ -442,126 +577,108 @@ db_.query(sql, [vn, hn, fname, lname, male, age, pttype, vsttime, status], (erro
 });
 }
 
-function sql_updateOAPP(vn_fu) {
+function sql_updateOAPPByIds(ids) {
+  if (!Array.isArray(ids) || ids.length === 0) return Promise.resolve();
+  const placeholders = ids.map(() => '?').join(',');
+  const sql = `UPDATE hi.oapp SET fuok = 1 WHERE id IN (${placeholders}) AND fudate = CURDATE()`;
 
-  let fuok=1;    
- 
-const sql = `UPDATE hi.oapp SET fuok = 1 WHERE oapp.vn = '${vn_fu}'`;
-
-return new Promise((resolve, reject) => {
-db_.query(sql, [fuok, vn_fu], (error, results) => {
-  if (error) {
-    console.error('Error executing MySQL query:', error);
-    reject(new Error('An error occurred while executing the query sql sql_updateOAPP'));
-  } else {
-    resolve(results);
-  }
-});
-});
+  return new Promise((resolve, reject) => {
+    db_.query(sql, ids, (error, results) => {
+      if (error) {
+        console.error('Error executing MySQL query:', error);
+        reject(new Error('An error occurred while executing the query sql sql_updateOAPPByIds'));
+      } else {
+        resolve(results);
+      }
+    });
+  });
 }
 
 function sql_updateLAB(vn) {
+  const tableDay = getDailyTableName();
+  const sql = `UPDATE ${tableDay} SET lab = ? WHERE vn = ?`;
 
-  let fuok=1;
-    
-  const now = new Date();
-  const day = String(now.getDate()).padStart(2, '0');
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const year = String(now.getFullYear() + 543).slice(-2);
-  const tableDay = `hi.o${day}${month}${year}`;
- 
-const sql = `UPDATE ${tableDay} SET lab = '${fuok}' WHERE vn = '${vn}'`;
-
-return new Promise((resolve, reject) => {
-db_.query(sql, [fuok, vn], (error, results) => {
-  if (error) {
-    console.error('Error executing MySQL query:', error);
-    reject(new Error('An error occurred while executing the query sql sql_updateLAB'));
-  } else {
-    resolve(results);
-  }
-});
-});
+  return new Promise((resolve, reject) => {
+    db_.query(sql, [1, vn], (error, results) => {
+      if (error) {
+        console.error('Error executing MySQL query:', error);
+        reject(new Error('An error occurred while executing the query sql sql_updateLAB'));
+      } else {
+        resolve(results);
+      }
+    });
+  });
 }
 
 function sql_updateXRAY(vn) {
+  const tableDay = getDailyTableName();
+  const sql = `UPDATE ${tableDay} SET xry = ? WHERE vn = ?`;
 
-  let fuok=1;
- 
-  const now = new Date();
-  const day = String(now.getDate()).padStart(2, '0');
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const year = String(now.getFullYear() + 543).slice(-2);
-  const tableDay = `hi.o${day}${month}${year}`;
- 
-const sql = `UPDATE ${tableDay} SET xry = '${fuok}' WHERE vn = '${vn}'`;
-
-return new Promise((resolve, reject) => {
-db_.query(sql, [fuok, vn], (error, results) => {
-  if (error) {
-    console.error('Error executing MySQL query:', error);
-    reject(new Error('An error occurred while executing the query sql sql_updateXRAY'));
-  } else {
-    resolve(results);
-  }
-});
-});
+  return new Promise((resolve, reject) => {
+    db_.query(sql, [1, vn], (error, results) => {
+      if (error) {
+        console.error('Error executing MySQL query:', error);
+        reject(new Error('An error occurred while executing the query sql sql_updateXRAY'));
+      } else {
+        resolve(results);
+      }
+    });
+  });
 }
 
-function sql_instLAB(body,vn,lab_code,cln_id_x,dct) {
+function sql_instLAB(body, vn, lab_code, cln_id_x, dct) {
+  const code = String(lab_code || '').trim();
+  if (!code) return Promise.resolve(null);
 
-  if(lab_code  !=='' || lab_code !== null || lab_code !== undefined ){
+  const now = moment().tz('Asia/Bangkok');
+  const an = '0';
+  const hn = body.hn;
+  const datetime = body.datetime || now.format('YYYY-MM-DD HH:mm:ss');
+  const date = body.date || now.format('YYYY-MM-DD');
+  const time = body.time || now.format('HHmm');
+  const pttype = body.pttype || '';
+  const requestby = `FU${dct || ''}/${cln_id_x || '07'}`;
+  const labgroup = '1';
 
-  let an ="0";
-  let hn=body.hn;
-  let datetime=body.datetime;  
-  let date=body.date;  
-  let time=body.time;  
-  let pttype=body.pttype;  
-  let requestby=`FU${dct}/${cln_id_x}`;
-  let labgroup="1";
+  const sql = `INSERT INTO hi.lbbk (vn, an, hn, vstdttm, labcode, senddate, sendtime, pttype, requestby, labgroup)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
 
-const sql = `INSERT INTO hi.lbbk (lbbk.vn, lbbk.an, lbbk.hn, lbbk.vstdttm, lbbk.labcode,lbbk.senddate,lbbk.sendtime,lbbk.pttype,lbbk.requestby,lbbk.labgroup)
-            VALUES ('${vn}','${an}','${hn}','${datetime}','${lab_code}','${date}','${time}','${pttype}','${requestby}','${labgroup}')`;
-
-return new Promise((resolve, reject) => {
-db_.query(sql, [vn, an, hn, datetime, lab_code, date, time, pttype, requestby, labgroup], (error, results) => {
-  if (error) {
-    console.error('Error executing MySQL query:', error);
-    reject(new Error('An error occurred while executing the query sql sql_instLAB'));
-  } else {
-    resolve(results);
-  }
-});
-});
+  return new Promise((resolve, reject) => {
+    db_.query(sql, [vn, an, hn, datetime, code, date, time, pttype, requestby, labgroup], (error, results) => {
+      if (error) {
+        console.error('Error executing MySQL query:', error);
+        reject(new Error('An error occurred while executing the query sql sql_instLAB'));
+      } else {
+        resolve(results);
+      }
+    });
+  });
 }
 
-}
+function sql_instXRY(body, vn, xray_code) {
+  const code = String(xray_code || '').trim();
+  if (!code) return Promise.resolve(null);
 
-function sql_instXRY(body,vn,xray_code) {
+  const now = moment().tz('Asia/Bangkok');
+  const an = '0';
+  const hn = body.hn;
+  const date = body.date || now.format('YYYY-MM-DD');
+  const vsttime = body.time || now.format('HHmm');
+  const rqttime = body.time || now.format('HHmm');
 
-  if(xray_code !=='' || xray_code !== null  || xray_code !== undefined) {
+  const sql = `INSERT INTO hi.xryrqt (vn, an, hn, vstdate, vsttime, rqttime, xrycode)
+               VALUES (?, ?, ?, ?, ?, ?, ?)`;
 
-  let an ="0";
-  let hn=body.hn;  
-  let date=body.date;  
-  let vsttime=body.time; 
-  let rqttime=body.time; 
-
-const sql = `INSERT INTO hi.xryrqt (xryrqt.vn, xryrqt.an, xryrqt.hn, xryrqt.vstdate, xryrqt.vsttime, xryrqt.rqttime, xryrqt.xrycode)
-              VALUES ('${vn}','${an}','${hn}','${date}','${vsttime}','${rqttime}','${xray_code}')`;
-
-return new Promise((resolve, reject) => {
-db_.query(sql, [vn, an, hn, date, vsttime, rqttime, xray_code], (error, results) => {
-  if (error) {
-    console.error('Error executing MySQL query:', error);
-    reject(new Error('An error occurred while executing the query sql sql_instXRY'));
-  } else {
-    resolve(results);
-  }
-});
-});
-}
+  return new Promise((resolve, reject) => {
+    db_.query(sql, [vn, an, hn, date, vsttime, rqttime, code], (error, results) => {
+      if (error) {
+        console.error('Error executing MySQL query:', error);
+        reject(new Error('An error occurred while executing the query sql sql_instXRY'));
+      } else {
+        resolve(results);
+      }
+    });
+  });
 }
 
 function sql_instServiceType(vn, serviceCode = '1') {
@@ -582,26 +699,25 @@ db_.query(sql, [vn, service], (error, results) => {
 });
 }
 
-function sql_instRegisterFu(body,vn,clncode) {
+function sql_instRegisterFu(body, vn, clncode) {
+  const hn = body.hn;
+  const fname = body.fname || '';
+  const lname = body.lname || '';
+  const cln = clncode || body.cln || '';
+  const prtq = '1';
 
+  const sql = `INSERT IGNORE INTO hi.registerfu (vn, hn, fname, lname, cln, prtq) VALUES (?, ?, ?, ?, ?, ?)`;
 
-  let hn=body.hn;  
-  let fname=body.fname;  
-  let lname=body.lname;    
-  let prtq="1"; 
-
-const sql = `INSERT INTO hi.registerfu (vn, hn, fname, lname, cln, prtq) VALUES ('${vn}','${hn}','${fname}','${lname}','${clncode}','${prtq}')`;
-
-return new Promise((resolve, reject) => {
-db_.query(sql, [vn, hn, fname, lname, clncode, prtq], (error, results) => {
-  if (error) {
-    console.error('Error executing MySQL query:', error);
-    reject(new Error('An error occurred while executing the query sql sql_instServiceType'));
-  } else {
-    resolve(results);
-  }
-});
-});
+  return new Promise((resolve, reject) => {
+    db_.query(sql, [vn, hn, fname, lname, cln, prtq], (error, results) => {
+      if (error) {
+        console.error('Error executing MySQL query:', error);
+        reject(new Error('An error occurred while executing the query sql sql_instRegisterFu'));
+      } else {
+        resolve(results);
+      }
+    });
+  });
 }
 
 function extractTimeOnly(datetimeStr) {
