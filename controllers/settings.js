@@ -30,6 +30,9 @@ const CATALOG = [
   { key: 'moph_hospital_code',   group: 'moph',      label: 'รหัสสถานพยาบาล (hcode)',      type: 'string', default: '',          env: 'MOPH_HOSPITAL_CODE' },
   { key: 'moph_send_url',        group: 'moph',      label: 'Send Message URL (LINE หมอพร)',type: 'string', default: 'https://morpromt2c.moph.go.th/api/v2/send-message/send-now/', env: 'MOPH_SEND_URL' },
 
+  // ---- UI Theme / Appearance ----
+  { key: 'admin_ui_theme',       group: 'appearance', label: 'ธีมหน้าจอ Admin (Default Theme / Modern / Legacy)', type: 'string', options: ['default', 'modern', 'legacy'], default: 'default', env: 'ADMIN_UI_THEME' },
+
   // ---- Hospital / branding ----
   { key: 'hosp_name',            group: 'hospital',  label: 'ชื่อโรงพยาบาล',               type: 'string', default: 'โรงพยาบาลวารินชำราบ', env: 'HOSP_NAME' },
   { key: 'hosp_website_url',     group: 'hospital',  label: 'เว็บไซต์โรงพยาบาล',            type: 'string', default: 'https://www.warin.go.th/', env: 'HOSP_WEBSITE_URL' },
@@ -100,6 +103,7 @@ const CATALOG = [
 
 const CATALOG_BY_KEY = Object.fromEntries(CATALOG.map(c => [c.key, c]));
 const GROUP_LABELS = {
+  appearance: 'ธีมและการแสดงผล (UI Theme)',
   minio: 'MinIO (รูปผู้ป่วย)',
   moph: 'LINE หมอพร (MOPH API)',
   hospital: 'โรงพยาบาล / รูปภาพ / URL',

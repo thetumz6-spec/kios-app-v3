@@ -1078,21 +1078,649 @@
   .kios-card-meta li i { width: 14px; flex-shrink: 0; color: var(--muted); font-size: .75rem; text-align: center; }
   .kios-card-updated { color: var(--muted) !important; font-size: .73rem !important; padding-top: .35rem; border-top: 1px dashed var(--border); }
   .kios-card-footer { display: flex; justify-content: flex-end; }
+
+  /* ==========================================================================
+     International Standard UI Shell — Topbar, Grouped Sidebar, Theme Picker
+     Inspired by WR Link (qc-report-app-dev)
+     ========================================================================== */
+
+  /* ─── Enhanced Top Navbar ─── */
+  .main-header.navbar {
+    min-height: 58px !important;
+    padding: .45rem 1.25rem !important;
+    gap: .75rem;
+    position: sticky;
+    top: 0;
+  }
+  .topbar-toggle-btn {
+    width: 36px;
+    height: 36px;
+    padding: 0 !important;
+    justify-content: center;
+    border-radius: 8px !important;
+    background: var(--light) !important;
+    border: 1px solid var(--border) !important;
+    color: var(--text) !important;
+  }
+  .topbar-toggle-btn:hover {
+    background: rgba(59,130,246,.1) !important;
+    border-color: rgba(59,130,246,.35) !important;
+    color: var(--primary) !important;
+  }
+  .topbar-title-group {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    margin-left: .35rem;
+  }
+  .topbar-breadcrumb {
+    font-size: .64rem;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .topbar-breadcrumb b { color: var(--primary); font-weight: 700; }
+  .topbar-page-title {
+    font-size: 1.05rem !important;
+    font-weight: 700 !important;
+    color: var(--text) !important;
+    margin: 0 !important;
+    line-height: 1.25 !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    flex-wrap: nowrap;
+  }
+  .topbar-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    height: 34px;
+    padding: 0 .7rem;
+    background: var(--light);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: .78rem;
+    font-weight: 500;
+    color: var(--muted);
+    margin: 0 !important;
+    white-space: nowrap;
+  }
+  .topbar-chip i { color: var(--primary); font-size: .78rem; }
+  .topbar-select-chip {
+    padding: 0 .5rem 0 .65rem;
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .topbar-select-chip:hover {
+    border-color: var(--primary);
+    background: var(--surface);
+  }
+  .topbar-select-chip select {
+    border: 0 !important;
+    background: transparent !important;
+    color: var(--text) !important;
+    font-size: .78rem !important;
+    font-weight: 600 !important;
+    padding: 0 .2rem !important;
+    cursor: pointer;
+    outline: none !important;
+    box-shadow: none !important;
+    height: 100%;
+  }
+  .topbar-select-chip .chip-icon {
+    font-size: .76rem;
+    font-weight: 700;
+    color: var(--primary);
+    line-height: 1;
+  }
+  .topbar-user-divider {
+    width: 1px;
+    height: 24px;
+    background: var(--border);
+    margin: 0 .15rem;
+  }
+  .topbar-user-link {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: .5rem !important;
+    padding: .25rem .5rem !important;
+    border-radius: var(--r-sm) !important;
+  }
+  .topbar-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: rgba(59,130,246,.14);
+    border: 1px solid rgba(59,130,246,.32);
+    color: var(--primary);
+    font-size: .76rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .topbar-user-meta {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+    text-align: left;
+  }
+  .topbar-user-meta strong { font-size: .8rem; font-weight: 600; color: var(--text); }
+  .topbar-user-meta small  { font-size: .68rem; color: var(--muted); }
+
+  /* ─── Sidebar Grouped Navigation & Status Footer ─── */
+  .nav-sidebar .nav-section-label {
+    font-size: .63rem !important;
+    font-weight: 700 !important;
+    letter-spacing: .12em !important;
+    text-transform: uppercase !important;
+    color: #64748B !important;
+    padding: .85rem 1.05rem .3rem !important;
+    list-style: none;
+    user-select: none;
+  }
+  .nav-sidebar .nav-section-label:first-child { padding-top: .35rem !important; }
+  body.sidebar-collapse .nav-sidebar .nav-section-label { display: none !important; }
+
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 57px) !important;
+  }
+  .sidebar-status-footer {
+    margin-top: auto;
+    padding: .75rem 1rem;
+    border-top: 1px solid rgba(255,255,255,.08);
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    font-size: .75rem;
+    color: #94A3B8;
+  }
+  .sidebar-status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #10B981;
+    box-shadow: 0 0 0 3px rgba(16,185,129,.22);
+    flex-shrink: 0;
+  }
+  body.sidebar-collapse .sidebar-status-footer { justify-content: center; padding: .75rem .5rem; }
+  body.sidebar-collapse .sidebar-status-footer span { display: none; }
+
+  /* Compact content wrapper spacing (title moved to topbar) */
+  .content-header.is-hidden-header { display: none !important; }
+  .content { padding: 1.25rem 1.5rem 2rem !important; }
+
+  @media (max-width: 991.98px) {
+    .topbar-hospital-chip, .topbar-date-chip, .topbar-user-meta { display: none !important; }
+  }
+  @media (max-width: 575.98px) {
+    .topbar-breadcrumb { display: none; }
+    .topbar-zoom-chip { display: none !important; }
+    .content { padding: 1rem .85rem 1.5rem !important; }
+  }
+
+  /* ─── Visual Theme Picker Cards (in System Settings) ─── */
+  .theme-picker-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .9rem;
+    margin-top: .25rem;
+  }
+  @media (max-width: 767.98px) {
+    .theme-picker-grid { grid-template-columns: 1fr; }
+  }
+  .theme-card {
+    position: relative;
+    border: 2px solid var(--border);
+    border-radius: var(--r);
+    background: var(--surface);
+    padding: .75rem;
+    cursor: pointer;
+    transition: border-color .16s, box-shadow .16s, transform .14s;
+    text-align: left;
+  }
+  .theme-card:hover {
+    border-color: var(--primary);
+    transform: translateY(-1px);
+  }
+  .theme-card.is-selected {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(59,130,246,.16);
+  }
+  .theme-card-preview {
+    height: 64px;
+    border-radius: 6px;
+    border: 1px solid rgba(15,23,42,.12);
+    overflow: hidden;
+    display: flex;
+    margin-bottom: .6rem;
+  }
+  .theme-card-preview .tp-side { width: 28%; height: 100%; padding: 6px 5px; display: flex; flex-direction: column; gap: 4px; }
+  .theme-card-preview .tp-main { flex: 1; display: flex; flex-direction: column; }
+  .theme-card-preview .tp-top  { height: 16px; border-bottom: 1px solid rgba(15,23,42,.1); }
+  .theme-card-preview .tp-body { flex: 1; padding: 6px; display: flex; gap: 5px; }
+  .theme-card-preview .tp-box  { flex: 1; border-radius: 4px; border: 1px solid rgba(15,23,42,.1); }
+  .theme-card-preview .tp-bar  { height: 5px; border-radius: 3px; opacity: .75; }
+
+  .theme-card[data-theme-opt="default"] .tp-side { background: #0F172A; }
+  .theme-card[data-theme-opt="default"] .tp-bar  { background: #3B82F6; }
+  .theme-card[data-theme-opt="default"] .tp-top  { background: #FFFFFF; }
+  .theme-card[data-theme-opt="default"] .tp-body { background: #F1F5F9; }
+  .theme-card[data-theme-opt="default"] .tp-box  { background: #FFFFFF; }
+
+  .theme-card[data-theme-opt="modern"] .tp-side { background: #FFFFFF; border-right: 1px solid #E2E8F0; }
+  .theme-card[data-theme-opt="modern"] .tp-bar  { background: #1D63DC; }
+  .theme-card[data-theme-opt="modern"] .tp-top  { background: #FFFFFF; }
+  .theme-card[data-theme-opt="modern"] .tp-body { background: #F3F6FA; }
+  .theme-card[data-theme-opt="modern"] .tp-box  { background: #FFFFFF; border-radius: 7px; }
+
+  .theme-card[data-theme-opt="legacy"] .tp-side { background: linear-gradient(180deg,#edf2f8,#dde5f0); border-right: 1px solid #aebbd0; }
+  .theme-card[data-theme-opt="legacy"] .tp-bar  { background: #1E5BB8; border-radius: 1px; }
+  .theme-card[data-theme-opt="legacy"] .tp-top  { background: linear-gradient(180deg,#f7f9fc,#e1e8f2); }
+  .theme-card[data-theme-opt="legacy"] .tp-body { background: #DCE2EC; }
+  .theme-card[data-theme-opt="legacy"] .tp-box  { background: #FFFFFF; border-radius: 2px; border-color: #aebbd0; }
+
+  .theme-card-title {
+    font-size: .85rem;
+    font-weight: 700;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .4rem;
+  }
+  .theme-card-desc {
+    font-size: .73rem;
+    color: var(--muted);
+    margin-top: .2rem;
+    line-height: 1.35;
+  }
+  .theme-card-check {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: #fff;
+    font-size: .65rem;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+  .theme-card.is-selected .theme-card-check { display: inline-flex; }
+
+  /* ==========================================================================
+     THEME: MODERN — Clinical Dashboard Design System (from qc-report-app-dev)
+     Light clean sidebar, translucent topbar, WCAG AA clinical palette, soft radii
+     ========================================================================== */
+  body.theme-modern {
+    --bg:          #F3F6FA;
+    --surface:     #FFFFFF;
+    --border:      #E2E8F0;
+    --sidebar:     #FFFFFF;
+    --sidebar-act: #EAF2FF;
+    --primary:     #1D63DC;
+    --primary-h:   #154FB8;
+    --success:     #047857;
+    --warning:     #B45309;
+    --danger:      #B91C1C;
+    --info:        #0369A1;
+    --text:        #0F2137;
+    --muted:       #52657A;
+    --light:       #F8FAFC;
+    --r-sm:        6px;
+    --r:           12px;
+    --r-lg:        16px;
+    --sh-sm:       0 1px 2px rgba(15,33,55,.04);
+    --sh:          0 2px 8px rgba(15,33,55,.05), 0 1px 2px rgba(15,33,55,.03);
+    --sh-md:       0 10px 28px rgba(15,33,55,.09);
+  }
+  body.theme-modern .main-header.navbar {
+    background: rgba(255,255,255,.94) !important;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-bottom: 1px solid #E2E8F0 !important;
+    box-shadow: none !important;
+  }
+  body.theme-modern .main-sidebar,
+  body.theme-modern .main-sidebar.elevation-4 {
+    background: #FFFFFF !important;
+    border-right: 1px solid #E2E8F0 !important;
+    box-shadow: none !important;
+  }
+  body.theme-modern .brand-link,
+  body.theme-modern .brand-link:hover {
+    border-bottom: 1px solid #E2E8F0 !important;
+  }
+  body.theme-modern .brand-text {
+    color: #0F2137 !important;
+  }
+  body.theme-modern .brand-text i {
+    color: #1D63DC !important;
+  }
+  body.theme-modern .nav-sidebar .nav-section-label {
+    color: #64748B !important;
+  }
+  body.theme-modern .nav-sidebar > .nav-item > .nav-link {
+    color: #52657A !important;
+    border-radius: 8px !important;
+    font-weight: 500 !important;
+  }
+  body.theme-modern .nav-sidebar > .nav-item > .nav-link:hover {
+    background: #F8FAFC !important;
+    color: #0F2137 !important;
+  }
+  body.theme-modern .nav-sidebar > .nav-item > .nav-link.active {
+    background: #EAF2FF !important;
+    color: #1D63DC !important;
+    font-weight: 700 !important;
+  }
+  body.theme-modern .nav-sidebar > .nav-item > .nav-link.active::before {
+    background: #1D63DC !important;
+  }
+  body.theme-modern .sidebar-status-footer {
+    border-top: 1px solid #E2E8F0;
+    color: #52657A;
+  }
+  body.theme-modern .card {
+    border-radius: 14px !important;
+    border: 1px solid #E2E8F0 !important;
+    box-shadow: 0 2px 8px rgba(15,33,55,.05), 0 1px 2px rgba(15,33,55,.03) !important;
+  }
+  body.theme-modern .small-box {
+    border-radius: 14px !important;
+    border: 1px solid #E2E8F0 !important;
+    box-shadow: 0 2px 8px rgba(15,33,55,.05), 0 1px 2px rgba(15,33,55,.03) !important;
+  }
+  body.theme-modern .topbar-chip {
+    background: #F8FAFC;
+    border-color: #E2E8F0;
+    color: #334A62;
+  }
+  body.theme-modern .topbar-avatar {
+    background: #EAF2FF;
+    border-color: #C5DBFC;
+    color: #1D63DC;
+  }
+  body.theme-modern .tabulator-header,
+  body.theme-modern .tabulator-col {
+    background: #F8FAFC !important;
+    color: #52657A !important;
+  }
+  body.theme-modern .tabulator-row:hover,
+  body.theme-modern .tabulator-row.tabulator-row-even:hover {
+    background: #F1F6FD !important;
+  }
+
+  /* ==========================================================================
+     THEME: LEGACY — Classic Clinical LIS Desktop Style (from qc-report-app-dev)
+     Silver-blue ribbon, gradient chrome, crisp 3px corners, dense bordered grid
+     ========================================================================== */
+  body.theme-legacy {
+    --bg:          #DCE2EC;
+    --surface:     #FFFFFF;
+    --border:      #AEBBD0;
+    --sidebar:     #E4EBF4;
+    --sidebar-act: #DBEAFE;
+    --primary:     #1E5BB8;
+    --primary-h:   #174996;
+    --success:     #047857;
+    --warning:     #B45309;
+    --danger:      #B91C1C;
+    --info:        #1E5BB8;
+    --text:        #0F2137;
+    --muted:       #475569;
+    --light:       #EDF1F7;
+    --r-sm:        3px;
+    --r:           4px;
+    --r-lg:        4px;
+    --sh-sm:       none;
+    --sh:          0 1px 2px rgba(15,33,55,.08);
+    --sh-md:       0 2px 6px rgba(15,33,55,.12);
+  }
+  body.theme-legacy .main-header.navbar {
+    background: linear-gradient(180deg, #F7F9FC 0%, #E1E8F2 100%) !important;
+    border-bottom: 1px solid #A8B6CC !important;
+    box-shadow: none !important;
+  }
+  body.theme-legacy .main-sidebar,
+  body.theme-legacy .main-sidebar.elevation-4 {
+    background: linear-gradient(180deg, #EDF2F8 0%, #DDE5F0 100%) !important;
+    border-right: 1px solid #AEBBD0 !important;
+    box-shadow: none !important;
+  }
+  body.theme-legacy .brand-link,
+  body.theme-legacy .brand-link:hover {
+    background: linear-gradient(180deg, #F5F8FC 0%, #E1E8F2 100%) !important;
+    border-bottom: 1px solid #AEBBD0 !important;
+  }
+  body.theme-legacy .brand-text {
+    color: #0F2137 !important;
+  }
+  body.theme-legacy .brand-text i {
+    color: #1E5BB8 !important;
+  }
+  body.theme-legacy .nav-sidebar .nav-section-label {
+    color: #475569 !important;
+  }
+  body.theme-legacy .nav-sidebar > .nav-item > .nav-link {
+    color: #1E293B !important;
+    border-radius: 3px !important;
+    border: 1px solid transparent !important;
+    padding: .48rem .8rem !important;
+    font-size: .825rem !important;
+  }
+  body.theme-legacy .nav-sidebar > .nav-item > .nav-link:hover {
+    background: linear-gradient(180deg, #FFFFFF 0%, #E6ECF5 100%) !important;
+    border-color: #9FB0C7 !important;
+    color: #0F2137 !important;
+  }
+  body.theme-legacy .nav-sidebar > .nav-item > .nav-link.active {
+    background: linear-gradient(180deg, #E8F1FE 0%, #CFE1FC 100%) !important;
+    border-color: #93B4E8 !important;
+    color: #174996 !important;
+    font-weight: 600 !important;
+  }
+  body.theme-legacy .nav-sidebar > .nav-item > .nav-link.active::before {
+    background: #1E5BB8 !important;
+  }
+  body.theme-legacy .sidebar-status-footer {
+    border-top: 1px solid #AEBBD0;
+    color: #334155;
+    background: rgba(255,255,255,.35);
+  }
+  body.theme-legacy .card,
+  body.theme-legacy .settings-sidebar {
+    border-radius: 3px !important;
+    border-color: #AEBBD0 !important;
+    box-shadow: none !important;
+  }
+  body.theme-legacy .card-header {
+    background: linear-gradient(180deg, #F8FAFD 0%, #E9EEF6 100%) !important;
+    border-bottom: 1px solid #B4C0D2 !important;
+    min-height: 44px !important;
+    padding: .6rem 1rem !important;
+  }
+  body.theme-legacy .small-box {
+    border-radius: 3px !important;
+    border-color: #AEBBD0 !important;
+    background: linear-gradient(180deg, #FFFFFF 0%, #F1F5FB 100%) !important;
+    box-shadow: none !important;
+  }
+  body.theme-legacy .topbar-chip,
+  body.theme-legacy .topbar-toggle-btn {
+    background: linear-gradient(180deg, #FFFFFF 0%, #E8EEF7 100%) !important;
+    border: 1px solid #A6B6CC !important;
+    border-radius: 3px !important;
+    color: #1E293B !important;
+  }
+  body.theme-legacy .btn-outline-secondary,
+  body.theme-legacy .btn-default {
+    background: linear-gradient(180deg, #FFFFFF 0%, #E6ECF5 100%) !important;
+    border: 1px solid #9FB0C7 !important;
+    color: #1E293B !important;
+    border-radius: 3px !important;
+  }
+  body.theme-legacy .btn-outline-secondary:hover,
+  body.theme-legacy .btn-default:hover {
+    background: linear-gradient(180deg, #F0F6FF 0%, #D8E7FB 100%) !important;
+    border-color: #5B88C9 !important;
+  }
+  body.theme-legacy .btn-primary {
+    border-radius: 3px !important;
+    border: 1px solid rgba(15,33,55,.22) !important;
+    box-shadow: none !important;
+  }
+  body.theme-legacy .tabulator {
+    border: 1px solid #AEBBD0 !important;
+    border-radius: 2px !important;
+    font-size: .82rem !important;
+  }
+  body.theme-legacy .tabulator-header {
+    background: linear-gradient(180deg, #F3F6FB 0%, #DFE7F2 100%) !important;
+    border-bottom: 1px solid #AEBBD0 !important;
+  }
+  body.theme-legacy .tabulator-col {
+    background: transparent !important;
+    border-right: 1px solid #C3CEDD !important;
+    color: #1E293B !important;
+  }
+  body.theme-legacy .tabulator-cell {
+    border-right: 1px solid #D7DFEB !important;
+    border-bottom: 1px solid #D7DFEB !important;
+    padding: .42rem .65rem !important;
+  }
+  body.theme-legacy .tabulator-row.tabulator-selected {
+    background: #CDE4FF !important;
+    font-weight: 600;
+  }
+  body.theme-legacy .tabulator-row:hover,
+  body.theme-legacy .tabulator-row.tabulator-row-even:hover {
+    background: #E6F2FF !important;
+  }
+  body.theme-legacy .table thead th {
+    background: linear-gradient(180deg, #F3F6FB 0%, #DFE7F2 100%) !important;
+    border-bottom: 1px solid #AEBBD0 !important;
+    color: #1E293B !important;
+  }
+  body.theme-legacy .table td {
+    border-bottom: 1px solid #D7DFEB !important;
+  }
+  body.theme-legacy .modal-content {
+    border-radius: 4px !important;
+    border: 1px solid #94A3B8 !important;
+  }
+
+  /* ==========================================================================
+     Text-Only Font Scale (100% / 125% / 150%) — Inspired by qc-report-app-dev
+     ========================================================================== */
+  body.font-scale-125 { font-size: 16px !important; }
+  body.font-scale-125 .topbar-page-title { font-size: 1.2rem !important; }
+  body.font-scale-125 .nav-sidebar > .nav-item > .nav-link { font-size: .95rem !important; }
+  body.font-scale-125 .card-header { font-size: .98rem !important; }
+  body.font-scale-125 .table,
+  body.font-scale-125 .tabulator,
+  body.font-scale-125 .form-control { font-size: .96rem !important; }
+  body.font-scale-125 .small-box .inner h4 { font-size: 2.25rem !important; }
+  body.font-scale-125 .small-box .inner p  { font-size: .9rem !important; }
+
+  body.font-scale-150 { font-size: 18px !important; }
+  body.font-scale-150 .topbar-page-title { font-size: 1.35rem !important; }
+  body.font-scale-150 .nav-sidebar > .nav-item > .nav-link { font-size: 1.05rem !important; }
+  body.font-scale-150 .card-header { font-size: 1.08rem !important; }
+  body.font-scale-150 .table,
+  body.font-scale-150 .tabulator,
+  body.font-scale-150 .form-control { font-size: 1.05rem !important; }
+  body.font-scale-150 .small-box .inner h4 { font-size: 2.5rem !important; }
+  body.font-scale-150 .small-box .inner p  { font-size: 1rem !important; }
   </style>
 </head>
 <body class="hold-transition sidebar-mini layout-fixed">
+<script>
+// Apply saved UI theme & font scale before first paint to prevent flicker
+(function(){
+  try {
+    var t = localStorage.getItem('kios_admin_ui_theme') || 'default';
+    if (t === 'modern') document.body.classList.add('theme-modern');
+    else if (t === 'legacy') document.body.classList.add('theme-legacy');
+    var z = localStorage.getItem('kios_admin_font_scale') || '100';
+    if (z === '125') document.body.classList.add('font-scale-125');
+    else if (z === '150') document.body.classList.add('font-scale-150');
+  } catch (e) {}
+})();
+</script>
 <div id="ajax-progress" aria-hidden="true"></div>
 <div class="wrapper">
 
   <!-- Navbar -->
   <nav class="main-header navbar navbar-expand navbar-white navbar-light">
-    <ul class="navbar-nav">
-      <li class="nav-item"><a class="nav-link" data-widget="pushmenu" href="#" role="button" aria-label="เปิด/ปิดเมนู"><i class="fas fa-bars"></i></a></li>
+    <ul class="navbar-nav align-items-center" style="min-width:0; flex:1;">
+      <li class="nav-item">
+        <a class="nav-link topbar-toggle-btn" data-widget="pushmenu" href="#" role="button" aria-label="เปิด/ปิดเมนู" title="แสดง/ซ่อนแถบเมนู">
+          <i class="fas fa-bars"></i>
+        </a>
+      </li>
+      <li class="nav-item topbar-title-group">
+        <div class="topbar-breadcrumb">KIOS ADMIN / <b id="page-kicker">DASHBOARD</b></div>
+        <h1 id="page-title" class="topbar-page-title">แดชบอร์ด</h1>
+      </li>
     </ul>
-    <ul class="navbar-nav ml-auto">
+
+    <ul class="navbar-nav ml-auto topbar-actions">
+      <li class="nav-item d-none" id="topbar-hospital-wrap">
+        <div class="topbar-chip topbar-hospital-chip" title="โรงพยาบาล / หน่วยงาน">
+          <i class="fas fa-hospital"></i>
+          <span id="topbar-hospital-name">—</span>
+        </div>
+      </li>
+      <li class="nav-item">
+        <label class="topbar-chip topbar-select-chip" for="adminThemeSelect" title="เลือกธีมหน้าจอ (Default Theme / Modern / Legacy)">
+          <span class="chip-icon" aria-hidden="true"><i class="fas fa-palette"></i></span>
+          <select id="adminThemeSelect" aria-label="เลือกธีมหน้าจอ">
+            <option value="default">Default Theme</option>
+            <option value="modern">Modern</option>
+            <option value="legacy">Legacy</option>
+          </select>
+        </label>
+      </li>
+      <li class="nav-item">
+        <label class="topbar-chip topbar-select-chip topbar-zoom-chip" for="adminFontScaleSelect" title="ปรับขนาดตัวอักษรทั้งหน้า">
+          <span class="chip-icon" aria-hidden="true">Aa</span>
+          <select id="adminFontScaleSelect" aria-label="ขนาดตัวอักษรทั้งหน้า">
+            <option value="100">100%</option>
+            <option value="125">125%</option>
+            <option value="150">150%</option>
+          </select>
+        </label>
+      </li>
+      <li class="nav-item">
+        <div class="topbar-chip topbar-date-chip" title="วันที่ปัจจุบัน">
+          <i class="far fa-calendar-alt"></i>
+          <span id="topbar-today-label">—</span>
+        </div>
+      </li>
+      <li class="nav-item"><div class="topbar-user-divider"></div></li>
       <li class="nav-item dropdown">
-        <a class="nav-link" href="#" data-toggle="dropdown">
-          <i class="far fa-user-circle mr-1"></i><span id="nav-username">ผู้ดูแล</span>
+        <a class="nav-link topbar-user-link" href="#" data-toggle="dropdown" aria-label="เมนูผู้ใช้">
+          <span class="topbar-avatar" id="nav-avatar">AD</span>
+          <span class="topbar-user-meta">
+            <strong id="nav-username">ผู้ดูแล</strong>
+            <small id="nav-userrole">ผู้ดูแลระบบ</small>
+          </span>
         </a>
         <div class="dropdown-menu dropdown-menu-right">
           <a class="dropdown-item" href="#" id="btn-change-pass"><i class="fas fa-key mr-2"></i>เปลี่ยนรหัสผ่าน</a>
@@ -1109,28 +1737,37 @@
       <span class="brand-text font-weight-light" style="font-size:1.05rem;"><i class="fas fa-hospital-user mr-1"></i> KIOS Admin</span>
     </a>
     <div class="sidebar">
-      <nav class="mt-2">
+      <nav class="mt-1">
         <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu">
+          <li class="nav-section-label">ภาพรวม &amp; ติดตาม</li>
           <li class="nav-item"><a class="nav-link" href="#dashboard"><i class="nav-icon fas fa-tachometer-alt"></i><p>แดชบอร์ด</p></a></li>
           <li class="nav-item"><a class="nav-link" href="#kios"><i class="nav-icon fas fa-desktop"></i><p>สถานะตู้ KIOS</p></a></li>
+
+          <li class="nav-section-label">จัดการสิทธิ์ &amp; คิว</li>
           <li class="nav-item"><a class="nav-link" href="#map"><i class="nav-icon fas fa-id-card"></i><p>จัดการข้อมูลสิทธิ์</p></a></li>
           <li class="nav-item"><a class="nav-link" href="#queue-group"><i class="nav-icon fas fa-layer-group"></i><p>คิวรวมคลินิก</p></a></li>
           <li class="nav-item"><a class="nav-link" href="#auto-pattern"><i class="nav-icon fas fa-magic"></i><p>Auto-Insert ผูกคลินิก</p></a></li>
+
+          <li class="nav-section-label">การตั้งค่า &amp; สื่อ</li>
           <li class="nav-item"><a class="nav-link" href="#settings"><i class="nav-icon fas fa-cogs"></i><p>ตั้งค่าระบบ</p></a></li>
           <li class="nav-item"><a class="nav-link" href="#slides"><i class="nav-icon fas fa-images"></i><p>จัดการรูปสไลด์</p></a></li>
           <li class="nav-item"><a class="nav-link" href="#designer"><i class="nav-icon fas fa-ticket-alt"></i><p>ออกแบบบัตรคิว</p></a></li>
+
+          <li class="nav-section-label">ระบบ</li>
           <li class="nav-item"><a class="nav-link" href="#manual"><i class="nav-icon fas fa-book"></i><p>คู่มือการใช้งาน</p></a></li>
           <li class="nav-item"><a class="nav-link" href="#users"><i class="nav-icon fas fa-users-cog"></i><p>ผู้ใช้งาน</p></a></li>
         </ul>
       </nav>
+      <div class="sidebar-status-footer" title="สถานะระบบปกติ">
+        <i class="sidebar-status-dot" aria-hidden="true"></i>
+        <span>System online</span>
+      </div>
     </div>
   </aside>
 
   <!-- Content -->
   <div class="content-wrapper">
-    <section class="content-header px-3 py-2">
-      <h1 id="page-title" class="mb-0" style="font-size:1.4rem;">แดชบอร์ด</h1>
-    </section>
+    <section class="content-header is-hidden-header px-3 py-2"></section>
 
     <section class="content px-3 pb-4">
 
@@ -2330,12 +2967,25 @@ const SECTION_TITLES = {
   'auto-pattern': 'Auto-Insert ผูกคลินิก (Pattern ตั้งค่าลงข้อมูลอัตโนมัติ)',
   settings: 'ตั้งค่าระบบ', slides: 'จัดการรูปสไลด์หน้าตู้ KIOS', designer: 'ออกแบบบัตรคิว', manual: 'คู่มือการใช้งานระบบ', users: 'ผู้ใช้งาน',
 };
+const SECTION_KICKERS = {
+  dashboard: 'DASHBOARD',
+  kios: 'KIOSK MONITOR',
+  map: 'PRIVILEGE MAPPING',
+  'queue-group': 'SHARED QUEUE GROUP',
+  'auto-pattern': 'AUTO-INSERT PATTERN',
+  settings: 'SYSTEM SETTINGS',
+  slides: 'KIOSK SLIDES',
+  designer: 'TICKET DESIGNER',
+  manual: 'USER MANUAL',
+  users: 'USER MANAGEMENT',
+};
 function route() {
   let hash = (location.hash || '#dashboard').replace('#', '') || 'dashboard';
   if (!SECTION_TITLES[hash]) hash = 'dashboard';
   $('.table-section').removeClass('active');
   $('#section-' + hash).addClass('active');
   $('#page-title').text(SECTION_TITLES[hash]);
+  $('#page-kicker').text(SECTION_KICKERS[hash] || 'ADMIN');
   $('.nav-sidebar .nav-link').removeClass('active');
   $('.nav-sidebar .nav-link[href="#' + hash + '"]').addClass('active');
   if (hash !== 'slides' && typeof SLIDE_MGR !== 'undefined') SLIDE_MGR.stopAutoplay();
@@ -2734,6 +3384,7 @@ const MAPPER = new TableManager(CURRENT_MAP_TABLE, '#map-tabulator', CURRENT_MAP
 let activeSettingsGroup = null;
 
 const SETTINGS_GROUP_META = {
+  appearance:    { icon: 'fas fa-palette',         color: '#2563EB', desc: 'เลือกธีมหน้าจอ Admin (Default Theme / Modern / Legacy) และรูปแบบการแสดงผล' },
   minio:         { icon: 'fas fa-hdd',             color: '#0EA5E9', desc: 'พื้นที่จัดเก็บรูปภาพผู้ป่วยและไฟล์อัปโหลด' },
   moph:          { icon: 'fas fa-hospital-user',   color: '#10B981', desc: 'เชื่อมต่อ API ส่งข้อความแจ้งเตือนผ่านหมอพร้อม (MOPH)' },
   hospital:      { icon: 'fas fa-building',        color: '#3B82F6', desc: 'ข้อมูลโรงพยาบาล โลโก้ และลิงก์แสดงผลบนตู้ KIOS' },
@@ -2748,6 +3399,7 @@ const SETTINGS_GROUP_META = {
 };
 
 const SETTINGS_FULL_WIDTH_KEYS = new Set([
+  'admin_ui_theme',
   'minio_public_base_url',
   'moph_token_api_url',
   'moph_send_url',
@@ -2853,7 +3505,37 @@ async function loadSettings() {
       const searchText = `${s.label} ${s.key} ${s.env || ''} ${items[0].group_label}`.toLowerCase();
       let input;
 
-      if (s.key === 'kiosk_logo_url') {
+      if (s.key === 'admin_ui_theme') {
+        const curTheme = ['default', 'modern', 'legacy'].includes(String(s.value)) ? String(s.value) : 'default';
+        const themeCards = [
+          { val: 'default', name: 'Default Theme', desc: 'ธีมมาตรฐานเดิมของ KIOS Admin — แถบข้างสีกรมท่าเข้ม เนื้อหาสีสเลทสะอาดตา' },
+          { val: 'modern',  name: 'Modern',        desc: 'สไตล์ Clinical Modern (WR Link) — แถบข้างสีขาวสะอาด โปร่งสบายตา ระดับสากล' },
+          { val: 'legacy',  name: 'Legacy',        desc: 'สไตล์ Clinical LIS Desktop (WR Link) — โทนเงิน-น้ำเงินคลาสสิก ตารางเส้นคมชัด' },
+        ];
+        input = `<div class="form-group setting-field span-2" data-search="${esc(searchText)}">
+          <label for="${id}">${esc(s.label)}</label>
+          <input type="hidden" id="${id}" data-key="${s.key}" data-type="string" value="${esc(curTheme)}">
+          <div class="theme-picker-grid" id="settings-theme-picker">
+            ${themeCards.map(tc => `
+              <button type="button" class="theme-card ${curTheme === tc.val ? 'is-selected' : ''}" data-theme-opt="${tc.val}">
+                <div class="theme-card-preview" aria-hidden="true">
+                  <div class="tp-side"><div class="tp-bar"></div><div class="tp-bar" style="width:70%"></div><div class="tp-bar" style="width:85%"></div></div>
+                  <div class="tp-main">
+                    <div class="tp-top"></div>
+                    <div class="tp-body"><div class="tp-box"></div><div class="tp-box"></div></div>
+                  </div>
+                </div>
+                <div class="theme-card-title">
+                  <span>${esc(tc.name)}</span>
+                  <span class="theme-card-check"><i class="fas fa-check"></i></span>
+                </div>
+                <div class="theme-card-desc">${esc(tc.desc)}</div>
+              </button>
+            `).join('')}
+          </div>
+          <div class="hint">คลิกการ์ดเพื่อพรีวิวธีมทันที แล้วกด "บันทึกกลุ่มนี้" เพื่อกำหนดเป็นค่าเริ่มต้นของระบบ (สามารถสลับธีมด่วนได้ที่แถบด้านบนขวา) ${s.env ? `<span class="settings-env-tag ml-1">${esc(s.env)}</span>` : ''}</div>
+        </div>`;
+      } else if (s.key === 'kiosk_logo_url') {
         input = `<div class="form-group setting-field${spanClass}" data-search="${esc(searchText)}">
           <label for="${id}">${esc(s.label)}</label>
           <div class="input-group input-group-sm">
@@ -3237,6 +3919,14 @@ async function loadSettings() {
     this.value = '';
   });
 
+  $('#settings-theme-picker').off('click', '.theme-card').on('click', '.theme-card', function () {
+    const val = $(this).data('theme-opt');
+    $('#settings-theme-picker .theme-card').removeClass('is-selected');
+    $(this).addClass('is-selected');
+    $('#set-admin_ui_theme').val(val).trigger('change');
+    if (window.AdminTheme) window.AdminTheme.apply(val, false);
+  });
+
   $('.btn-save-group').on('click', async function () {
     const $card = $(this).closest('.card');
     const payload = {};
@@ -3252,6 +3942,9 @@ async function loadSettings() {
     });
     try {
       await api({ url: '/admin/api/settings', method: 'PUT', data: JSON.stringify(payload) });
+      if (payload.admin_ui_theme && window.AdminTheme) {
+        window.AdminTheme.apply(payload.admin_ui_theme, true);
+      }
       toastOk('บันทึกการตั้งค่าแล้ว — มีผลทันที (บางค่าอาจต้องรอโหลดซ้ำ)');
       loadSettings();
     } catch (e) { toastErr((e.responseJSON && e.responseJSON.error) || 'บันทึกไม่สำเร็จ'); }
@@ -4794,13 +5487,97 @@ const SLIDE_MGR = (() => {
   return { ensure, stopAutoplay };
 })();
 
+/*==================== UI Theme & Font Scale Manager (inspired by qc-report-app-dev) ====================*/
+window.AdminTheme = (function () {
+  const VALID_THEMES = new Set(['default', 'modern', 'legacy']);
+  const STORAGE_KEY = 'kios_admin_ui_theme';
+  const ZOOM_KEY = 'kios_admin_font_scale';
+  const VALID_ZOOMS = new Set(['100', '125', '150']);
+
+  function redrawTables() {
+    requestAnimationFrame(() => {
+      try { if (typeof kiosTable !== 'undefined' && kiosTable) kiosTable.redraw(true); } catch (_) {}
+      try { if (typeof MAPPER !== 'undefined' && MAPPER.tab) MAPPER.tab.redraw(true); } catch (_) {}
+      try { if (typeof timeChart !== 'undefined' && timeChart) timeChart.resize(); } catch (_) {}
+    });
+  }
+
+  function apply(val, persist = true) {
+    const theme = VALID_THEMES.has(String(val)) ? String(val) : 'default';
+    document.body.classList.remove('theme-modern', 'theme-legacy');
+    if (theme === 'modern') document.body.classList.add('theme-modern');
+    if (theme === 'legacy') document.body.classList.add('theme-legacy');
+    document.body.dataset.theme = theme;
+    const sel = document.getElementById('adminThemeSelect');
+    if (sel && sel.value !== theme) sel.value = theme;
+    if (persist) {
+      try { localStorage.setItem(STORAGE_KEY, theme); } catch (_) {}
+    }
+    redrawTables();
+    return theme;
+  }
+
+  function applyZoom(val, persist = true) {
+    const zoom = VALID_ZOOMS.has(String(val)) ? String(val) : '100';
+    document.body.classList.remove('font-scale-125', 'font-scale-150');
+    if (zoom === '125') document.body.classList.add('font-scale-125');
+    if (zoom === '150') document.body.classList.add('font-scale-150');
+    const sel = document.getElementById('adminFontScaleSelect');
+    if (sel && sel.value !== zoom) sel.value = zoom;
+    if (persist) {
+      try { localStorage.setItem(ZOOM_KEY, zoom); } catch (_) {}
+    }
+    redrawTables();
+    return zoom;
+  }
+
+  function init(serverDefaultTheme) {
+    let saved = null;
+    try { saved = localStorage.getItem(STORAGE_KEY); } catch (_) {}
+    apply(saved || serverDefaultTheme || 'default', Boolean(saved));
+
+    let savedZoom = '100';
+    try { savedZoom = localStorage.getItem(ZOOM_KEY) || '100'; } catch (_) {}
+    applyZoom(savedZoom, false);
+
+    $('#adminThemeSelect').off('change').on('change', function () {
+      const next = apply(this.value, true);
+      // Sync settings theme picker card if currently visible
+      if ($('#settings-theme-picker').length) {
+        $('#settings-theme-picker .theme-card').removeClass('is-selected');
+        $(`#settings-theme-picker .theme-card[data-theme-opt="${next}"]`).addClass('is-selected');
+        $('#set-admin_ui_theme').val(next);
+      }
+    });
+    $('#adminFontScaleSelect').off('change').on('change', function () {
+      applyZoom(this.value, true);
+    });
+
+    // Today date chip
+    const d = new Date();
+    const months = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+    $('#topbar-today-label').text(`${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear() + 543}`);
+  }
+
+  return { apply, applyZoom, init };
+})();
+
 /*==================== Boot ====================*/
 (async function boot() {
   if (!token()) return window.location.href = '/admin/login';
   try {
     const me = await api({ url: '/admin/api/me', method: 'GET' });
     ME = me.user;
-    $('#nav-username').text(`${ME.display_name || ME.username} (${ME.role === 'admin' ? 'ผู้ดูแล' : 'ผู้ดู'})`);
+    const displayName = ME.display_name || ME.username || 'ผู้ดูแล';
+    const roleLabel = ME.role === 'admin' ? 'ผู้ดูแลระบบ' : 'ผู้ดูข้อมูล';
+    $('#nav-username').text(displayName);
+    $('#nav-userrole').text(roleLabel);
+    $('#nav-avatar').text(String(ME.username || displayName).slice(0, 2).toUpperCase());
+    if (me.hosp_name) {
+      $('#topbar-hospital-name').text(me.hosp_name);
+      $('#topbar-hospital-wrap').removeClass('d-none');
+    }
+    window.AdminTheme.init(me.ui_theme || 'default');
   } catch (e) { return; }
   route();
 })();

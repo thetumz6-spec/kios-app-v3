@@ -184,7 +184,11 @@ async function registerAdminRoutes(app) {
 
   app.get('/admin/api/me', { preHandler: authMiddleware }, async (request) => {
     const [rows] = await db_.promise().query('SELECT id, username, display_name, role, last_login FROM kios_admin_users WHERE id = ?', [request.admin.id]);
-    return { user: rows[0] };
+    return {
+      user: rows[0],
+      ui_theme: settings.getStr('admin_ui_theme') || 'default',
+      hosp_name: settings.getStr('hosp_name') || '',
+    };
   });
 
   app.post('/admin/api/change_password', { preHandler: authMiddleware }, async (request, reply) => {
