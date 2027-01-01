@@ -2877,7 +2877,7 @@ async function loadSettings() {
           </div>
         </div>`;
       } else if (s.key === 'kiosk_service_open' || s.key === 'kiosk_service_close') {
-        const valStr = /^\d{2}:\d{2}$/.test(String(s.value || '').trim()) ? String(s.value).trim() : (s.key === 'kiosk_service_open' ? '05:00' : '20:00');
+        const valStr = /^\d{2}:\d{2}$/.test(String(s.value || '').trim()) ? String(s.value).trim() : (s.key === 'kiosk_service_open' ? '06:30' : '20:00');
         input = `<div class="form-group setting-field${spanClass}" data-search="${esc(searchText)}">
           <label for="${id}">${esc(s.label)}</label>
           <input type="time" class="form-control form-control-sm" id="${id}" data-key="${s.key}" data-type="string" value="${esc(valStr)}">

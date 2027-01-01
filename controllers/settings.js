@@ -89,7 +89,7 @@ const CATALOG = [
   // ---- Kiosk status / heartbeat ----
   { key: 'kiosk_offline_sec',                group: 'kiosk_status', label: 'ถือว่าตู้ Offline ถ้าไม่มี heartbeat (วินาที)', type: 'int',    default: 120,     env: 'KIOSK_OFFLINE_SEC' },
   { key: 'kiosk_admin_service_time_enabled', group: 'kiosk_status', label: 'ควบคุมเวลาเปิด-ปิดทุกตู้จาก Admin (ปิด = ให้แต่ละตู้ตั้งเวลาเอง)', type: 'bool', default: false, env: 'KIOSK_ADMIN_SERVICE_TIME_ENABLED' },
-  { key: 'kiosk_service_open',               group: 'kiosk_status', label: 'เวลาเปิดให้บริการทุกตู้ (00:00 = เปิด 24 ชม.)', type: 'string', default: '05:00', env: 'KIOSK_SERVICE_OPEN' },
+  { key: 'kiosk_service_open',               group: 'kiosk_status', label: 'เวลาเปิดให้บริการทุกตู้ (00:00 = เปิด 24 ชม.)', type: 'string', default: '06:30', env: 'KIOSK_SERVICE_OPEN' },
   { key: 'kiosk_service_close',              group: 'kiosk_status', label: 'เวลาปิดให้บริการทุกตู้', type: 'string', default: '20:00', env: 'KIOSK_SERVICE_CLOSE' },
 
   // ---- LINE Notify (admin alerts) ----
@@ -430,7 +430,7 @@ function formatServiceTimeText(timeInt) {
 /** Get centralized kiosk opening/closing time config */
 function getKioskServiceTimeConfig() {
   const adminManaged = Boolean(get('kiosk_admin_service_time_enabled'));
-  const openInt = parseServiceTimeInt(getStr('kiosk_service_open'), 500);
+  const openInt = parseServiceTimeInt(getStr('kiosk_service_open'), 630);
   const closeInt = parseServiceTimeInt(getStr('kiosk_service_close'), 2000);
   return {
     admin_managed: adminManaged,

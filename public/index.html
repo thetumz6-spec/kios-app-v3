@@ -1482,37 +1482,64 @@
                                 <select class="form-control" id="kios_open" style="font-size: 1.2rem; height: auto;">
                                     <option value="0">เปิด 24 ชม</option>
                                     <option value="400">04:00</option>
+                                    <option value="430">04:30</option>
                                     <option value="500">05:00</option>
+                                    <option value="530">05:30</option>
                                     <option value="600">06:00</option>
+                                    <option value="630">06:30</option>
                                     <option value="700">07:00</option>
+                                    <option value="730">07:30</option>
                                     <option value="800">08:00</option>
+                                    <option value="830">08:30</option>
                                     <option value="900">09:00</option>
+                                    <option value="930">09:30</option>
                                     <option value="1000">10:00</option>
+                                    <option value="1030">10:30</option>
                                     <option value="1100">11:00</option>
+                                    <option value="1130">11:30</option>
                                     <option value="1200">12:00</option>
+                                    <option value="1230">12:30</option>
                                     <option value="1300">13:00</option>
+                                    <option value="1330">13:30</option>
                                     <option value="1400">14:00</option>
+                                    <option value="1430">14:30</option>
                                     <option value="1500">15:00</option>
+                                    <option value="1530">15:30</option>
                                     <option value="1600">16:00</option>
+                                    <option value="1630">16:30</option>
                                 </select>
                               </div>
                               <div class="col-md-6">
                                 <h5 class="kios_close text-warning font-weight-bold"><i class="fas fa-clock mr-2"></i>เวลาปิด</h5>
                                 <select class="form-control" id="kios_close" style="font-size: 1.2rem; height: auto;">   
                                     <option value="1000">10:00</option>
+                                    <option value="1030">10:30</option>
                                     <option value="1100">11:00</option>
+                                    <option value="1130">11:30</option>
                                     <option value="1200">12:00</option>
+                                    <option value="1230">12:30</option>
                                     <option value="1300">13:00</option>
+                                    <option value="1330">13:30</option>
                                     <option value="1400">14:00</option>
+                                    <option value="1430">14:30</option>
                                     <option value="1500">15:00</option>
+                                    <option value="1530">15:30</option>
                                     <option value="1600">16:00</option>
+                                    <option value="1630">16:30</option>
                                     <option value="1700">17:00</option>
+                                    <option value="1730">17:30</option>
                                     <option value="1800">18:00</option>
+                                    <option value="1830">18:30</option>
                                     <option value="1900">19:00</option>
+                                    <option value="1930">19:30</option>
                                     <option value="2000">20:00</option>
+                                    <option value="2030">20:30</option>
                                     <option value="2100">21:00</option>
+                                    <option value="2130">21:30</option>
                                     <option value="2200">22:00</option>
-                                    <option value="2300">23:00</option>   
+                                    <option value="2230">22:30</option>
+                                    <option value="2300">23:00</option>
+                                    <option value="2330">23:30</option>
                                 </select>                                    
                               </div>
                           </div>
@@ -1634,7 +1661,7 @@ function kios_get_effective_service_time_() {
     return {
       open: parseInt(adminCfg.open, 10) || 0,
       close: parseInt(adminCfg.close, 10) || 2000,
-      open_text: adminCfg.open_text || '05:00',
+      open_text: adminCfg.open_text || '06:30',
       close_text: adminCfg.close_text || '20:00',
       source: 'admin',
     };
@@ -1650,7 +1677,7 @@ function kios_get_effective_service_time_() {
       source: 'local',
     };
   }
-  return { open: 500, close: 2000, open_text: '05:00', close_text: '20:00', source: 'local' };
+  return { open: 630, close: 2000, open_text: '06:30', close_text: '20:00', source: 'local' };
 }
 
 function kios_apply_service_time_ui_() {
@@ -2183,7 +2210,7 @@ const KiosVoice = (() => {
 
     let kios_service_time_ = localStorage.getItem("kios_service_time");
     if(kios_service_time_==null || kios_service_time_==undefined ){  
-      localStorage.setItem("kios_service_time", JSON.stringify({"open":500,"close":2000,"open_text":"05.00","close_text":"20:00"}));   $("#kios_open option[value=500]").prop('selected', true); $("#kios_close option[value=2000]").prop('selected', true);
+      localStorage.setItem("kios_service_time", JSON.stringify({"open":630,"close":2000,"open_text":"06:30","close_text":"20:00"}));   $("#kios_open option[value=630]").prop('selected', true); $("#kios_close option[value=2000]").prop('selected', true);
   }else{ 
      let service_time_= JSON.parse(kios_service_time_);   
     $(`#kios_open option[value=${service_time_.open}]`).prop('selected', true); $(`#kios_close option[value=${service_time_.close}]`).prop('selected', true); }
