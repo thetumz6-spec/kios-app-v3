@@ -8,6 +8,36 @@ const THAI_DAYS_SHORT = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', '
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 const KIOSK_REGISTER_CODES = new Set(['116', 'KIOS', 'KIOSK']);
 
+const INS_GROUPS = [
+  { code: 'UCS',   label: 'บัตรทอง (UC / สปสช.)',     color: '#10b981' },
+  { code: 'OFC',   label: 'ข้าราชการ / จ่ายตรง',       color: '#3b82f6' },
+  { code: 'LGO',   label: 'ข้าราชการ อปท.',            color: '#6366f1' },
+  { code: 'SSS',   label: 'ประกันสังคม',               color: '#f59e0b' },
+  { code: 'SELF',  label: 'ชำระเงินเอง / เงินสด',       color: '#ec4899' },
+  { code: 'OTHER', label: 'สิทธิ์อื่นๆ / พรบ. / ต่างด้าว', color: '#64748b' },
+];
+const INS_GROUP_MAP = new Map(INS_GROUPS.map(g => [g.code, g]));
+
+function classifyInsGroup(nhsoMainInscl, pttypeInscl, pttypeName) {
+  const code = String(nhsoMainInscl || pttypeInscl || '').trim().toUpperCase();
+  if (code) {
+    if (['UCS', 'WEL', 'DIS', 'STP', 'NHS', 'UC'].includes(code)) return 'UCS';
+    if (['OFC', 'BKK', 'BMT', 'GOV', 'OFC_DIRECT'].includes(code)) return 'OFC';
+    if (['LGO', 'LOCAL'].includes(code)) return 'LGO';
+    if (['SSS', 'SSI', 'SSO'].includes(code)) return 'SSS';
+    if (['A1', 'CASH', 'SELF', 'PVT', 'NON', 'PAY'].includes(code)) return 'SELF';
+  }
+  const nm = String(pttypeName || '').trim();
+  if (nm) {
+    if (/อปท|ท้องถิ่น/.test(nm)) return 'LGO';
+    if (/ข้าราชการ|จ่ายตรง|กรมบัญชีกลาง|รัฐวิสาหกิจ|เบิกได้/.test(nm)) return 'OFC';
+    if (/ประกันสังคม/.test(nm)) return 'SSS';
+    if (/บัตรทอง|หลักประกัน|30\s*บาท|สปสช|ผู้พิการ|สิทธิว่าง|ท\.|ผู้สูงอายุ|เด็กแรกเกิด/.test(nm)) return 'UCS';
+    if (/ชำระเงินเอง|เงินสด|จ่ายเอง/.test(nm)) return 'SELF';
+  }
+  return 'OTHER';
+}
+
 let baseSnapshotCache = null; // { expiresAt, data }
 
 function fmtYmd(d) {
@@ -65,6 +95,23 @@ function trendPct(current, baseline) {
   return Number((((current - baseline) / baseline) * 100).toFixed(1));
 }
 
+function calcPeakStats(dateMap, totalDays) {
+  if (!dateMap || dateMap.size === 0) return { p90: 0, max: 0 };
+  const vals = [...dateMap.values()].sort((a, b) => a - b);
+  const max = vals[vals.length - 1] || 0;
+  const n = Math.max(vals.length, Number(totalDays) || vals.length);
+  const zeros = n - vals.length;
+  const idx90 = Math.min(n - 1, Math.max(0, Math.ceil(0.9 * n) - 1));
+  const p90 = idx90 < zeros ? 0 : vals[idx90 - zeros];
+  return { p90: round1(p90), max };
+}
+
+function bumpDateCount(map, key, ymd) {
+  let dm = map.get(key);
+  if (!dm) { dm = new Map(); map.set(key, dm); }
+  dm.set(ymd, (dm.get(ymd) || 0) + 1);
+}
+
 function emptyTypeAcc() {
   return { total: 0, slot: 0, normalAppt: 0, walkin: 0, kiosk: 0, staff: 0 };
 }
@@ -100,13 +147,14 @@ async function loadBaseSnapshot(forceRefresh = false) {
   const start3m = addMonthsYmd(now, -3);
   const start1m = addMonthsYmd(now, -1);
 
-  const [ovstRes, kiosRes, oappRes, clnRes, staffRes, holRes, slotClnRows, labAggRows, xryAggRows, oappSvcRows] = await Promise.all([
+  const [ovstRes, kiosRes, oappRes, clnRes, staffRes, holRes, pttypeRows, slotClnRows, labAggRows, xryAggRows, oappSvcRows] = await Promise.all([
     pool.query(
       `SELECT vn, hn,
               DATE_FORMAT(vstdttm, '%Y-%m-%d') AS d,
               HOUR(vstdttm) AS hr,
               DAYOFWEEK(vstdttm) AS dow,
               TRIM(COALESCE(cln, '')) AS cln,
+              TRIM(COALESCE(pttype, '')) AS pttype,
               TRIM(COALESCE(register, '')) AS reg
        FROM ovst
        WHERE vstdttm >= ? AND vstdttm < DATE_ADD(?, INTERVAL 1 DAY)`,
@@ -117,7 +165,8 @@ async function loadBaseSnapshot(forceRefresh = false) {
               DATE_FORMAT(regist_date, '%Y-%m-%d') AS d,
               HOUR(regist_time) AS hr,
               DAYOFWEEK(regist_date) AS dow,
-              cln
+              cln,
+              TRIM(COALESCE(mainInscl_nhso, '')) AS main_inscl
        FROM kios_pttype_log
        WHERE regist_date >= ? AND regist_date <= ?`,
       [start6m, todayYmd]
@@ -135,6 +184,7 @@ async function loadBaseSnapshot(forceRefresh = false) {
     pool.query(`SELECT TRIM(cln) AS cln, TRIM(dspname) AS dspname, TRIM(namecln) AS namecln FROM cln`),
     pool.query(`SELECT TRIM(staff) AS staff, TRIM(COALESCE(pname,'')) AS pname, TRIM(COALESCE(fname,'')) AS fname, TRIM(COALESCE(lname,'')) AS lname, TRIM(COALESCE(pstn,'')) AS pstn FROM opstaff`),
     pool.query(`SELECT DATE_FORMAT(date, '%Y-%m-%d') AS d FROM holiday WHERE date BETWEEN ? AND ?`, [start6m, todayYmd]),
+    safeQuery(pool, `SELECT TRIM(pttype) AS pttype, TRIM(COALESCE(namepttype,'')) AS namepttype, TRIM(COALESCE(inscl,'')) AS inscl FROM pttype`),
     safeQuery(pool, `SELECT cln, clinic_name FROM slot_clinic WHERE is_active = 1`),
     safeQuery(
       pool,
@@ -205,6 +255,16 @@ async function loadBaseSnapshot(forceRefresh = false) {
 
   const holidaySet = new Set(holRows.map(r => r.d));
 
+  const pttypeMap = new Map();
+  for (const p of pttypeRows || []) {
+    if (p.pttype) {
+      pttypeMap.set(p.pttype, {
+        name: p.namepttype || p.pttype,
+        inscl: p.inscl || '',
+      });
+    }
+  }
+
   const oappMap = new Map();
   for (const r of oappRows) {
     oappMap.set(`${r.d}|${r.hn}`, Number(r.has_slot) === 1 ? 'slot' : 'normal_appt');
@@ -220,6 +280,7 @@ async function loadBaseSnapshot(forceRefresh = false) {
       kioskByVn.set(vn, {
         kioskName: kName,
         kioskCln: extractKioskClinic(k.cln),
+        mainInscl: String(k.main_inscl || '').trim(),
         d: k.d,
         hr: Number(k.hr || 0),
         dow: Number(k.dow || 1),
@@ -241,6 +302,9 @@ async function loadBaseSnapshot(forceRefresh = false) {
       ? kInfo.kioskName
       : (isKiosk ? 'KIOS_ไม่ระบุชื่อตู้' : '');
     const apptType = oappMap.get(`${o.d}|${o.hn}`) || 'walkin';
+    const ptCode = String(o.pttype || '').trim();
+    const ptMeta = ptCode ? pttypeMap.get(ptCode) : null;
+    const insGroup = classifyInsGroup(kInfo?.mainInscl, ptMeta?.inscl, ptMeta?.name);
 
     visits.push({
       d: o.d,
@@ -249,6 +313,8 @@ async function loadBaseSnapshot(forceRefresh = false) {
       dow: Number(o.dow || 1),
       cln: o.cln || 'UNKNOWN',
       reg: reg || 'UNKNOWN',
+      pttype: ptCode || 'UNKNOWN',
+      insGroup,
       isKiosk,
       kioskName,
       apptType,
@@ -258,6 +324,7 @@ async function loadBaseSnapshot(forceRefresh = false) {
   for (const [vn, k] of kioskByVn.entries()) {
     if (seenOvstVns.has(vn)) continue;
     const apptType = oappMap.get(`${k.d}|${k.hn}`) || 'walkin';
+    const insGroup = classifyInsGroup(k.mainInscl, '', '');
     visits.push({
       d: k.d,
       ym: k.d.slice(0, 7),
@@ -265,6 +332,8 @@ async function loadBaseSnapshot(forceRefresh = false) {
       dow: k.dow,
       cln: k.kioskCln || 'LAB',
       reg: '116',
+      pttype: k.mainInscl || 'UNKNOWN',
+      insGroup,
       isKiosk: true,
       kioskName: k.kioskName,
       apptType,
@@ -313,12 +382,14 @@ async function loadBaseSnapshot(forceRefresh = false) {
     generatedAt: new Date().toISOString(),
     todayYmd,
     windows,
+    holidaySet,
     visits,
     labAggRows,
     xryAggRows,
     oappSvcRows,
     clinicNameMap,
     staffNameMap,
+    pttypeMap,
     filterKiosks,
     filterClinics,
   };
@@ -327,22 +398,23 @@ async function loadBaseSnapshot(forceRefresh = false) {
   return data;
 }
 
-function summarizeWindow(visits, winMeta) {
+function summarizeWindow(visits, winMeta, excludeHolidays = true) {
   const acc = emptyTypeAcc();
   const activeDates = new Set();
   for (const v of visits) {
-    if (v.d < winMeta.startYmd) continue;
+    if (v.d < winMeta.startYmd || v.d > winMeta.endYmd) continue;
     addVisitToAcc(acc, v.apptType, v.isKiosk, 1);
     activeDates.add(v.d);
   }
   const activeDays = Math.max(1, activeDates.size);
-  const wd = winMeta.workdays;
+  const denom = Math.max(1, excludeHolidays ? winMeta.workdays : winMeta.calDays);
   return {
     label: winMeta.label,
     startDate: winMeta.startYmd,
     endDate: winMeta.endYmd,
     calendarDays: winMeta.calDays,
-    workdays: wd,
+    workdays: winMeta.workdays,
+    denomDays: denom,
     activeDays,
     total: acc.total,
     slot: acc.slot,
@@ -355,35 +427,91 @@ function summarizeWindow(visits, winMeta) {
     walkinPct: pct(acc.walkin, acc.total),
     kioskPct: pct(acc.kiosk, acc.total),
     staffPct: pct(acc.staff, acc.total),
-    avgPerWorkday: round1(acc.total / wd),
+    avgPerWorkday: round1(acc.total / denom),
     avgPerActiveDay: round1(acc.total / activeDays),
     avgPerCalDay: round1(acc.total / winMeta.calDays),
-    avgKioskPerWorkday: round1(acc.kiosk / wd),
-    avgStaffPerWorkday: round1(acc.staff / wd),
-    avgSlotPerWorkday: round1(acc.slot / wd),
-    avgNormalApptPerWorkday: round1(acc.normalAppt / wd),
-    avgWalkinPerWorkday: round1(acc.walkin / wd),
+    avgKioskPerWorkday: round1(acc.kiosk / denom),
+    avgStaffPerWorkday: round1(acc.staff / denom),
+    avgSlotPerWorkday: round1(acc.slot / denom),
+    avgNormalApptPerWorkday: round1(acc.normalAppt / denom),
+    avgWalkinPerWorkday: round1(acc.walkin / denom),
   };
 }
 
 function registerServiceReportRoutes(app, { authMiddleware }) {
   app.get('/admin/api/service-report', { preHandler: authMiddleware }, async (request, reply) => {
     try {
-      const range = ['1m', '3m', '6m'].includes(String(request.query?.range || '1m'))
-        ? String(request.query.range)
-        : '1m';
+      const rawRange = String(request.query?.range || '1m');
+      let range = ['1m', '3m', '6m', 'custom'].includes(rawRange) ? rawRange : '1m';
       const clnFilter = String(request.query?.cln || 'ALL').trim() || 'ALL';
       const kioskFilter = String(request.query?.kiosk || 'ALL').trim() || 'ALL';
       const channelFilter = ['all', 'kiosk', 'staff'].includes(String(request.query?.channel || 'all'))
         ? String(request.query.channel)
         : 'all';
+      const rawInsGroup = String(request.query?.ins_group || 'ALL').trim().toUpperCase();
+      const insGroupFilter = INS_GROUP_MAP.has(rawInsGroup) ? rawInsGroup : 'ALL';
+      const excludeHolidays = String(request.query?.exclude_holidays ?? '1') === '1';
       const forceRefresh = String(request.query?.refresh || '0') === '1';
 
       const snap = await loadBaseSnapshot(forceRefresh);
-      const { windows, clinicNameMap, staffNameMap } = snap;
-      const activeWin = windows[range];
+      const { clinicNameMap, staffNameMap, pttypeMap, holidaySet } = snap;
+      const windows = { ...snap.windows };
+
+      const ymdRe = /^\d{4}-\d{2}-\d{2}$/;
+      if (range === 'custom') {
+        const minYmd = windows['6m'].startYmd;
+        const maxYmd = snap.todayYmd;
+        let sYmd = String(request.query?.start_date || '').trim();
+        let eYmd = String(request.query?.end_date || '').trim();
+        if (!ymdRe.test(sYmd)) sYmd = windows['1m'].startYmd;
+        if (!ymdRe.test(eYmd)) eYmd = maxYmd;
+        if (sYmd < minYmd) sYmd = minYmd;
+        if (eYmd > maxYmd) eYmd = maxYmd;
+        if (sYmd > eYmd) { const tmp = sYmd; sYmd = eYmd; eYmd = tmp; }
+        let calDays = 0;
+        let workdays = 0;
+        const cCur = new Date(`${sYmd}T00:00:00`);
+        const cEnd = new Date(`${eYmd}T00:00:00`);
+        while (cCur <= cEnd) {
+          calDays++;
+          const d0 = cCur.getDay();
+          const dStr = fmtYmd(cCur);
+          if (d0 !== 0 && d0 !== 6 && !(holidaySet && holidaySet.has(dStr))) workdays++;
+          cCur.setDate(cCur.getDate() + 1);
+        }
+        windows.custom = {
+          label: `กำหนดเอง (${sYmd} – ${eYmd})`,
+          startYmd: sYmd,
+          endYmd: eYmd,
+          calDays: Math.max(1, calDays),
+          workdays: Math.max(1, workdays),
+        };
+      }
+
+      const activeWin = windows[range] || windows['1m'];
+      const denomOf = (w) => Math.max(1, excludeHolidays ? w.workdays : w.calDays);
+      const inActiveWin = (d) => d >= activeWin.startYmd && d <= activeWin.endYmd;
+
+      const holidayDateCache = new Map();
+      const isHolidayDate = (ymd) => {
+        if (!ymd) return false;
+        if (holidayDateCache.has(ymd)) return holidayDateCache.get(ymd);
+        const dt = new Date(`${ymd}T00:00:00`);
+        const jsDow = dt.getDay();
+        const res = jsDow === 0 || jsDow === 6 || (holidaySet ? holidaySet.has(ymd) : false);
+        holidayDateCache.set(ymd, res);
+        return res;
+      };
+      const passHoliday = (v) => {
+        if (!excludeHolidays) return true;
+        if (v.dow === 1 || v.dow === 7) return false;
+        return !(holidaySet && holidaySet.has(v.d));
+      };
+      const passInsGroup = (v) => insGroupFilter === 'ALL' || v.insGroup === insGroupFilter;
 
       const filtered6m = snap.visits.filter((v) => {
+        if (!passHoliday(v)) return false;
+        if (!passInsGroup(v)) return false;
         if (clnFilter !== 'ALL' && v.cln !== clnFilter) return false;
         if (channelFilter === 'kiosk' && !v.isKiosk) return false;
         if (channelFilter === 'staff' && v.isKiosk) return false;
@@ -391,31 +519,37 @@ function registerServiceReportRoutes(app, { authMiddleware }) {
         return true;
       });
 
-      const staff6m = snap.visits.filter((v) => !v.isKiosk && (clnFilter === 'ALL' || v.cln === clnFilter));
-      const kiosk6m = snap.visits.filter((v) => v.isKiosk && (clnFilter === 'ALL' || v.cln === clnFilter));
+      const staff6m = snap.visits.filter((v) => passHoliday(v) && passInsGroup(v) && !v.isKiosk && (clnFilter === 'ALL' || v.cln === clnFilter));
+      const kiosk6m = snap.visits.filter((v) => passHoliday(v) && passInsGroup(v) && v.isKiosk && (clnFilter === 'ALL' || v.cln === clnFilter));
 
       const benchmarks = {
-        '1m': summarizeWindow(filtered6m, windows['1m']),
-        '3m': summarizeWindow(filtered6m, windows['3m']),
-        '6m': summarizeWindow(filtered6m, windows['6m']),
+        '1m': summarizeWindow(filtered6m, windows['1m'], excludeHolidays),
+        '3m': summarizeWindow(filtered6m, windows['3m'], excludeHolidays),
+        '6m': summarizeWindow(filtered6m, windows['6m'], excludeHolidays),
       };
       const staffBenchmarks = {
-        '1m': summarizeWindow(staff6m, windows['1m']),
-        '3m': summarizeWindow(staff6m, windows['3m']),
-        '6m': summarizeWindow(staff6m, windows['6m']),
+        '1m': summarizeWindow(staff6m, windows['1m'], excludeHolidays),
+        '3m': summarizeWindow(staff6m, windows['3m'], excludeHolidays),
+        '6m': summarizeWindow(staff6m, windows['6m'], excludeHolidays),
       };
+      if (windows.custom) {
+        benchmarks.custom = summarizeWindow(filtered6m, windows.custom, excludeHolidays);
+        staffBenchmarks.custom = summarizeWindow(staff6m, windows.custom, excludeHolidays);
+      }
 
-      const activeVisits = filtered6m.filter((v) => v.d >= activeWin.startYmd);
-      const activeStaffVisits = staff6m.filter((v) => v.d >= activeWin.startYmd);
-      const activeKioskVisits = kiosk6m.filter((v) => v.d >= activeWin.startYmd);
-      const wd = activeWin.workdays;
+      const activeVisits = filtered6m.filter((v) => inActiveWin(v.d));
+      const activeStaffVisits = staff6m.filter((v) => inActiveWin(v.d));
+      const activeKioskVisits = kiosk6m.filter((v) => inActiveWin(v.d));
+      const wd = denomOf(activeWin);
 
-      // Hourly & Heatmap
+      // Hourly & Heatmap (with P90 / Max peak stats)
       const hourAccMap = new Map();
+      const hourDateCounts = new Map();
       for (let h = 6; h <= 18; h++) hourAccMap.set(h, emptyTypeAcc());
 
       const heatmapAcc = new Map();
-      const dowOrder = [2, 3, 4, 5, 6, 7, 1];
+      const heatmapDateCounts = new Map();
+      const dowOrder = excludeHolidays ? [2, 3, 4, 5, 6] : [2, 3, 4, 5, 6, 7, 1];
       for (const dow of dowOrder) {
         for (let h = 6; h <= 17; h++) heatmapAcc.set(`${dow}|${h}`, emptyTypeAcc());
       }
@@ -423,21 +557,29 @@ function registerServiceReportRoutes(app, { authMiddleware }) {
       for (const v of activeVisits) {
         const hBucket = v.hr < 6 ? 6 : (v.hr >= 18 ? 18 : v.hr);
         addVisitToAcc(hourAccMap.get(hBucket), v.apptType, v.isKiosk, 1);
+        bumpDateCount(hourDateCounts, hBucket, v.d);
 
         const hmHr = v.hr < 6 ? 6 : (v.hr > 17 ? 17 : v.hr);
-        const hmCell = heatmapAcc.get(`${v.dow}|${hmHr}`);
-        if (hmCell) addVisitToAcc(hmCell, v.apptType, v.isKiosk, 1);
+        const hmKey = `${v.dow}|${hmHr}`;
+        const hmCell = heatmapAcc.get(hmKey);
+        if (hmCell) {
+          addVisitToAcc(hmCell, v.apptType, v.isKiosk, 1);
+          bumpDateCount(heatmapDateCounts, hmKey, v.d);
+        }
       }
 
       const byHour = [];
       for (let h = 6; h <= 18; h++) {
         const a = hourAccMap.get(h);
+        const pk = calcPeakStats(hourDateCounts.get(h), wd);
         byHour.push({
           hour: h,
           label: h === 18 ? '18:00+' : `${String(h).padStart(2, '0')}:00`,
           rangeLabel: h === 18 ? '18:00 น. เป็นต้นไป' : `${String(h).padStart(2, '0')}:00 - ${String(h).padStart(2, '0')}:59`,
           ...a,
           avgPerWorkday: round1(a.total / wd),
+          p90: pk.p90,
+          max: pk.max,
           sharePct: pct(a.total, activeVisits.length),
         });
       }
@@ -446,23 +588,34 @@ function registerServiceReportRoutes(app, { authMiddleware }) {
       const curDt = new Date(`${activeWin.startYmd}T00:00:00`);
       const endDt = new Date(`${activeWin.endYmd}T00:00:00`);
       while (curDt <= endDt) {
-        const myDow = curDt.getDay() + 1;
-        dowCounts.set(myDow, (dowCounts.get(myDow) || 0) + 1);
+        const ymd = fmtYmd(curDt);
+        if (!excludeHolidays || !isHolidayDate(ymd)) {
+          const myDow = curDt.getDay() + 1;
+          dowCounts.set(myDow, (dowCounts.get(myDow) || 0) + 1);
+        }
         curDt.setDate(curDt.getDate() + 1);
       }
 
       let heatmapMaxAvg = 0;
+      let heatmapMaxP90 = 0;
+      let heatmapMaxMax = 0;
       const heatmap = dowOrder.map((dow) => {
         const dCount = Math.max(1, dowCounts.get(dow) || 1);
         const cells = [];
         for (let h = 6; h <= 17; h++) {
-          const c = heatmapAcc.get(`${dow}|${h}`);
+          const hmKey = `${dow}|${h}`;
+          const c = heatmapAcc.get(hmKey);
           const avgDay = round1(c.total / dCount);
+          const pk = calcPeakStats(heatmapDateCounts.get(hmKey), dCount);
           if (avgDay > heatmapMaxAvg) heatmapMaxAvg = avgDay;
+          if (pk.p90 > heatmapMaxP90) heatmapMaxP90 = pk.p90;
+          if (pk.max > heatmapMaxMax) heatmapMaxMax = pk.max;
           cells.push({
             hour: h,
             total: c.total,
             avg: avgDay,
+            p90: pk.p90,
+            max: pk.max,
             slot: c.slot,
             normalAppt: c.normalAppt,
             walkin: c.walkin,
@@ -470,14 +623,20 @@ function registerServiceReportRoutes(app, { authMiddleware }) {
             staff: c.staff,
           });
         }
-        return { dow, dayLabel: THAI_DAYS_SHORT[dow - 1], cells };
+        return { dow, dayLabel: THAI_DAYS_SHORT[dow - 1], dCount, cells };
       });
 
-      // Per-Kiosk Breakdown
+      // Per-Kiosk Breakdown + Per-Kiosk Heatmaps
       const kioskStatsMap = new Map();
       for (const v of kiosk6m) {
         const name = v.kioskName || 'KIOS_ไม่ระบุชื่อตู้';
         if (!kioskStatsMap.has(name)) {
+          const hMap = new Map();
+          for (let h = 6; h <= 17; h++) hMap.set(h, emptyTypeAcc());
+          const dhMap = new Map();
+          for (const dow of dowOrder) {
+            for (let h = 6; h <= 17; h++) dhMap.set(`${dow}|${h}`, emptyTypeAcc());
+          }
           kioskStatsMap.set(name, {
             kioskName: name,
             active: emptyTypeAcc(),
@@ -485,6 +644,9 @@ function registerServiceReportRoutes(app, { authMiddleware }) {
             c3m: 0,
             c6m: 0,
             hourMap: new Map(),
+            hourAccMap: hMap,
+            hourDateCounts: new Map(),
+            dayHourAccMap: dhMap,
             topClinics: new Map(),
           });
         }
@@ -492,15 +654,26 @@ function registerServiceReportRoutes(app, { authMiddleware }) {
         entry.c6m++;
         if (v.d >= windows['3m'].startYmd) entry.c3m++;
         if (v.d >= windows['1m'].startYmd) entry.c1m++;
-        if (v.d >= activeWin.startYmd) {
+        if (inActiveWin(v.d)) {
           addVisitToAcc(entry.active, v.apptType, true, 1);
           const hr = v.hr < 6 ? 6 : (v.hr >= 18 ? 18 : v.hr);
           entry.hourMap.set(hr, (entry.hourMap.get(hr) || 0) + 1);
+          const hmHr = v.hr < 6 ? 6 : (v.hr > 17 ? 17 : v.hr);
+          const hAcc = entry.hourAccMap.get(hmHr);
+          if (hAcc) {
+            addVisitToAcc(hAcc, v.apptType, true, 1);
+            bumpDateCount(entry.hourDateCounts, hmHr, v.d);
+          }
+          const dhAcc = entry.dayHourAccMap.get(`${v.dow}|${hmHr}`);
+          if (dhAcc) addVisitToAcc(dhAcc, v.apptType, true, 1);
           entry.topClinics.set(v.cln, (entry.topClinics.get(v.cln) || 0) + 1);
         }
       }
 
       const totalActiveKiosk = activeKioskVisits.length;
+      let kioskHeatmapMaxAvg = 0;
+      let kioskHeatmapMaxP90 = 0;
+      let kioskHeatmapMaxMax = 0;
       const byKiosk = [...kioskStatsMap.values()]
         .filter((k) => k.active.total > 0 || k.c6m > 0)
         .map((k) => {
@@ -510,6 +683,49 @@ function registerServiceReportRoutes(app, { authMiddleware }) {
             if (cnt > peakCnt) { peakCnt = cnt; peakHr = hr; }
           }
           const topClnEntry = [...k.topClinics.entries()].sort((a, b) => b[1] - a[1])[0];
+
+          let hourlyMaxAvg = 0;
+          const hourlyHeatmap = [];
+          for (let h = 6; h <= 17; h++) {
+            const a = k.hourAccMap.get(h);
+            const avg = round1(a.total / wd);
+            const pk = calcPeakStats(k.hourDateCounts.get(h), wd);
+            if (avg > hourlyMaxAvg) hourlyMaxAvg = avg;
+            if (avg > kioskHeatmapMaxAvg) kioskHeatmapMaxAvg = avg;
+            if (pk.p90 > kioskHeatmapMaxP90) kioskHeatmapMaxP90 = pk.p90;
+            if (pk.max > kioskHeatmapMaxMax) kioskHeatmapMaxMax = pk.max;
+            hourlyHeatmap.push({
+              hour: h,
+              avg,
+              p90: pk.p90,
+              max: pk.max,
+              total: a.total,
+              slot: a.slot,
+              normalAppt: a.normalAppt,
+              walkin: a.walkin,
+            });
+          }
+
+          let dayHeatmapMaxAvg = 0;
+          const dayHeatmap = dowOrder.map((dow) => {
+            const dCount = Math.max(1, dowCounts.get(dow) || 1);
+            const cells = [];
+            for (let h = 6; h <= 17; h++) {
+              const c = k.dayHourAccMap.get(`${dow}|${h}`);
+              const avgDay = round1(c.total / dCount);
+              if (avgDay > dayHeatmapMaxAvg) dayHeatmapMaxAvg = avgDay;
+              cells.push({
+                hour: h,
+                avg: avgDay,
+                total: c.total,
+                slot: c.slot,
+                normalAppt: c.normalAppt,
+                walkin: c.walkin,
+              });
+            }
+            return { dow, dayLabel: THAI_DAYS_SHORT[dow - 1], dCount, cells };
+          });
+
           return {
             kioskName: k.kioskName,
             total: k.active.total,
@@ -518,19 +734,26 @@ function registerServiceReportRoutes(app, { authMiddleware }) {
             walkin: k.active.walkin,
             sharePct: pct(k.active.total, totalActiveKiosk),
             slotPct: pct(k.active.slot, k.active.total),
-            avg1m: round1(k.c1m / windows['1m'].workdays),
-            avg3m: round1(k.c3m / windows['3m'].workdays),
-            avg6m: round1(k.c6m / windows['6m'].workdays),
+            avgActive: round1(k.active.total / wd),
+            avg1m: round1(k.c1m / denomOf(windows['1m'])),
+            avg3m: round1(k.c3m / denomOf(windows['3m'])),
+            avg6m: round1(k.c6m / denomOf(windows['6m'])),
             peakHourLabel: peakHr !== null ? (peakHr === 18 ? '18:00+' : `${String(peakHr).padStart(2, '0')}:00`) : '-',
             topClinicName: topClnEntry ? (clinicNameMap.get(topClnEntry[0]) || topClnEntry[0]) : '-',
+            hourlyHeatmap,
+            hourlyMaxAvg,
+            dayHeatmap,
+            dayHeatmapMaxAvg,
           };
         })
         .sort((a, b) => b.total - a.total);
 
-      // Per-Clinic Pareto 80/20
+      // Per-Clinic Pareto 80/20 + Top 15 Clinic Hourly Heatmap
       const clinicStatsMap = new Map();
       for (const v of filtered6m) {
         if (!clinicStatsMap.has(v.cln)) {
+          const hMap = new Map();
+          for (let h = 6; h <= 17; h++) hMap.set(h, emptyTypeAcc());
           clinicStatsMap.set(v.cln, {
             cln: v.cln,
             clinicName: clinicNameMap.get(v.cln) || v.cln,
@@ -539,30 +762,65 @@ function registerServiceReportRoutes(app, { authMiddleware }) {
             c3m: 0,
             c6m: 0,
             hourMap: new Map(),
+            hourAccMap: hMap,
+            hourDateCounts: new Map(),
           });
         }
         const entry = clinicStatsMap.get(v.cln);
         entry.c6m++;
         if (v.d >= windows['3m'].startYmd) entry.c3m++;
         if (v.d >= windows['1m'].startYmd) entry.c1m++;
-        if (v.d >= activeWin.startYmd) {
+        if (inActiveWin(v.d)) {
           addVisitToAcc(entry.active, v.apptType, v.isKiosk, 1);
           const hr = v.hr < 6 ? 6 : (v.hr >= 18 ? 18 : v.hr);
           entry.hourMap.set(hr, (entry.hourMap.get(hr) || 0) + 1);
+          const hmHr = v.hr < 6 ? 6 : (v.hr > 17 ? 17 : v.hr);
+          const hAcc = entry.hourAccMap.get(hmHr);
+          if (hAcc) {
+            addVisitToAcc(hAcc, v.apptType, v.isKiosk, 1);
+            bumpDateCount(entry.hourDateCounts, hmHr, v.d);
+          }
         }
       }
 
       const totalActiveAll = activeVisits.length;
       let cumTotal = 0;
+      let clinicHeatmapMaxAvg = 0;
+      let clinicHeatmapMaxP90 = 0;
+      let clinicHeatmapMaxMax = 0;
       const byClinic = [...clinicStatsMap.values()]
         .filter((c) => c.active.total > 0)
         .sort((a, b) => b.active.total - a.active.total)
-        .map((c) => {
+        .map((c, idx) => {
           cumTotal += c.active.total;
           let peakHr = null;
           let peakCnt = 0;
           for (const [hr, cnt] of c.hourMap.entries()) {
             if (cnt > peakCnt) { peakCnt = cnt; peakHr = hr; }
+          }
+          let hourlyHeatmap = null;
+          if (idx < 15) {
+            hourlyHeatmap = [];
+            for (let h = 6; h <= 17; h++) {
+              const a = c.hourAccMap.get(h);
+              const avg = round1(a.total / wd);
+              const pk = calcPeakStats(c.hourDateCounts.get(h), wd);
+              if (avg > clinicHeatmapMaxAvg) clinicHeatmapMaxAvg = avg;
+              if (pk.p90 > clinicHeatmapMaxP90) clinicHeatmapMaxP90 = pk.p90;
+              if (pk.max > clinicHeatmapMaxMax) clinicHeatmapMaxMax = pk.max;
+              hourlyHeatmap.push({
+                hour: h,
+                avg,
+                p90: pk.p90,
+                max: pk.max,
+                total: a.total,
+                kiosk: a.kiosk,
+                staff: a.staff,
+                slot: a.slot,
+                normalAppt: a.normalAppt,
+                walkin: a.walkin,
+              });
+            }
           }
           return {
             cln: c.cln,
@@ -578,12 +836,148 @@ function registerServiceReportRoutes(app, { authMiddleware }) {
             kioskPct: pct(c.active.kiosk, c.active.total),
             staffPct: pct(c.active.staff, c.active.total),
             slotPct: pct(c.active.slot, c.active.total),
-            avg1m: round1(c.c1m / windows['1m'].workdays),
-            avg3m: round1(c.c3m / windows['3m'].workdays),
-            avg6m: round1(c.c6m / windows['6m'].workdays),
+            avgActive: round1(c.active.total / wd),
+            avg1m: round1(c.c1m / denomOf(windows['1m'])),
+            avg3m: round1(c.c3m / denomOf(windows['3m'])),
+            avg6m: round1(c.c6m / denomOf(windows['6m'])),
             peakHourLabel: peakHr !== null ? (peakHr === 18 ? '18:00+' : `${String(peakHr).padStart(2, '0')}:00`) : '-',
+            ...(hourlyHeatmap ? { hourlyHeatmap } : {}),
           };
         });
+
+      // Per-Insurance Group Breakdown + Hourly Heatmap (unfiltered by insGroupFilter so comparison stays visible)
+      const insBase6m = snap.visits.filter((v) => {
+        if (!passHoliday(v)) return false;
+        if (clnFilter !== 'ALL' && v.cln !== clnFilter) return false;
+        if (channelFilter === 'kiosk' && !v.isKiosk) return false;
+        if (channelFilter === 'staff' && v.isKiosk) return false;
+        if (kioskFilter !== 'ALL' && (!v.isKiosk || v.kioskName !== kioskFilter)) return false;
+        return true;
+      });
+
+      const insStatsMap = new Map();
+      for (const g of INS_GROUPS) {
+        const hMap = new Map();
+        for (let h = 6; h <= 17; h++) hMap.set(h, emptyTypeAcc());
+        insStatsMap.set(g.code, {
+          ...g,
+          active: emptyTypeAcc(),
+          c1m: 0,
+          c3m: 0,
+          c6m: 0,
+          hourMap: new Map(),
+          hourAccMap: hMap,
+          topClinics: new Map(),
+        });
+      }
+
+      const pttypeStatsMap = new Map();
+      let totalInsActive = 0;
+
+      for (const v of insBase6m) {
+        const entry = insStatsMap.get(v.insGroup) || insStatsMap.get('OTHER');
+        entry.c6m++;
+        if (v.d >= windows['3m'].startYmd) entry.c3m++;
+        if (v.d >= windows['1m'].startYmd) entry.c1m++;
+        if (inActiveWin(v.d)) {
+          totalInsActive++;
+          addVisitToAcc(entry.active, v.apptType, v.isKiosk, 1);
+          const hr = v.hr < 6 ? 6 : (v.hr >= 18 ? 18 : v.hr);
+          entry.hourMap.set(hr, (entry.hourMap.get(hr) || 0) + 1);
+          const hmHr = v.hr < 6 ? 6 : (v.hr > 17 ? 17 : v.hr);
+          const hAcc = entry.hourAccMap.get(hmHr);
+          if (hAcc) addVisitToAcc(hAcc, v.apptType, v.isKiosk, 1);
+          entry.topClinics.set(v.cln, (entry.topClinics.get(v.cln) || 0) + 1);
+
+          if (passInsGroup(v)) {
+            const pKey = v.pttype || 'UNKNOWN';
+            if (!pttypeStatsMap.has(pKey)) {
+              const meta = pttypeMap ? pttypeMap.get(pKey) : null;
+              pttypeStatsMap.set(pKey, {
+                pttype: pKey,
+                name: meta?.name || (pKey === 'UNKNOWN' ? 'ไม่ระบุสิทธิ์' : pKey),
+                insGroup: v.insGroup,
+                insGroupLabel: INS_GROUP_MAP.get(v.insGroup)?.label || 'สิทธิ์อื่นๆ',
+                insGroupColor: INS_GROUP_MAP.get(v.insGroup)?.color || '#64748b',
+                acc: emptyTypeAcc(),
+              });
+            }
+            addVisitToAcc(pttypeStatsMap.get(pKey).acc, v.apptType, v.isKiosk, 1);
+          }
+        }
+      }
+
+      let insGroupHeatmapMaxAvg = 0;
+      const byInsGroup = [...insStatsMap.values()]
+        .filter((g) => g.active.total > 0 || g.c6m > 0)
+        .map((g) => {
+          let peakHr = null;
+          let peakCnt = 0;
+          for (const [hr, cnt] of g.hourMap.entries()) {
+            if (cnt > peakCnt) { peakCnt = cnt; peakHr = hr; }
+          }
+          const topCln = [...g.topClinics.entries()].sort((a, b) => b[1] - a[1])[0];
+          const hourlyHeatmap = [];
+          for (let h = 6; h <= 17; h++) {
+            const a = g.hourAccMap.get(h);
+            const avg = round1(a.total / wd);
+            if (avg > insGroupHeatmapMaxAvg) insGroupHeatmapMaxAvg = avg;
+            hourlyHeatmap.push({
+              hour: h,
+              avg,
+              total: a.total,
+              kiosk: a.kiosk,
+              staff: a.staff,
+              slot: a.slot,
+              normalAppt: a.normalAppt,
+              walkin: a.walkin,
+            });
+          }
+          return {
+            code: g.code,
+            label: g.label,
+            color: g.color,
+            total: g.active.total,
+            sharePct: pct(g.active.total, totalInsActive),
+            kiosk: g.active.kiosk,
+            staff: g.active.staff,
+            kioskPct: pct(g.active.kiosk, g.active.total),
+            staffPct: pct(g.active.staff, g.active.total),
+            slot: g.active.slot,
+            normalAppt: g.active.normalAppt,
+            walkin: g.active.walkin,
+            avgActive: round1(g.active.total / wd),
+            avg1m: round1(g.c1m / denomOf(windows['1m'])),
+            avg3m: round1(g.c3m / denomOf(windows['3m'])),
+            avg6m: round1(g.c6m / denomOf(windows['6m'])),
+            peakHourLabel: peakHr !== null ? (peakHr === 18 ? '18:00+' : `${String(peakHr).padStart(2, '0')}:00`) : '-',
+            topClinicName: topCln ? (clinicNameMap.get(topCln[0]) || topCln[0]) : '-',
+            hourlyHeatmap,
+          };
+        })
+        .sort((a, b) => b.total - a.total);
+
+      const byPttypeTop = [...pttypeStatsMap.values()]
+        .filter((p) => p.acc.total > 0)
+        .sort((a, b) => b.acc.total - a.acc.total)
+        .slice(0, 15)
+        .map((p) => ({
+          pttype: p.pttype,
+          name: p.name,
+          insGroup: p.insGroup,
+          insGroupLabel: p.insGroupLabel,
+          insGroupColor: p.insGroupColor,
+          total: p.acc.total,
+          sharePct: pct(p.acc.total, totalActiveAll),
+          avgPerWorkday: round1(p.acc.total / wd),
+          kiosk: p.acc.kiosk,
+          staff: p.acc.staff,
+          kioskPct: pct(p.acc.kiosk, p.acc.total),
+          staffPct: pct(p.acc.staff, p.acc.total),
+          slot: p.acc.slot,
+          normalAppt: p.acc.normalAppt,
+          walkin: p.acc.walkin,
+        }));
 
       // Monthly Trend (6m)
       const monthAccMap = new Map();
@@ -640,7 +1034,7 @@ function registerServiceReportRoutes(app, { authMiddleware }) {
         sm.c6m++;
         if (v.d >= windows['3m'].startYmd) sm.c3m++;
         if (v.d >= windows['1m'].startYmd) sm.c1m++;
-        if (v.d >= activeWin.startYmd) {
+        if (inActiveWin(v.d)) {
           addVisitToAcc(sm.active, v.apptType, false, 1);
           const hr = v.hr < 6 ? 6 : (v.hr >= 18 ? 18 : v.hr);
           sm.hourMap.set(hr, (sm.hourMap.get(hr) || 0) + 1);
@@ -660,7 +1054,7 @@ function registerServiceReportRoutes(app, { authMiddleware }) {
 
       const totalActiveStaff = activeStaffVisits.length;
       const totalHospitalWindow = snap.visits.filter(
-        (v) => v.d >= activeWin.startYmd && (clnFilter === 'ALL' || v.cln === clnFilter)
+        (v) => passHoliday(v) && passInsGroup(v) && inActiveWin(v.d) && (clnFilter === 'ALL' || v.cln === clnFilter)
       ).length;
 
       const staffByHour = [];
@@ -694,9 +1088,9 @@ function registerServiceReportRoutes(app, { authMiddleware }) {
             normalAppt: s.active.normalAppt,
             walkin: s.active.walkin,
             sharePct: pct(s.active.total, totalActiveStaff),
-            avg1m: round1(s.c1m / windows['1m'].workdays),
-            avg3m: round1(s.c3m / windows['3m'].workdays),
-            avg6m: round1(s.c6m / windows['6m'].workdays),
+            avg1m: round1(s.c1m / denomOf(windows['1m'])),
+            avg3m: round1(s.c3m / denomOf(windows['3m'])),
+            avg6m: round1(s.c6m / denomOf(windows['6m'])),
             peakHourLabel: peakHr !== null ? (peakHr === 18 ? '18:00+' : `${String(peakHr).padStart(2, '0')}:00`) : '-',
             topClinicName: topCln ? (clinicNameMap.get(topCln[0]) || topCln[0]) : '-',
           };
@@ -746,25 +1140,30 @@ function registerServiceReportRoutes(app, { authMiddleware }) {
         '1m': { clinic: 0, lab: 0, labOrders: 0, xray: 0, xrayOrders: 0, schedClinic: 0, schedLab: 0, schedXray: 0 },
         '3m': { clinic: 0, lab: 0, labOrders: 0, xray: 0, xrayOrders: 0, schedClinic: 0, schedLab: 0, schedXray: 0 },
         '6m': { clinic: 0, lab: 0, labOrders: 0, xray: 0, xrayOrders: 0, schedClinic: 0, schedLab: 0, schedXray: 0 },
+        ...(windows.custom ? { custom: { clinic: 0, lab: 0, labOrders: 0, xray: 0, xrayOrders: 0, schedClinic: 0, schedLab: 0, schedXray: 0 } } : {}),
       };
 
       for (const v of snap.visits) {
+        if (!passHoliday(v)) continue;
         svcBench['6m'].clinic++;
         if (v.d >= windows['3m'].startYmd) svcBench['3m'].clinic++;
         if (v.d >= windows['1m'].startYmd) svcBench['1m'].clinic++;
-        if (v.d >= activeWin.startYmd) {
+        if (svcBench.custom && inActiveWin(v.d)) svcBench.custom.clinic++;
+        if (inActiveWin(v.d)) {
           actualSvcHours.get(normHr(v.hr)).clinic++;
         }
       }
 
       for (const r of snap.labAggRows || []) {
+        if (excludeHolidays && isHolidayDate(r.d)) continue;
         const vns = Number(r.vns || 0);
         const orders = Number(r.orders || 0);
         svcBench['6m'].lab += vns;
         svcBench['6m'].labOrders += orders;
         if (r.d >= windows['3m'].startYmd) { svcBench['3m'].lab += vns; svcBench['3m'].labOrders += orders; }
         if (r.d >= windows['1m'].startYmd) { svcBench['1m'].lab += vns; svcBench['1m'].labOrders += orders; }
-        if (r.d >= activeWin.startYmd) {
+        if (svcBench.custom && inActiveWin(r.d)) { svcBench.custom.lab += vns; svcBench.custom.labOrders += orders; }
+        if (inActiveWin(r.d)) {
           const b = actualSvcHours.get(normHr(r.hr));
           b.lab += vns;
           b.labOrders += orders;
@@ -772,13 +1171,15 @@ function registerServiceReportRoutes(app, { authMiddleware }) {
       }
 
       for (const r of snap.xryAggRows || []) {
+        if (excludeHolidays && isHolidayDate(r.d)) continue;
         const vns = Number(r.vns || 0);
         const orders = Number(r.orders || 0);
         svcBench['6m'].xray += vns;
         svcBench['6m'].xrayOrders += orders;
         if (r.d >= windows['3m'].startYmd) { svcBench['3m'].xray += vns; svcBench['3m'].xrayOrders += orders; }
         if (r.d >= windows['1m'].startYmd) { svcBench['1m'].xray += vns; svcBench['1m'].xrayOrders += orders; }
-        if (r.d >= activeWin.startYmd) {
+        if (svcBench.custom && inActiveWin(r.d)) { svcBench.custom.xray += vns; svcBench.custom.xrayOrders += orders; }
+        if (inActiveWin(r.d)) {
           const b = actualSvcHours.get(normHr(r.hr));
           b.xray += vns;
           b.xrayOrders += orders;
@@ -786,6 +1187,7 @@ function registerServiceReportRoutes(app, { authMiddleware }) {
       }
 
       for (const r of snap.oappSvcRows || []) {
+        if (excludeHolidays && isHolidayDate(r.d)) continue;
         const pts = Number(r.pts || 0);
         const svc = r.svc;
         const addBench = (bk) => {
@@ -796,7 +1198,8 @@ function registerServiceReportRoutes(app, { authMiddleware }) {
         addBench(svcBench['6m']);
         if (r.d >= windows['3m'].startYmd) addBench(svcBench['3m']);
         if (r.d >= windows['1m'].startYmd) addBench(svcBench['1m']);
-        if (r.d >= activeWin.startYmd) {
+        if (svcBench.custom && inActiveWin(r.d)) addBench(svcBench.custom);
+        if (inActiveWin(r.d)) {
           const b = schedSvcHours.get(normHr(r.hr));
           if (svc === 'clinic') b.clinic += pts;
           else if (svc === 'lab') b.lab += pts;
@@ -807,7 +1210,7 @@ function registerServiceReportRoutes(app, { authMiddleware }) {
 
       const formatSvcBench = (k) => {
         const b = svcBench[k];
-        const w = windows[k].workdays;
+        const w = denomOf(windows[k]);
         const totalActual = b.clinic + b.lab + b.xray;
         return {
           label: windows[k].label,
@@ -882,6 +1285,7 @@ function registerServiceReportRoutes(app, { authMiddleware }) {
           '1m': formatSvcBench('1m'),
           '3m': formatSvcBench('3m'),
           '6m': formatSvcBench('6m'),
+          ...(svcBench.custom ? { custom: formatSvcBench('custom') } : {}),
         },
         actualByHour: serviceActualByHour,
         scheduledByHour: serviceSchedByHour,
@@ -901,10 +1305,15 @@ function registerServiceReportRoutes(app, { authMiddleware }) {
         clnFilter,
         kioskFilter,
         channelFilter,
+        insGroupFilter,
+        excludeHolidays,
+        avgDayLabel: excludeHolidays ? 'วันทำการ (จ.–ศ.)' : 'วัน (ทุกวัน)',
+        dateBounds: { min: windows['6m'].startYmd, max: snap.todayYmd },
         activeWindow: activeWin,
         filters: {
           kiosks: snap.filterKiosks,
           clinics: snap.filterClinics,
+          insGroups: INS_GROUPS.map(g => ({ code: g.code, label: g.label, color: g.color })),
         },
         benchmarks,
         trends: {
@@ -924,8 +1333,19 @@ function registerServiceReportRoutes(app, { authMiddleware }) {
         byHour,
         heatmap,
         heatmapMaxAvg,
+        heatmapMaxP90,
+        heatmapMaxMax,
+        kioskHeatmapMaxAvg,
+        kioskHeatmapMaxP90,
+        kioskHeatmapMaxMax,
+        clinicHeatmapMaxAvg,
+        clinicHeatmapMaxP90,
+        clinicHeatmapMaxMax,
+        insGroupHeatmapMaxAvg,
         byKiosk,
         byClinic,
+        byInsGroup,
+        byPttypeTop,
         monthlyTrend,
         serviceBreakdown,
         staffReport: {

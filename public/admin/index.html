@@ -104,21 +104,31 @@
   .main-sidebar.elevation-4 {
     background: var(--sidebar) !important;
     box-shadow: 1px 0 0 rgba(255,255,255,.05) !important;
-    width: 252px !important;
+    width: 250px;
+    transition: width .22s ease-in-out, margin-left .22s ease-in-out !important;
   }
   .brand-link,
   .brand-link:hover {
     background: transparent !important;
     border-bottom: 1px solid rgba(255,255,255,.07) !important;
-    padding: 1.1rem 1.375rem !important;
+    padding: 1.05rem 1.25rem !important;
     display: flex !important;
     align-items: center !important;
+    justify-content: flex-start !important;
     gap: .625rem !important;
     text-decoration: none !important;
+    overflow: hidden !important;
+  }
+  .brand-icon {
+    color: var(--primary) !important;
+    font-size: 1.15rem !important;
+    width: 22px;
+    text-align: center;
+    flex-shrink: 0;
   }
   .brand-text {
     color: #F8FAFC !important;
-    font-size: .95rem !important;
+    font-size: 1rem !important;
     font-weight: 700 !important;
     letter-spacing: .005em !important;
     white-space: nowrap !important;
@@ -1261,6 +1271,85 @@
   body.sidebar-collapse .sidebar-status-footer { justify-content: center; padding: .75rem .5rem; }
   body.sidebar-collapse .sidebar-status-footer span { display: none; }
 
+  /* ─── Collapsible Icon-Only Sidebar (Desktop) ─── */
+  @media (min-width: 992px) {
+    body.sidebar-mini.sidebar-collapse .main-sidebar,
+    body.sidebar-mini.sidebar-collapse .main-sidebar.elevation-4,
+    body.sidebar-mini.sidebar-collapse .main-sidebar:hover,
+    body.sidebar-mini.sidebar-collapse .main-sidebar.sidebar-focused {
+      width: 4.6rem !important;
+      overflow-x: hidden !important;
+    }
+    body.sidebar-mini.sidebar-collapse .content-wrapper,
+    body.sidebar-mini.sidebar-collapse .main-header,
+    body.sidebar-mini.sidebar-collapse .main-footer {
+      margin-left: 4.6rem !important;
+    }
+    body.sidebar-mini.sidebar-collapse .brand-link,
+    body.sidebar-mini.sidebar-collapse .main-sidebar:hover .brand-link {
+      width: 4.6rem !important;
+      justify-content: center !important;
+      padding: 1.05rem 0 !important;
+      gap: 0 !important;
+    }
+    body.sidebar-mini.sidebar-collapse .brand-text,
+    body.sidebar-mini.sidebar-collapse .main-sidebar:hover .brand-text {
+      display: none !important;
+      width: 0 !important;
+      opacity: 0 !important;
+      margin: 0 !important;
+    }
+    body.sidebar-mini.sidebar-collapse .brand-icon {
+      font-size: 1.25rem !important;
+    }
+    body.sidebar-mini.sidebar-collapse .nav-sidebar .nav-section-label {
+      display: block !important;
+      font-size: 0 !important;
+      line-height: 0 !important;
+      height: 1px !important;
+      padding: 0 !important;
+      margin: .5rem 1rem !important;
+      background: rgba(255,255,255,.1) !important;
+      overflow: hidden !important;
+    }
+    body.sidebar-mini.sidebar-collapse .nav-sidebar .nav-section-label:first-child {
+      display: none !important;
+    }
+    body.sidebar-mini.sidebar-collapse.theme-modern .nav-sidebar .nav-section-label {
+      background: #E2E8F0 !important;
+    }
+    body.sidebar-mini.sidebar-collapse.theme-legacy .nav-sidebar .nav-section-label {
+      background: #B4C0D2 !important;
+    }
+    body.sidebar-mini.sidebar-collapse .nav-sidebar > .nav-item > .nav-link {
+      width: auto !important;
+      justify-content: center !important;
+      align-items: center !important;
+      margin: 3px .65rem !important;
+      padding: .65rem 0 !important;
+      gap: 0 !important;
+    }
+    body.sidebar-mini.sidebar-collapse .nav-sidebar > .nav-item > .nav-link > p,
+    body.sidebar-mini.sidebar-collapse .main-sidebar:hover .nav-sidebar > .nav-item > .nav-link > p {
+      display: none !important;
+      width: 0 !important;
+      margin: 0 !important;
+      opacity: 0 !important;
+    }
+    body.sidebar-mini.sidebar-collapse .nav-sidebar > .nav-item > .nav-link .nav-icon {
+      font-size: 1.05rem !important;
+      width: auto !important;
+      margin: 0 !important;
+    }
+    body.sidebar-mini.sidebar-collapse .sidebar-status-footer {
+      justify-content: center !important;
+      padding: .75rem .5rem !important;
+    }
+    body.sidebar-mini.sidebar-collapse .sidebar-status-footer span {
+      display: none !important;
+    }
+  }
+
   /* Compact content wrapper spacing (title moved to topbar) */
   .content-header.is-hidden-header { display: none !important; }
   .content { padding: 1.25rem 1.5rem 2rem !important; }
@@ -1409,7 +1498,8 @@
   body.theme-modern .brand-text {
     color: #0F2137 !important;
   }
-  body.theme-modern .brand-text i {
+  body.theme-modern .brand-text i,
+  body.theme-modern .brand-icon {
     color: #1D63DC !important;
   }
   body.theme-modern .nav-sidebar .nav-section-label {
@@ -1511,7 +1601,8 @@
   body.theme-legacy .brand-text {
     color: #0F2137 !important;
   }
-  body.theme-legacy .brand-text i {
+  body.theme-legacy .brand-text i,
+  body.theme-legacy .brand-icon {
     color: #1E5BB8 !important;
   }
   body.theme-legacy .nav-sidebar .nav-section-label {
@@ -1660,6 +1751,9 @@
     var z = localStorage.getItem('kios_admin_font_scale') || '100';
     if (z === '125') document.body.classList.add('font-scale-125');
     else if (z === '150') document.body.classList.add('font-scale-150');
+    if (window.innerWidth > 992 && localStorage.getItem('kios_admin_sidebar_collapsed') === '1') {
+      document.body.classList.add('sidebar-collapse');
+    }
   } catch (e) {}
 })();
 </script>
@@ -1670,7 +1764,7 @@
   <nav class="main-header navbar navbar-expand navbar-white navbar-light">
     <ul class="navbar-nav align-items-center" style="min-width:0; flex:1;">
       <li class="nav-item">
-        <a class="nav-link topbar-toggle-btn" data-widget="pushmenu" href="#" role="button" aria-label="เปิด/ปิดเมนู" title="แสดง/ซ่อนแถบเมนู">
+        <a class="nav-link topbar-toggle-btn" id="sidebar-toggle-btn" data-widget="pushmenu" href="#" role="button" aria-label="พับย่อ/ขยายเมนู" aria-expanded="true" title="พับย่อเมนู (แสดงเฉพาะไอคอน)">
           <i class="fas fa-bars"></i>
         </a>
       </li>
@@ -1732,31 +1826,32 @@
   </nav>
 
   <!-- Sidebar -->
-  <aside class="main-sidebar sidebar-dark-primary elevation-4">
-    <a href="/admin" class="brand-link text-center py-2">
-      <span class="brand-text font-weight-light" style="font-size:1.05rem;"><i class="fas fa-hospital-user mr-1"></i> KIOS Admin</span>
+  <aside class="main-sidebar sidebar-dark-primary elevation-4 sidebar-no-expand">
+    <a href="/admin" class="brand-link" title="KIOS Admin">
+      <i class="fas fa-hospital-user brand-icon" aria-hidden="true"></i>
+      <span class="brand-text font-weight-light">KIOS Admin</span>
     </a>
     <div class="sidebar">
       <nav class="mt-1">
         <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu">
           <li class="nav-section-label">ภาพรวม &amp; ติดตาม</li>
-          <li class="nav-item"><a class="nav-link" href="#dashboard"><i class="nav-icon fas fa-tachometer-alt"></i><p>แดชบอร์ด</p></a></li>
-          <li class="nav-item"><a class="nav-link" href="#kios"><i class="nav-icon fas fa-desktop"></i><p>สถานะตู้ KIOS</p></a></li>
-          <li class="nav-item"><a class="nav-link" href="#service-report"><i class="nav-icon fas fa-chart-area"></i><p>รายงานการรับบริการ</p></a></li>
+          <li class="nav-item"><a class="nav-link" href="#dashboard" title="แดชบอร์ด"><i class="nav-icon fas fa-tachometer-alt"></i><p>แดชบอร์ด</p></a></li>
+          <li class="nav-item"><a class="nav-link" href="#kios" title="สถานะตู้ KIOS"><i class="nav-icon fas fa-desktop"></i><p>สถานะตู้ KIOS</p></a></li>
+          <li class="nav-item"><a class="nav-link" href="#service-report" title="รายงานการรับบริการ"><i class="nav-icon fas fa-chart-area"></i><p>รายงานการรับบริการ</p></a></li>
 
           <li class="nav-section-label">จัดการสิทธิ์ &amp; คิว</li>
-          <li class="nav-item"><a class="nav-link" href="#map"><i class="nav-icon fas fa-id-card"></i><p>จัดการข้อมูลสิทธิ์</p></a></li>
-          <li class="nav-item"><a class="nav-link" href="#queue-group"><i class="nav-icon fas fa-layer-group"></i><p>คิวรวมคลินิก</p></a></li>
-          <li class="nav-item"><a class="nav-link" href="#auto-pattern"><i class="nav-icon fas fa-magic"></i><p>Auto-Insert ผูกคลินิก</p></a></li>
+          <li class="nav-item"><a class="nav-link" href="#map" title="จัดการข้อมูลสิทธิ์"><i class="nav-icon fas fa-id-card"></i><p>จัดการข้อมูลสิทธิ์</p></a></li>
+          <li class="nav-item"><a class="nav-link" href="#queue-group" title="คิวรวมคลินิก"><i class="nav-icon fas fa-layer-group"></i><p>คิวรวมคลินิก</p></a></li>
+          <li class="nav-item"><a class="nav-link" href="#auto-pattern" title="Auto-Insert ผูกคลินิก"><i class="nav-icon fas fa-magic"></i><p>Auto-Insert ผูกคลินิก</p></a></li>
 
           <li class="nav-section-label">การตั้งค่า &amp; สื่อ</li>
-          <li class="nav-item"><a class="nav-link" href="#settings"><i class="nav-icon fas fa-cogs"></i><p>ตั้งค่าระบบ</p></a></li>
-          <li class="nav-item"><a class="nav-link" href="#slides"><i class="nav-icon fas fa-images"></i><p>จัดการรูปสไลด์</p></a></li>
-          <li class="nav-item"><a class="nav-link" href="#designer"><i class="nav-icon fas fa-ticket-alt"></i><p>ออกแบบบัตรคิว</p></a></li>
+          <li class="nav-item"><a class="nav-link" href="#settings" title="ตั้งค่าระบบ"><i class="nav-icon fas fa-cogs"></i><p>ตั้งค่าระบบ</p></a></li>
+          <li class="nav-item"><a class="nav-link" href="#slides" title="จัดการรูปสไลด์"><i class="nav-icon fas fa-images"></i><p>จัดการรูปสไลด์</p></a></li>
+          <li class="nav-item"><a class="nav-link" href="#designer" title="ออกแบบบัตรคิว"><i class="nav-icon fas fa-ticket-alt"></i><p>ออกแบบบัตรคิว</p></a></li>
 
           <li class="nav-section-label">ระบบ</li>
-          <li class="nav-item"><a class="nav-link" href="#manual"><i class="nav-icon fas fa-book"></i><p>คู่มือการใช้งาน</p></a></li>
-          <li class="nav-item"><a class="nav-link" href="#users"><i class="nav-icon fas fa-users-cog"></i><p>ผู้ใช้งาน</p></a></li>
+          <li class="nav-item"><a class="nav-link" href="#manual" title="คู่มือการใช้งาน"><i class="nav-icon fas fa-book"></i><p>คู่มือการใช้งาน</p></a></li>
+          <li class="nav-item"><a class="nav-link" href="#users" title="ผู้ใช้งาน"><i class="nav-icon fas fa-users-cog"></i><p>ผู้ใช้งาน</p></a></li>
         </ul>
       </nav>
       <div class="sidebar-status-footer" title="สถานะระบบปกติ">
@@ -5566,6 +5661,46 @@ window.AdminTheme = (function () {
     const d = new Date();
     const months = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
     $('#topbar-today-label').text(`${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear() + 543}`);
+
+    // Collapsible icon-only sidebar state, tooltips & persistence
+    const SIDEBAR_KEY = 'kios_admin_sidebar_collapsed';
+    const $navLinks = $('.nav-sidebar > .nav-item > .nav-link');
+    const $toggleBtn = $('#sidebar-toggle-btn');
+
+    if ($.fn.tooltip) {
+      $navLinks.tooltip({ placement: 'right', container: 'body', boundary: 'viewport', trigger: 'hover' });
+    }
+
+    function syncSidebarUI(persist) {
+      const collapsed = document.body.classList.contains('sidebar-collapse');
+      const isDesktop = window.innerWidth > 992;
+      $toggleBtn
+        .attr('aria-expanded', collapsed ? 'false' : 'true')
+        .attr('title', collapsed ? 'ขยายแถบเมนู' : 'พับย่อเมนู (แสดงเฉพาะไอคอน)');
+      if ($.fn.tooltip) {
+        if (collapsed && isDesktop) {
+          $navLinks.tooltip('enable');
+        } else {
+          $navLinks.tooltip('hide').tooltip('disable');
+        }
+      }
+      if (persist && isDesktop) {
+        try { localStorage.setItem(SIDEBAR_KEY, collapsed ? '1' : '0'); } catch (_) {}
+      }
+    }
+
+    syncSidebarUI(false);
+
+    $(document)
+      .off('collapsed.lte.pushmenu.kios shown.lte.pushmenu.kios')
+      .on('collapsed.lte.pushmenu.kios shown.lte.pushmenu.kios', function () {
+        syncSidebarUI(true);
+        setTimeout(redrawTables, 250);
+      });
+
+    $(window).off('resize.kiosSidebar').on('resize.kiosSidebar', function () {
+      syncSidebarUI(false);
+    });
   }
 
   return { apply, applyZoom, init };

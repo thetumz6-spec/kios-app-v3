@@ -13,12 +13,20 @@ window.SERVICE_REPORT = (function () {
 
   let mounted = false;
   const state = {
-    tab: 'overview', // 'overview' | 'time' | 'kiosk_clinic' | 'staff' | 'services'
-    range: '1m', // '1m' | '3m' | '6m'
+    tab: 'overview', // 'overview' | 'time' | 'kiosk_clinic' | 'staff' | 'services' | 'ins_group'
+    range: '1m', // '1m' | '3m' | '6m' | 'custom'
+    startDate: '',
+    endDate: '',
     cln: 'ALL',
     kiosk: 'ALL',
+    insGroup: 'ALL',
     channel: 'all', // 'all' | 'kiosk' | 'staff'
+    excludeHolidays: true,
     hourStackMode: 'type', // 'type' | 'channel'
+    kioskHeatmapMode: 'matrix', // 'matrix' | 'by_kiosk'
+    kioskHeatScale: 'relative', // 'relative' | 'capacity'
+    heatmapApptFilter: 'all', // 'all' | 'slot' | 'normalAppt' | 'walkin'
+    heatmapStatMode: 'avg', // 'avg' | 'p90' | 'max'
     svcSource: 'actual', // 'actual' | 'scheduled'
     svcMetric: 'avg', // 'avg' | 'total'
     staffSearch: '',
@@ -385,6 +393,67 @@ window.SERVICE_REPORT = (function () {
     return (val / maxVal) >= 0.6 ? '#ffffff' : '#0f172a';
   }
 
+  function kioskCapacityBg(val) {
+    if (!val || val <= 0) return '#f8fafc';
+    if (val > 40) return '#dc2626';
+    if (val > 30) return '#f97316';
+    if (val > 20) return '#facc15';
+    if (val > 10) return '#86efac';
+    return '#dcfce7';
+  }
+
+  function kioskCapacityColor(val) {
+    if (!val || val <= 0) return '#94a3b8';
+    return val > 30 ? '#ffffff' : '#0f172a';
+  }
+
+  function formatPace(perHour) {
+    if (!perHour || perHour <= 0) return '-';
+    const mins = 60 / perHour;
+    if (mins < 1) return `~${Math.round(mins * 60)} วินาที/ราย`;
+    return `~${mins.toFixed(1)} นาที/ราย`;
+  }
+
+  function getHeatVal(cell, denomDays, allowPeakStats = true) {
+    if (!cell) return 0;
+    if (state.heatmapApptFilter !== 'all') {
+      const cnt = Number(cell[state.heatmapApptFilter] || 0);
+      return denomDays > 0 ? Number((cnt / denomDays).toFixed(1)) : 0;
+    }
+    if (allowPeakStats && state.heatmapStatMode === 'p90') return Number(cell.p90 || 0);
+    if (allowPeakStats && state.heatmapStatMode === 'max') return Number(cell.max || 0);
+    return Number(cell.avg || 0);
+  }
+
+  function getHeatStatLabel(allowPeakStats = true) {
+    const apptLabels = { all: 'ทุกประเภทนัด', slot: 'เฉพาะนัด Slot', normalAppt: 'เฉพาะนัดปกติ', walkin: 'เฉพาะ Walk-in' };
+    const apptTxt = apptLabels[state.heatmapApptFilter] || 'ทุกประเภทนัด';
+    if (state.heatmapApptFilter !== 'all' || !allowPeakStats || state.heatmapStatMode === 'avg') {
+      return `ค่าเฉลี่ย/วัน (${apptTxt})`;
+    }
+    return state.heatmapStatMode === 'p90' ? 'วันพีค P90 (ราย/ชม.)' : 'สูงสุด Max (ราย/ชม.)';
+  }
+
+  function renderHeatControlsHtml(allowPeakStats = true) {
+    return `
+      <div class="d-flex align-items-center flex-wrap" style="gap:6px;">
+        <div class="sr-seg-group sr-hm-appt-seg">
+          <button type="button" class="sr-seg-btn ${state.heatmapApptFilter === 'all' ? 'active' : ''}" data-hmappt="all">ทั้งหมด</button>
+          <button type="button" class="sr-seg-btn ${state.heatmapApptFilter === 'slot' ? 'active' : ''}" data-hmappt="slot">นัด Slot</button>
+          <button type="button" class="sr-seg-btn ${state.heatmapApptFilter === 'normalAppt' ? 'active' : ''}" data-hmappt="normalAppt">นัดปกติ</button>
+          <button type="button" class="sr-seg-btn ${state.heatmapApptFilter === 'walkin' ? 'active' : ''}" data-hmappt="walkin">Walk-in</button>
+        </div>
+        ${allowPeakStats && state.heatmapApptFilter === 'all' ? `
+          <div class="sr-seg-group sr-hm-stat-seg">
+            <button type="button" class="sr-seg-btn ${state.heatmapStatMode === 'avg' ? 'active' : ''}" data-hmstat="avg">เฉลี่ย/วัน</button>
+            <button type="button" class="sr-seg-btn ${state.heatmapStatMode === 'p90' ? 'active' : ''}" data-hmstat="p90" title="90th Percentile — ความหนาแน่นในวันพีค (9 ใน 10 วันไม่เกินค่านี้)">พีค P90</button>
+            <button type="button" class="sr-seg-btn ${state.heatmapStatMode === 'max' ? 'active' : ''}" data-hmstat="max" title="ยอดสูงสุดที่เคยเกิดขึ้นใน 1 วัน">สูงสุด Max</button>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }
+
   function renderOverviewTab(d) {
     const b1 = d.benchmarks['1m'];
     const b3 = d.benchmarks['3m'];
@@ -427,7 +496,7 @@ window.SERVICE_REPORT = (function () {
             <div class="sr-kpi-label">ช่องทางลงทะเบียน (Kiosk vs จนท.)</div>
             <div class="d-flex align-items-baseline" style="gap:8px; flex-wrap:wrap;">
               <div class="sr-kpi-val" style="color:#0284c7;">${cur.kioskPct}%</div>
-              <span class="small text-muted">ตู้ Kiosk (${hl.totalKiosksActive} ตู้)</span>
+              <span class="small text-muted">ตู้ Kiosk</span>
             </div>
             <div class="sr-kpi-sub">เจ้าหน้าที่ลงทะเบียน ${cur.staffPct}% (${fmtNum(cur.staff)} ราย)</div>
           </div>
@@ -530,7 +599,7 @@ window.SERVICE_REPORT = (function () {
               <div class="sr-donut-legend">
                 <div class="sr-legend-row">
                   <span class="sr-dot" style="background:#0ea5e9;"></span>
-                  <div class="sr-legend-info"><b>ตู้ Kiosk อัตโนมัติ</b><small class="text-muted">เฉลี่ย ${fmtDec(cur.avgKioskPerWorkday)} ราย/วันทำการ (${hl.totalKiosksActive} ตู้)</small></div>
+                  <div class="sr-legend-info"><b>ตู้ Kiosk อัตโนมัติ</b><small class="text-muted">เฉลี่ย ${fmtDec(cur.avgKioskPerWorkday)} ราย/วันทำการ</small></div>
                   <div class="sr-legend-val"><b>${fmtNum(cur.kiosk)}</b><span>${cur.kioskPct}%</span></div>
                 </div>
                 <div class="sr-legend-row">
@@ -604,43 +673,55 @@ window.SERVICE_REPORT = (function () {
           <div>
             <i class="fas fa-th mr-1 text-danger"></i>
             <b>ตารางความหนาแน่นหน้างาน (Operational Load Heatmap: วันในสัปดาห์ × ช่วงเวลา)</b>
-            <div class="small text-muted font-weight-normal">ค่าในช่องคือ <b>ค่าเฉลี่ยผู้รับบริการต่อวันนั้นๆ</b> • สีแดง/ส้มคือช่วงคอขวดหน้างานที่ควรเสริมกำลังคนหรือเปิดตู้ Kiosk เพิ่ม</div>
+            <div class="small text-muted font-weight-normal">แสดง: <b>${escHtml(getHeatStatLabel(true))}</b> • สีแดง/ส้มคือช่วงคอขวดหน้างานที่ควรเสริมกำลังคนหรือเปิดตู้ Kiosk เพิ่ม</div>
           </div>
-          <div class="d-flex align-items-center small" style="gap:8px;">
-            <span><span class="sr-heat-swatch" style="background:#dcfce7;"></span> น้อย</span>
-            <span><span class="sr-heat-swatch" style="background:#86efac;"></span> ปานกลาง</span>
-            <span><span class="sr-heat-swatch" style="background:#facc15;"></span> หนาแน่น</span>
-            <span><span class="sr-heat-swatch" style="background:#f97316;"></span> หนาแน่นมาก</span>
-            <span><span class="sr-heat-swatch" style="background:#dc2626;"></span> คอขวด (Peak)</span>
+          <div class="d-flex align-items-center flex-wrap" style="gap:10px;">
+            ${renderHeatControlsHtml(true)}
+            <div class="d-flex align-items-center small" style="gap:6px;">
+              <span><span class="sr-heat-swatch" style="background:#dcfce7;"></span> น้อย</span>
+              <span><span class="sr-heat-swatch" style="background:#86efac;"></span> ปานกลาง</span>
+              <span><span class="sr-heat-swatch" style="background:#facc15;"></span> หนาแน่น</span>
+              <span><span class="sr-heat-swatch" style="background:#f97316;"></span> มาก</span>
+              <span><span class="sr-heat-swatch" style="background:#dc2626;"></span> Peak</span>
+            </div>
           </div>
         </div>
         <div class="card-body table-responsive">
-          <table class="sr-heatmap-table">
-            <thead>
-              <tr>
-                <th style="width:68px;">วัน \\ เวลา</th>
-                ${hours.map(h => `<th>${String(h).padStart(2, '0')}:00</th>`).join('')}
-              </tr>
-            </thead>
-            <tbody>
-              ${d.heatmap.map(row => `
-                <tr>
-                  <td class="sr-hm-day"><b>${escHtml(row.dayLabel)}</b></td>
-                  ${row.cells.map(cell => {
-                    const bg = heatCellBg(cell.avg, d.heatmapMaxAvg);
-                    const fg = heatCellColor(cell.avg, d.heatmapMaxAvg);
-                    const tipHtml = [
-                      `<b>วัน${escHtml(row.dayLabel)} เวลา ${String(cell.hour).padStart(2, '0')}:00 – ${String(cell.hour).padStart(2, '0')}:59</b>`,
-                      `เฉลี่ย: <b>${fmtDec(cell.avg)}</b> ราย/วัน (รวมสะสม ${fmtNum(cell.total)} ราย)`,
-                      `• นัด Slot: ${fmtNum(cell.slot)} | นัดปกติ: ${fmtNum(cell.normalAppt)} | Walk-in: ${fmtNum(cell.walkin)}`,
-                      `• Kiosk: ${fmtNum(cell.kiosk)} | เจ้าหน้าที่: ${fmtNum(cell.staff)}`,
-                    ].join('<br>');
-                    return `<td class="sr-hm-cell" style="background:${bg}; color:${fg};" data-tip-html="${escHtml(tipHtml)}">${cell.avg > 0 ? fmtDec(cell.avg) : '-'}</td>`;
-                  }).join('')}
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
+          ${(() => {
+            const hmVals = d.heatmap.flatMap(r => r.cells.map(c => getHeatVal(c, r.dCount || 1, true)));
+            const hmMax = Math.max(...hmVals, 0);
+            const isInt = state.heatmapApptFilter === 'all' && state.heatmapStatMode === 'max';
+            return `
+              <table class="sr-heatmap-table">
+                <thead>
+                  <tr>
+                    <th style="width:68px;">วัน \\ เวลา</th>
+                    ${hours.map(h => `<th>${String(h).padStart(2, '0')}:00</th>`).join('')}
+                  </tr>
+                </thead>
+                <tbody>
+                  ${d.heatmap.map(row => `
+                    <tr>
+                      <td class="sr-hm-day"><b>${escHtml(row.dayLabel)}</b></td>
+                      ${row.cells.map(cell => {
+                        const val = getHeatVal(cell, row.dCount || 1, true);
+                        const bg = heatCellBg(val, hmMax);
+                        const fg = heatCellColor(val, hmMax);
+                        const tipHtml = [
+                          `<b>วัน${escHtml(row.dayLabel)} เวลา ${String(cell.hour).padStart(2, '0')}:00 – ${String(cell.hour).padStart(2, '0')}:59</b>`,
+                          `เฉลี่ย: <b>${fmtDec(cell.avg)}</b> | พีค P90: <b>${fmtDec(cell.p90 || 0)}</b> | สูงสุด: <b>${fmtNum(cell.max || 0)}</b> ราย/ชม.`,
+                          `รวมสะสม: ${fmtNum(cell.total)} ราย (${row.dCount || '-'} วัน)`,
+                          `• นัด Slot: ${fmtNum(cell.slot)} | นัดปกติ: ${fmtNum(cell.normalAppt)} | Walk-in: ${fmtNum(cell.walkin)}`,
+                          `• Kiosk: ${fmtNum(cell.kiosk)} | เจ้าหน้าที่: ${fmtNum(cell.staff)}`,
+                        ].join('<br>');
+                        return `<td class="sr-hm-cell" style="background:${bg}; color:${fg};" data-tip-html="${escHtml(tipHtml)}">${val > 0 ? (isInt ? fmtNum(val) : fmtDec(val)) : '-'}</td>`;
+                      }).join('')}
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            `;
+          })()}
         </div>
       </div>
 
@@ -653,7 +734,9 @@ window.SERVICE_REPORT = (function () {
                 <th>ช่วงเวลา</th>
                 <th class="num">ยอดรวม</th>
                 <th class="num">สัดส่วน</th>
-                <th class="num">เฉลี่ย/วันทำการ</th>
+                <th class="num">เฉลี่ย/${escHtml(d.excludeHolidays ? 'วันทำการ' : 'วัน')}</th>
+                <th class="num">พีค P90</th>
+                <th class="num">สูงสุด Max</th>
                 <th class="num">นัด Slot</th>
                 <th class="num">นัดปกติ</th>
                 <th class="num">Walk-in</th>
@@ -668,11 +751,228 @@ window.SERVICE_REPORT = (function () {
                   <td class="num sr-mono"><b>${fmtNum(h.total)}</b></td>
                   <td class="num sr-mono">${h.sharePct}%</td>
                   <td class="num sr-mono" style="color:var(--primary); font-weight:700;">${fmtDec(h.avgPerWorkday)}</td>
+                  <td class="num sr-mono" style="color:#ea580c; font-weight:600;">${fmtDec(h.p90 || 0)}</td>
+                  <td class="num sr-mono" style="color:#dc2626; font-weight:600;">${fmtNum(h.max || 0)}</td>
                   <td class="num sr-mono" style="color:#059669;">${fmtNum(h.slot)}</td>
                   <td class="num sr-mono" style="color:#2563eb;">${fmtNum(h.normalAppt)}</td>
                   <td class="num sr-mono" style="color:#d97706;">${fmtNum(h.walkin)}</td>
                   <td class="num sr-mono" style="color:#0284c7;">${fmtNum(h.kiosk)}</td>
                   <td class="num sr-mono" style="color:#7c3aed;">${fmtNum(h.staff)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderKioskHeatmapCard(d) {
+    const cur = d.benchmarks[d.range];
+    const denom = cur.denomDays || cur.workdays || 1;
+    const hours = Array.from({ length: 12 }, (_, i) => i + 6);
+    const activeKiosks = (d.byKiosk || []).filter(k => k.total > 0 && Array.isArray(k.hourlyHeatmap));
+    const displayKiosks = state.kiosk !== 'ALL'
+      ? activeKiosks.filter(k => k.kioskName === state.kiosk)
+      : activeKiosks;
+    const isCapacity = state.kioskHeatScale === 'capacity';
+    const isInt = state.kioskHeatmapMode === 'matrix' && state.heatmapApptFilter === 'all' && state.heatmapStatMode === 'max';
+
+    let bodyHtml = '';
+    if (!displayKiosks.length) {
+      bodyHtml = '<div class="text-muted text-center py-4">ไม่พบข้อมูลความหนาแน่นรายจุด Kiosk ในช่วงเวลาที่เลือก</div>';
+    } else if (state.kioskHeatmapMode === 'by_kiosk') {
+      bodyHtml = `
+        <div class="row">
+          ${displayKiosks.map(k => {
+            const kVals = (k.dayHeatmap || []).flatMap(r => r.cells.map(c => getHeatVal(c, r.dCount || 1, false)));
+            const kMax = Math.max(...kVals, 0);
+            return `
+            <div class="${displayKiosks.length === 1 ? 'col-12' : 'col-xl-6'} mb-3">
+              <div class="sr-kiosk-hm-box">
+                <div class="sr-kiosk-hm-head">
+                  <div class="sr-kiosk-hm-title">
+                    <i class="fas fa-map-marker-alt text-danger mr-1"></i>
+                    <b>${escHtml(k.kioskName)}</b>
+                  </div>
+                  <div class="d-flex align-items-center small" style="gap:8px; flex-wrap:wrap;">
+                    <span class="text-muted">เฉลี่ย <b>${fmtDec(k.avgActive ?? k.avg1m)}</b> ราย/วัน</span>
+                    <span class="badge badge-warning">Peak ${escHtml(k.peakHourLabel)}</span>
+                  </div>
+                </div>
+                <div class="table-responsive">
+                  <table class="sr-heatmap-table sr-heatmap-mini">
+                    <thead>
+                      <tr>
+                        <th style="width:46px;">วัน</th>
+                        ${hours.map(h => `<th>${String(h).padStart(2, '0')}</th>`).join('')}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${(k.dayHeatmap || []).map(row => `
+                        <tr>
+                          <td class="sr-hm-day"><b>${escHtml(row.dayLabel)}</b></td>
+                          ${row.cells.map(cell => {
+                            const val = getHeatVal(cell, row.dCount || 1, false);
+                            const bg = isCapacity ? kioskCapacityBg(val) : heatCellBg(val, kMax);
+                            const fg = isCapacity ? kioskCapacityColor(val) : heatCellColor(val, kMax);
+                            const tipHtml = [
+                              `<b>${escHtml(k.kioskName)}</b>`,
+                              `วัน${escHtml(row.dayLabel)} เวลา ${String(cell.hour).padStart(2, '0')}:00 – ${String(cell.hour).padStart(2, '0')}:59`,
+                              `เฉลี่ย: <b>${fmtDec(val)}</b> ราย/ชม. (${formatPace(val)})`,
+                              `รวมสะสม: ${fmtNum(cell.total)} ราย • Slot: ${fmtNum(cell.slot)} | นัดปกติ: ${fmtNum(cell.normalAppt)} | Walk-in: ${fmtNum(cell.walkin)}`,
+                            ].join('<br>');
+                            return `<td class="sr-hm-cell" style="background:${bg}; color:${fg};" data-tip-html="${escHtml(tipHtml)}">${val > 0 ? fmtDec(val) : '-'}</td>`;
+                          }).join('')}
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          `;
+          }).join('')}
+        </div>
+      `;
+    } else {
+      const matVals = displayKiosks.flatMap(k => k.hourlyHeatmap.map(c => getHeatVal(c, denom, true)));
+      const matMax = Math.max(...matVals, 0);
+      bodyHtml = `
+        <div class="table-responsive">
+          <table class="sr-heatmap-table">
+            <thead>
+              <tr>
+                <th class="text-left" style="min-width:190px; padding-left:8px;">จุดตู้ Kiosk</th>
+                ${hours.map(h => `<th>${String(h).padStart(2, '0')}:00</th>`).join('')}
+                <th style="width:74px;">เฉลี่ย/วัน</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${displayKiosks.map(k => {
+                const isSelected = state.kiosk === k.kioskName;
+                return `
+                  <tr class="${isSelected ? 'sr-row-active' : ''}">
+                    <td class="sr-hm-kiosk-name sr-clickable-row" data-pick-kiosk="${escHtml(k.kioskName)}" title="คลิกเพื่อกรองเฉพาะจุดนี้">
+                      <b>${escHtml(k.kioskName)}</b>
+                    </td>
+                    ${k.hourlyHeatmap.map(cell => {
+                      const val = getHeatVal(cell, denom, true);
+                      const bg = isCapacity ? kioskCapacityBg(val) : heatCellBg(val, matMax);
+                      const fg = isCapacity ? kioskCapacityColor(val) : heatCellColor(val, matMax);
+                      const tipHtml = [
+                        `<b>${escHtml(k.kioskName)}</b>`,
+                        `เวลา ${String(cell.hour).padStart(2, '0')}:00 – ${String(cell.hour).padStart(2, '0')}:59`,
+                        `เฉลี่ย: <b>${fmtDec(cell.avg)}</b> | พีค P90: <b>${fmtDec(cell.p90 || 0)}</b> | สูงสุด: <b>${fmtNum(cell.max || 0)}</b> ราย/ชม.`,
+                        `ความเร็วเฉลี่ยที่ต้องรับมือ: <b>${formatPace(val)}</b>`,
+                        `• นัด Slot: ${fmtNum(cell.slot)} | นัดปกติ: ${fmtNum(cell.normalAppt)} | Walk-in: ${fmtNum(cell.walkin)}`,
+                      ].join('<br>');
+                      return `<td class="sr-hm-cell" style="background:${bg}; color:${fg};" data-tip-html="${escHtml(tipHtml)}">${val > 0 ? (isInt ? fmtNum(val) : fmtDec(val)) : '-'}</td>`;
+                    }).join('')}
+                    <td class="sr-hm-day sr-mono" style="color:var(--primary);"><b>${fmtDec(k.avgActive ?? k.avg1m)}</b></td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="card mb-3">
+        <div class="card-header d-flex justify-content-between align-items-center flex-wrap" style="gap:8px;">
+          <div>
+            <i class="fas fa-fire mr-1 text-danger"></i>
+            <b>Heatmap ความหนาแน่นแต่ละจุด Kiosk — ${escHtml(cur.label)}</b>
+            <div class="small text-muted font-weight-normal">แสดง: <b>${escHtml(getHeatStatLabel(state.kioskHeatmapMode === 'matrix'))}</b> • ${isCapacity ? 'เกณฑ์สีตามขีดความสามารถตู้ (>40 ราย/ชม. = คิวล้น)' : 'เกณฑ์สีเปรียบเทียบระหว่างจุดตู้'}</div>
+          </div>
+          <div class="d-flex align-items-center flex-wrap" style="gap:8px;">
+            <div class="sr-seg-group" id="sr-khm-mode-seg">
+              <button type="button" class="sr-seg-btn ${state.kioskHeatmapMode === 'matrix' ? 'active' : ''}" data-khmmode="matrix">ภาพรวมทุกจุด (จุดตู้ × เวลา)</button>
+              <button type="button" class="sr-seg-btn ${state.kioskHeatmapMode === 'by_kiosk' ? 'active' : ''}" data-khmmode="by_kiosk">แยกทีละจุด (วัน × เวลา)</button>
+            </div>
+            <div class="sr-seg-group" id="sr-khm-scale-seg">
+              <button type="button" class="sr-seg-btn ${!isCapacity ? 'active' : ''}" data-khmscale="relative" title="สีเทียบสัดส่วนระหว่างตู้">สีเทียบตู้</button>
+              <button type="button" class="sr-seg-btn ${isCapacity ? 'active' : ''}" data-khmscale="capacity" title="เกณฑ์ภาระตู้จริง: ≤10 / 11-20 / 21-30 / 31-40 / >40 ราย/ชม.">เกณฑ์ภาระตู้</button>
+            </div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center flex-wrap mb-2" style="gap:8px;">
+            ${renderHeatControlsHtml(state.kioskHeatmapMode === 'matrix')}
+            <div class="d-flex align-items-center small" style="gap:6px;">
+              ${isCapacity ? `
+                <span><span class="sr-heat-swatch" style="background:#dcfce7;"></span> ≤10</span>
+                <span><span class="sr-heat-swatch" style="background:#86efac;"></span> 11–20</span>
+                <span><span class="sr-heat-swatch" style="background:#facc15;"></span> 21–30</span>
+                <span><span class="sr-heat-swatch" style="background:#f97316;"></span> 31–40</span>
+                <span><span class="sr-heat-swatch" style="background:#dc2626;"></span> &gt;40 ราย/ชม.</span>
+              ` : `
+                <span><span class="sr-heat-swatch" style="background:#dcfce7;"></span> น้อย</span>
+                <span><span class="sr-heat-swatch" style="background:#86efac;"></span> ปานกลาง</span>
+                <span><span class="sr-heat-swatch" style="background:#facc15;"></span> หนาแน่น</span>
+                <span><span class="sr-heat-swatch" style="background:#f97316;"></span> มาก</span>
+                <span><span class="sr-heat-swatch" style="background:#dc2626;"></span> Peak</span>
+              `}
+            </div>
+          </div>
+          ${bodyHtml}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderClinicHeatmapCard(d) {
+    const cur = d.benchmarks[d.range];
+    const denom = cur.denomDays || cur.workdays || 1;
+    const hours = Array.from({ length: 12 }, (_, i) => i + 6);
+    const clinics = (d.byClinic || []).filter(c => Array.isArray(c.hourlyHeatmap));
+    if (!clinics.length) return '';
+
+    const vals = clinics.flatMap(c => c.hourlyHeatmap.map(cell => getHeatVal(cell, denom, true)));
+    const maxVal = Math.max(...vals, 0);
+    const isInt = state.heatmapApptFilter === 'all' && state.heatmapStatMode === 'max';
+
+    return `
+      <div class="card mb-3">
+        <div class="card-header d-flex justify-content-between align-items-center flex-wrap" style="gap:8px;">
+          <div>
+            <i class="fas fa-hospital-alt mr-1 text-primary"></i>
+            <b>Heatmap ความหนาแน่นรายคลินิก / จุดบริการ (Top ${clinics.length} × ช่วงเวลา 06:00–17:00)</b>
+            <div class="small text-muted font-weight-normal">แสดง: <b>${escHtml(getHeatStatLabel(true))}</b> • ใช้จัดตารางแพทย์/พยาบาล และวางแผน Slot Time รายคลินิก (คลิกชื่อคลินิกเพื่อกรอง)</div>
+          </div>
+          ${renderHeatControlsHtml(true)}
+        </div>
+        <div class="card-body table-responsive">
+          <table class="sr-heatmap-table">
+            <thead>
+              <tr>
+                <th class="text-left" style="min-width:200px; padding-left:8px;">คลินิก / จุดบริการ</th>
+                ${hours.map(h => `<th>${String(h).padStart(2, '0')}:00</th>`).join('')}
+                <th style="width:74px;">เฉลี่ย/วัน</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${clinics.map(c => `
+                <tr class="${state.cln === c.cln ? 'sr-row-active' : ''}">
+                  <td class="sr-hm-kiosk-name sr-clickable-row" data-pick-cln="${escHtml(c.cln)}" title="คลิกเพื่อกรองเฉพาะคลินิกนี้">
+                    <b>${escHtml(c.clinicName)}</b> <span class="text-muted sr-mono" style="font-size:0.72rem;">(${escHtml(c.cln)})</span>
+                  </td>
+                  ${c.hourlyHeatmap.map(cell => {
+                    const val = getHeatVal(cell, denom, true);
+                    const bg = heatCellBg(val, maxVal);
+                    const fg = heatCellColor(val, maxVal);
+                    const tipHtml = [
+                      `<b>${escHtml(c.clinicName)} (${escHtml(c.cln)})</b>`,
+                      `เวลา ${String(cell.hour).padStart(2, '0')}:00 – ${String(cell.hour).padStart(2, '0')}:59`,
+                      `เฉลี่ย: <b>${fmtDec(cell.avg)}</b> | พีค P90: <b>${fmtDec(cell.p90 || 0)}</b> | สูงสุด: <b>${fmtNum(cell.max || 0)}</b> ราย/ชม.`,
+                      `• Kiosk: ${fmtNum(cell.kiosk)} | เจ้าหน้าที่: ${fmtNum(cell.staff)}`,
+                      `• นัด Slot: ${fmtNum(cell.slot)} | นัดปกติ: ${fmtNum(cell.normalAppt)} | Walk-in: ${fmtNum(cell.walkin)}`,
+                    ].join('<br>');
+                    return `<td class="sr-hm-cell" style="background:${bg}; color:${fg};" data-tip-html="${escHtml(tipHtml)}">${val > 0 ? (isInt ? fmtNum(val) : fmtDec(val)) : '-'}</td>`;
+                  }).join('')}
+                  <td class="sr-hm-day sr-mono" style="color:var(--primary);"><b>${fmtDec(c.avgActive ?? c.avg1m)}</b></td>
                 </tr>
               `).join('')}
             </tbody>
@@ -691,7 +991,7 @@ window.SERVICE_REPORT = (function () {
         <div class="card-header d-flex justify-content-between align-items-center flex-wrap" style="gap:8px;">
           <div>
             <i class="fas fa-desktop mr-1 text-info"></i>
-            <b>รายงานแยกตามตู้ Kiosk &amp; สัดส่วนการใช้งาน (${d.byKiosk.length} ตู้) — ${escHtml(cur.label)}</b>
+            <b>รายงานแยกตามตู้ Kiosk &amp; สัดส่วนการใช้งาน — ${escHtml(cur.label)}</b>
             <div class="small text-muted font-weight-normal">แสดงสัดส่วนแต่ละตู้, ค่าเฉลี่ย/วันทำการ ย้อนหลัง 1 / 3 / 6 เดือน, และ Peak Hour ของแต่ละตู้ (คลิกแถวตู้เพื่อกรอง)</div>
           </div>
           ${state.kiosk !== 'ALL' ? `<button type="button" class="btn btn-sm btn-outline-secondary" id="sr-clear-kiosk">ล้างตัวกรองตู้ (${escHtml(state.kiosk)})</button>` : ''}
@@ -743,6 +1043,8 @@ window.SERVICE_REPORT = (function () {
         </div>
       </div>
 
+      ${renderKioskHeatmapCard(d)}
+
       <div class="card mb-3">
         <div class="card-header d-flex justify-content-between align-items-center flex-wrap" style="gap:8px;">
           <div>
@@ -760,6 +1062,8 @@ window.SERVICE_REPORT = (function () {
           ${buildParetoSvg(d.byClinic)}
         </div>
       </div>
+
+      ${renderClinicHeatmapCard(d)}
 
       <div class="card">
         <div class="card-header"><i class="fas fa-clinic-medical mr-1 text-primary"></i> ตารางรายละเอียดจุดบริการ / คลินิกทั้งหมด (${d.byClinic.length} จุดบริการ)</div>
@@ -1124,8 +1428,15 @@ window.SERVICE_REPORT = (function () {
     const pkClinic = isActual ? sb.peaks.clinic : sb.peaks.schedClinic;
     const pkLab = isActual ? sb.peaks.lab : sb.peaks.schedLab;
     const pkXray = isActual ? sb.peaks.xray : sb.peaks.schedXray;
+    const hasSubFilter = state.cln !== 'ALL' || state.kiosk !== 'ALL' || state.channel !== 'all' || state.insGroup !== 'ALL';
 
     return `
+      ${hasSubFilter ? `
+        <div class="alert alert-light border mb-3 py-2 px-3 small text-muted">
+          <i class="fas fa-info-circle text-primary mr-1"></i>
+          <b>หมายเหตุขอบเขตข้อมูล:</b> แท็บนี้แสดงยอดรวม <b>ทั้งโรงพยาบาล</b> ของ Clinic (<code>ovst</code>), LAB (<code>lbbk</code>) และ X-RAY (<code>xryrqt</code>) โดยปรับตามช่วงเวลาและตัวกรองวันหยุด (ไม่กรองตามคลินิก/ตู้/สิทธิ์ย่อย)
+        </div>
+      ` : ''}
       <div class="row">
         <div class="col-xl-3 col-md-6 mb-3">
           <div class="sr-kpi-card" style="border-top-color:#3b82f6;">
@@ -1278,13 +1589,234 @@ window.SERVICE_REPORT = (function () {
     `;
   }
 
+  function renderInsGroupTab(d) {
+    const cur = d.benchmarks[d.range];
+    const groups = d.byInsGroup || [];
+    const topPt = d.byPttypeTop || [];
+    const hours = Array.from({ length: 12 }, (_, i) => i + 6);
+    const totalAll = groups.reduce((s, g) => s + (g.total || 0), 0);
+    const hmMax = d.insGroupHeatmapMaxAvg || 0;
+
+    const insDonut = buildDonutSvg(
+      groups.map(g => ({ label: g.label, value: g.total, color: g.color })),
+      fmtNum(totalAll),
+      'รวมทุกสิทธิ์'
+    );
+
+    return `
+      <div class="row">
+        <div class="col-lg-6 mb-3">
+          <div class="card h-100 mb-0">
+            <div class="card-header d-flex justify-content-between align-items-center flex-wrap" style="gap:8px;">
+              <div><i class="fas fa-id-card mr-1 text-primary"></i> สัดส่วนผู้รับบริการแยกตามกลุ่มสิทธิ์การรักษา (${escHtml(cur.label)})</div>
+              ${state.insGroup !== 'ALL' ? `<button type="button" class="btn btn-xs btn-outline-secondary" id="sr-clear-ins">ล้างตัวกรองสิทธิ์</button>` : ''}
+            </div>
+            <div class="card-body sr-donut-layout">
+              ${insDonut}
+              <div class="sr-donut-legend">
+                ${groups.map(g => `
+                  <div class="sr-legend-row sr-clickable-row ${state.insGroup === g.code ? 'sr-row-active' : ''}" data-pick-ins="${escHtml(g.code)}" style="padding:3px 6px; border-radius:6px;" title="คลิกเพื่อกรองเฉพาะกลุ่มสิทธิ์นี้">
+                    <span class="sr-dot" style="background:${g.color};"></span>
+                    <div class="sr-legend-info">
+                      <b>${escHtml(g.label)}</b>
+                      <small class="text-muted">เฉลี่ย ${fmtDec(g.avgActive)} ราย/วัน • Peak ${escHtml(g.peakHourLabel)}</small>
+                    </div>
+                    <div class="sr-legend-val">
+                      <b>${fmtNum(g.total)}</b>
+                      <span>${g.sharePct}%</span>
+                    </div>
+                  </div>
+                `).join('') || '<div class="text-muted small">ไม่พบข้อมูลกลุ่มสิทธิ์</div>'}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-6 mb-3">
+          <div class="card h-100 mb-0">
+            <div class="card-header">
+              <i class="fas fa-exchange-alt mr-1 text-info"></i> อัตราการใช้ตู้ Kiosk vs เจ้าหน้าที่ แยกตามกลุ่มสิทธิ์
+            </div>
+            <div class="card-body">
+              <div class="d-flex align-items-center small mb-3" style="gap:14px;">
+                <span><i class="sr-dot d-inline-block mr-1" style="background:#0ea5e9;"></i>ตู้ Kiosk</span>
+                <span><i class="sr-dot d-inline-block mr-1" style="background:#8b5cf6;"></i>เจ้าหน้าที่ลงทะเบียน</span>
+              </div>
+              ${groups.length ? groups.map(g => `
+                <div class="mb-3">
+                  <div class="d-flex justify-content-between align-items-baseline small mb-1">
+                    <span><span class="sr-dot d-inline-block mr-1" style="background:${g.color};"></span><b>${escHtml(g.label)}</b></span>
+                    <span class="sr-mono">
+                      <span style="color:#0284c7; font-weight:700;">Kiosk ${g.kioskPct}%</span>
+                      <span class="text-muted mx-1">/</span>
+                      <span style="color:#7c3aed; font-weight:700;">จนท. ${g.staffPct}%</span>
+                    </span>
+                  </div>
+                  <div style="display:flex; height:11px; border-radius:999px; overflow:hidden; background:#e2e8f0;">
+                    <div style="width:${g.kioskPct}%; background:#0ea5e9;" title="Kiosk: ${fmtNum(g.kiosk)} ราย (${g.kioskPct}%)"></div>
+                    <div style="width:${g.staffPct}%; background:#8b5cf6;" title="เจ้าหน้าที่: ${fmtNum(g.staff)} ราย (${g.staffPct}%)"></div>
+                  </div>
+                </div>
+              `).join('') : '<div class="text-muted text-center py-4">ไม่พบข้อมูล</div>'}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card mb-3">
+        <div class="card-header d-flex justify-content-between align-items-center flex-wrap" style="gap:8px;">
+          <div>
+            <i class="fas fa-fire mr-1 text-danger"></i>
+            <b>Heatmap ความหนาแน่นตามกลุ่มสิทธิ์ × ช่วงเวลา (06:00–17:00)</b>
+            <div class="small text-muted font-weight-normal">แสดงค่าเฉลี่ยผู้รับบริการต่อวันทำการของแต่ละกลุ่มสิทธิ์ เพื่อวางแผนจุดยืนยันตัวตน (Authen) และช่องบริการหน้างาน</div>
+          </div>
+          <div class="d-flex align-items-center small" style="gap:6px;">
+            <span><span class="sr-heat-swatch" style="background:#dcfce7;"></span> น้อย</span>
+            <span><span class="sr-heat-swatch" style="background:#86efac;"></span> ปานกลาง</span>
+            <span><span class="sr-heat-swatch" style="background:#facc15;"></span> หนาแน่น</span>
+            <span><span class="sr-heat-swatch" style="background:#f97316;"></span> มาก</span>
+            <span><span class="sr-heat-swatch" style="background:#dc2626;"></span> Peak</span>
+          </div>
+        </div>
+        <div class="card-body table-responsive">
+          <table class="sr-heatmap-table">
+            <thead>
+              <tr>
+                <th class="text-left" style="min-width:190px; padding-left:8px;">กลุ่มสิทธิ์การรักษา</th>
+                ${hours.map(h => `<th>${String(h).padStart(2, '0')}:00</th>`).join('')}
+                <th style="width:74px;">เฉลี่ย/วัน</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${groups.length ? groups.map(g => `
+                <tr class="${state.insGroup === g.code ? 'sr-row-active' : ''}">
+                  <td class="sr-hm-kiosk-name sr-clickable-row" data-pick-ins="${escHtml(g.code)}" title="คลิกเพื่อกรองเฉพาะกลุ่มสิทธิ์นี้">
+                    <span class="sr-dot d-inline-block mr-1" style="background:${g.color};"></span><b>${escHtml(g.label)}</b>
+                  </td>
+                  ${(g.hourlyHeatmap || []).map(cell => {
+                    const bg = heatCellBg(cell.avg, hmMax);
+                    const fg = heatCellColor(cell.avg, hmMax);
+                    const tipHtml = [
+                      `<b>${escHtml(g.label)}</b>`,
+                      `เวลา ${String(cell.hour).padStart(2, '0')}:00 – ${String(cell.hour).padStart(2, '0')}:59`,
+                      `เฉลี่ย: <b>${fmtDec(cell.avg)}</b> ราย/วัน (รวมสะสม ${fmtNum(cell.total)} ราย)`,
+                      `• Kiosk: ${fmtNum(cell.kiosk)} | เจ้าหน้าที่: ${fmtNum(cell.staff)}`,
+                      `• นัด Slot: ${fmtNum(cell.slot)} | นัดปกติ: ${fmtNum(cell.normalAppt)} | Walk-in: ${fmtNum(cell.walkin)}`,
+                    ].join('<br>');
+                    return `<td class="sr-hm-cell" style="background:${bg}; color:${fg};" data-tip-html="${escHtml(tipHtml)}">${cell.avg > 0 ? fmtDec(cell.avg) : '-'}</td>`;
+                  }).join('')}
+                  <td class="sr-hm-day sr-mono" style="color:var(--primary);"><b>${fmtDec(g.avgActive)}</b></td>
+                </tr>
+              `).join('') : '<tr><td colspan="14" class="text-muted text-center py-4">ไม่พบข้อมูล</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card mb-3">
+        <div class="card-header">
+          <i class="fas fa-balance-scale mr-1 text-primary"></i>
+          <b>ตารางเปรียบเทียบกลุ่มสิทธิ์การรักษา (1 เดือน / 3 เดือน / 6 เดือน)</b>
+        </div>
+        <div class="card-body p-0 table-responsive">
+          <table class="sr-table">
+            <thead>
+              <tr>
+                <th>กลุ่มสิทธิ์การรักษา</th>
+                <th class="num">ยอดรวม</th>
+                <th class="num">สัดส่วน</th>
+                <th class="num">เฉลี่ย 1ด.</th>
+                <th class="num">เฉลี่ย 3ด.</th>
+                <th class="num">เฉลี่ย 6ด.</th>
+                <th class="num">Kiosk %</th>
+                <th class="num">จนท. %</th>
+                <th class="num">นัด Slot</th>
+                <th class="num">นัดปกติ</th>
+                <th class="num">Walk-in</th>
+                <th>Peak</th>
+                <th>คลินิกหลัก</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${groups.map(g => `
+                <tr class="sr-clickable-row ${state.insGroup === g.code ? 'sr-row-active' : ''}" data-pick-ins="${escHtml(g.code)}" title="คลิกเพื่อกรองเฉพาะกลุ่มสิทธิ์นี้">
+                  <td><span class="sr-dot d-inline-block mr-1" style="background:${g.color};"></span><b>${escHtml(g.label)}</b></td>
+                  <td class="num sr-mono"><b>${fmtNum(g.total)}</b></td>
+                  <td class="num sr-mono">${g.sharePct}%</td>
+                  <td class="num sr-mono" style="color:var(--primary); font-weight:700;">${fmtDec(g.avg1m)}</td>
+                  <td class="num sr-mono">${fmtDec(g.avg3m)}</td>
+                  <td class="num sr-mono text-muted">${fmtDec(g.avg6m)}</td>
+                  <td class="num sr-mono" style="color:#0284c7;">${g.kioskPct}%</td>
+                  <td class="num sr-mono" style="color:#7c3aed;">${g.staffPct}%</td>
+                  <td class="num sr-mono" style="color:#059669;">${fmtNum(g.slot)}</td>
+                  <td class="num sr-mono" style="color:#2563eb;">${fmtNum(g.normalAppt)}</td>
+                  <td class="num sr-mono" style="color:#d97706;">${fmtNum(g.walkin)}</td>
+                  <td><span class="badge badge-warning">${escHtml(g.peakHourLabel)}</span></td>
+                  <td class="small">${escHtml(g.topClinicName)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <i class="fas fa-list-ol mr-1 text-secondary"></i>
+          <b>รายละเอียดรหัสสิทธิ์ย่อย (Top 15 pttype) — ${escHtml(cur.label)}</b>
+        </div>
+        <div class="card-body p-0 table-responsive" style="max-height:420px;">
+          <table class="sr-table">
+            <thead>
+              <tr>
+                <th>อันดับ</th>
+                <th>รหัส</th>
+                <th>ชื่อสิทธิ์การรักษา</th>
+                <th>กลุ่มสิทธิ์</th>
+                <th class="num">ยอดรวม</th>
+                <th class="num">สัดส่วน</th>
+                <th class="num">เฉลี่ย/วัน</th>
+                <th class="num">Kiosk %</th>
+                <th class="num">จนท. %</th>
+                <th class="num">นัด Slot</th>
+                <th class="num">Walk-in</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${topPt.length ? topPt.map((p, idx) => `
+                <tr>
+                  <td class="sr-mono text-muted">#${idx + 1}</td>
+                  <td class="sr-mono"><b>${escHtml(p.pttype)}</b></td>
+                  <td>${escHtml(p.name)}</td>
+                  <td><span class="badge" style="background:${p.insGroupColor}20; color:${p.insGroupColor};">${escHtml(p.insGroupLabel)}</span></td>
+                  <td class="num sr-mono"><b>${fmtNum(p.total)}</b></td>
+                  <td class="num sr-mono">${p.sharePct}%</td>
+                  <td class="num sr-mono" style="color:var(--primary); font-weight:700;">${fmtDec(p.avgPerWorkday)}</td>
+                  <td class="num sr-mono" style="color:#0284c7;">${p.kioskPct}%</td>
+                  <td class="num sr-mono" style="color:#7c3aed;">${p.staffPct}%</td>
+                  <td class="num sr-mono" style="color:#059669;">${fmtNum(p.slot)}</td>
+                  <td class="num sr-mono" style="color:#d97706;">${fmtNum(p.walkin)}</td>
+                </tr>
+              `).join('') : '<tr><td colspan="11" class="text-muted text-center py-4">ไม่พบข้อมูลรหัสสิทธิ์ย่อย</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
   function exportCsv() {
     const d = state.data;
     if (!d) return;
     const filename = `kios-service-report-${state.tab}-${d.range}.csv`;
     const lines = [];
 
-    if (state.tab === 'services' && d.serviceBreakdown) {
+    if (state.tab === 'ins_group' && d.byInsGroup) {
+      lines.push(['กลุ่มสิทธิ์', 'ยอดรวม', 'สัดส่วน(%)', 'เฉลี่ย/วัน(1ด.)', 'เฉลี่ย/วัน(3ด.)', 'เฉลี่ย/วัน(6ด.)', 'Kiosk(%)', 'เจ้าหน้าที่(%)', 'นัด Slot', 'นัดปกติ', 'Walk-in', 'Peak Hour', 'คลินิกหลัก'].join(','));
+      d.byInsGroup.forEach((g) => {
+        lines.push([`"${g.label}"`, g.total, g.sharePct, g.avg1m, g.avg3m, g.avg6m, g.kioskPct, g.staffPct, g.slot, g.normalAppt, g.walkin, `"${g.peakHourLabel}"`, `"${g.topClinicName}"`].join(','));
+      });
+    } else if (state.tab === 'services' && d.serviceBreakdown) {
       const isActual = state.svcSource === 'actual';
       const rows = isActual ? d.serviceBreakdown.actualByHour : d.serviceBreakdown.scheduledByHour;
       lines.push(['ช่วงเวลา', 'Clinic(ราย)', 'Clinicเฉลี่ย/วัน', 'LAB(ราย)', 'LABใบสั่ง', 'LABเฉลี่ย/วัน', 'X-RAY(ราย)', 'X-RAYใบสั่ง', 'X-RAYเฉลี่ย/วัน', 'รวมเฉลี่ย/วัน'].join(','));
@@ -1370,13 +1902,19 @@ window.SERVICE_REPORT = (function () {
       ? 'ทุกจุดบริการ'
       : (d.filters.clinics.find(c => c.cln === state.cln)?.clinicName || state.cln);
     const kioskLabel = state.kiosk === 'ALL' ? 'ทุกตู้ Kiosk' : state.kiosk;
-    if (sub) sub.textContent = `ช่วงข้อมูล: ${fmtThaiDate(cur.startDate)} – ${fmtThaiDate(cur.endDate)} (${cur.workdays} วันทำการ) • ${clnLabel} • ${kioskLabel}`;
+    const insLabel = state.insGroup === 'ALL'
+      ? ''
+      : ` • สิทธิ์: ${(d.filters.insGroups || []).find(g => g.code === state.insGroup)?.label || state.insGroup}`;
+    const holLabel = state.excludeHolidays ? ' • ไม่นับวันหยุด (จ.–ศ.)' : ' • รวมทุกวัน (รวมวันหยุด)';
+    const dayUnit = d.avgDayLabel || (state.excludeHolidays ? 'วันทำการ' : 'วัน');
+    if (sub) sub.textContent = `ช่วงข้อมูล: ${fmtThaiDate(cur.startDate)} – ${fmtThaiDate(cur.endDate)} (${cur.denomDays || cur.workdays} ${dayUnit}) • ${clnLabel} • ${kioskLabel}${insLabel}${holLabel}`;
 
     if (state.tab === 'overview') body.innerHTML = renderOverviewTab(d);
     else if (state.tab === 'time') body.innerHTML = renderTimeTab(d);
     else if (state.tab === 'kiosk_clinic') body.innerHTML = renderKioskClinicTab(d);
     else if (state.tab === 'staff') body.innerHTML = renderStaffTab(d);
     else if (state.tab === 'services') body.innerHTML = renderServicesTab(d);
+    else if (state.tab === 'ins_group') body.innerHTML = renderInsGroupTab(d);
 
     bindTooltips(body);
 
@@ -1410,6 +1948,35 @@ window.SERVICE_REPORT = (function () {
       };
     });
 
+    body.querySelectorAll('#sr-khm-mode-seg [data-khmmode]').forEach((btn) => {
+      btn.onclick = () => {
+        state.kioskHeatmapMode = btn.dataset.khmmode;
+        renderCurrentTab();
+      };
+    });
+
+    body.querySelectorAll('#sr-khm-scale-seg [data-khmscale]').forEach((btn) => {
+      btn.onclick = () => {
+        state.kioskHeatScale = btn.dataset.khmscale;
+        renderCurrentTab();
+      };
+    });
+
+    body.querySelectorAll('.sr-hm-appt-seg [data-hmappt]').forEach((btn) => {
+      btn.onclick = () => {
+        state.heatmapApptFilter = btn.dataset.hmappt;
+        if (state.heatmapApptFilter !== 'all') state.heatmapStatMode = 'avg';
+        renderCurrentTab();
+      };
+    });
+
+    body.querySelectorAll('.sr-hm-stat-seg [data-hmstat]').forEach((btn) => {
+      btn.onclick = () => {
+        state.heatmapStatMode = btn.dataset.hmstat;
+        renderCurrentTab();
+      };
+    });
+
     const clearKioskBtn = body.querySelector('#sr-clear-kiosk');
     if (clearKioskBtn) {
       clearKioskBtn.onclick = () => {
@@ -1437,6 +2004,25 @@ window.SERVICE_REPORT = (function () {
       };
     });
 
+    const iSel = document.getElementById('sr-ins-select');
+    const clearInsBtn = body.querySelector('#sr-clear-ins');
+    if (clearInsBtn) {
+      clearInsBtn.onclick = () => {
+        state.insGroup = 'ALL';
+        if (iSel) iSel.value = 'ALL';
+        loadData(false);
+      };
+    }
+
+    body.querySelectorAll('[data-pick-ins]').forEach((row) => {
+      row.onclick = () => {
+        const picked = row.dataset.pickIns;
+        state.insGroup = state.insGroup === picked ? 'ALL' : picked;
+        if (iSel) iSel.value = state.insGroup;
+        loadData(false);
+      };
+    });
+
     const staffSearchInput = body.querySelector('#sr-staff-search');
     if (staffSearchInput) {
       staffSearchInput.oninput = (e) => {
@@ -1455,6 +2041,7 @@ window.SERVICE_REPORT = (function () {
   function populateDropdowns(d) {
     const cSel = document.getElementById('sr-cln-select');
     const kSel = document.getElementById('sr-kiosk-select');
+    const iSel = document.getElementById('sr-ins-select');
     if (cSel) {
       cSel.innerHTML = `<option value="ALL">ทุกจุดบริการ / คลินิก (${d.filters.clinics.length})</option>` +
         d.filters.clinics.map(c =>
@@ -1462,10 +2049,28 @@ window.SERVICE_REPORT = (function () {
         ).join('');
     }
     if (kSel) {
-      kSel.innerHTML = `<option value="ALL">ทุกตู้ Kiosk (${d.filters.kiosks.length} ตู้)</option>` +
+      kSel.innerHTML = `<option value="ALL">ทุกตู้ Kiosk</option>` +
         d.filters.kiosks.map(k =>
           `<option value="${escHtml(k)}" ${k === state.kiosk ? 'selected' : ''}>${escHtml(k)}</option>`
         ).join('');
+    }
+    if (iSel && Array.isArray(d.filters.insGroups)) {
+      iSel.innerHTML = `<option value="ALL">ทุกกลุ่มสิทธิ์การรักษา</option>` +
+        d.filters.insGroups.map(g =>
+          `<option value="${escHtml(g.code)}" ${g.code === state.insGroup ? 'selected' : ''}>${escHtml(g.label)}</option>`
+        ).join('');
+    }
+    const sDate = document.getElementById('sr-start-date');
+    const eDate = document.getElementById('sr-end-date');
+    if (sDate && eDate && d.dateBounds) {
+      sDate.min = d.dateBounds.min;
+      sDate.max = d.dateBounds.max;
+      eDate.min = d.dateBounds.min;
+      eDate.max = d.dateBounds.max;
+      if (!state.startDate) state.startDate = d.activeWindow?.startYmd || d.dateBounds.min;
+      if (!state.endDate) state.endDate = d.activeWindow?.endYmd || d.dateBounds.max;
+      sDate.value = state.startDate;
+      eDate.value = state.endDate;
     }
   }
 
@@ -1481,9 +2086,15 @@ window.SERVICE_REPORT = (function () {
         range: state.range,
         cln: state.cln,
         kiosk: state.kiosk,
+        ins_group: state.insGroup,
         channel: state.channel,
+        exclude_holidays: state.excludeHolidays ? '1' : '0',
         refresh: forceRefresh ? '1' : '0',
       });
+      if (state.range === 'custom' && state.startDate && state.endDate) {
+        qs.set('start_date', state.startDate);
+        qs.set('end_date', state.endDate);
+      }
       const data = await api({ url: `/admin/api/service-report?${qs.toString()}`, method: 'GET' });
       state.data = data;
       populateDropdowns(data);
@@ -1514,6 +2125,21 @@ window.SERVICE_REPORT = (function () {
         .sr-seg-btn.active {
           background: var(--surface, #fff); color: var(--primary, #3b82f6);
           box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+        }
+        .sr-check-chip {
+          display: inline-flex; align-items: center; gap: 6px; margin: 0 !important;
+          padding: 0.36rem 0.75rem; border-radius: 8px;
+          background: var(--bg, #f1f5f9); border: 1px solid var(--border, #e2e8f0);
+          font-size: 0.8rem; font-weight: 600; color: var(--muted, #64748b);
+          cursor: pointer; user-select: none; white-space: nowrap;
+          transition: background .15s, border-color .15s, color .15s;
+        }
+        .sr-check-chip input[type="checkbox"] {
+          margin: 0; width: 15px; height: 15px; accent-color: var(--primary, #3b82f6); cursor: pointer;
+        }
+        .sr-check-chip.is-checked {
+          background: rgba(59, 130, 246, 0.1); border-color: rgba(59, 130, 246, 0.45);
+          color: var(--primary, #3b82f6);
         }
         .sr-tabs {
           display: flex; align-items: center; gap: 4px; border-top: 1px solid var(--border, #e2e8f0);
@@ -1569,8 +2195,16 @@ window.SERVICE_REPORT = (function () {
         .sr-heatmap-table { width: 100%; border-collapse: separate; border-spacing: 3px; font-size: 0.8rem; }
         .sr-heatmap-table th { font-size: 0.75rem; font-weight: 700; color: var(--muted, #64748b); padding: 0.35rem 0.2rem; text-align: center; }
         .sr-hm-day { text-align: center; background: var(--light, #f8fafc); border-radius: 6px; padding: 0.45rem 0.4rem; }
+        .sr-hm-kiosk-name { text-align: left; background: var(--light, #f8fafc); border-radius: 6px; padding: 0.45rem 0.65rem; white-space: nowrap; }
         .sr-hm-cell { text-align: center; font-family: monospace; font-size: 0.77rem; font-weight: 700; padding: 0.46rem 0.2rem; border-radius: 6px; cursor: pointer; transition: transform .1s, box-shadow .1s; }
         .sr-hm-cell:hover { transform: scale(1.06); box-shadow: 0 2px 8px rgba(15, 23, 42, 0.2); position: relative; z-index: 2; }
+        .sr-kiosk-hm-box { border: 1px solid var(--border, #e2e8f0); border-radius: 10px; padding: 0.75rem; background: var(--surface, #fff); height: 100%; }
+        .sr-kiosk-hm-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 0.55rem; padding-bottom: 0.45rem; border-bottom: 1px solid var(--border, #e2e8f0); }
+        .sr-kiosk-hm-title { font-size: 0.85rem; }
+        .sr-heatmap-mini { border-spacing: 2px; font-size: 0.72rem; }
+        .sr-heatmap-mini th { font-size: 0.68rem; padding: 0.2rem 0.1rem; }
+        .sr-heatmap-mini .sr-hm-day { padding: 0.28rem 0.25rem; font-size: 0.72rem; }
+        .sr-heatmap-mini .sr-hm-cell { padding: 0.28rem 0.1rem; font-size: 0.7rem; border-radius: 4px; }
         .sr-heat-swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgba(15, 23, 42, 0.14); vertical-align: middle; }
         .sr-tooltip {
           position: fixed; z-index: 9999; display: none; pointer-events: none;
@@ -1600,6 +2234,14 @@ window.SERVICE_REPORT = (function () {
               <button type="button" class="sr-seg-btn active" data-range="1m">1 เดือน (30 วัน)</button>
               <button type="button" class="sr-seg-btn" data-range="3m">3 เดือน (90 วัน)</button>
               <button type="button" class="sr-seg-btn" data-range="6m">6 เดือน (180 วัน)</button>
+              <button type="button" class="sr-seg-btn" data-range="custom">กำหนดเอง</button>
+            </div>
+
+            <div id="sr-custom-date-wrap" class="d-none align-items-center" style="gap:5px;">
+              <input type="date" id="sr-start-date" class="form-control form-control-sm" style="width:136px;" aria-label="วันที่เริ่มต้น">
+              <span class="small text-muted">–</span>
+              <input type="date" id="sr-end-date" class="form-control form-control-sm" style="width:136px;" aria-label="วันที่สิ้นสุด">
+              <button type="button" id="sr-apply-custom" class="btn btn-sm btn-primary">ดูข้อมูล</button>
             </div>
 
             <div class="sr-seg-group" id="sr-channel-seg">
@@ -1608,13 +2250,22 @@ window.SERVICE_REPORT = (function () {
               <button type="button" class="sr-seg-btn" data-channel="staff">เฉพาะเจ้าหน้าที่</button>
             </div>
 
-            <select id="sr-cln-select" class="form-control form-control-sm" style="width:225px;">
+            <select id="sr-cln-select" class="form-control form-control-sm" style="width:210px;">
               <option value="ALL">ทุกจุดบริการ / คลินิก</option>
             </select>
 
-            <select id="sr-kiosk-select" class="form-control form-control-sm" style="width:215px;">
+            <select id="sr-kiosk-select" class="form-control form-control-sm" style="width:195px;">
               <option value="ALL">ทุกตู้ Kiosk</option>
             </select>
+
+            <select id="sr-ins-select" class="form-control form-control-sm" style="width:185px;">
+              <option value="ALL">ทุกกลุ่มสิทธิ์การรักษา</option>
+            </select>
+
+            <label class="sr-check-chip is-checked" id="sr-exclude-holidays-wrap" for="sr-exclude-holidays" title="ไม่นับวันเสาร์–อาทิตย์ และวันหยุดราชการ (ตาราง holiday)">
+              <input type="checkbox" id="sr-exclude-holidays" checked>
+              <span>ไม่นับวันหยุด</span>
+            </label>
           </div>
 
           <div class="sr-tabs" id="sr-tabs">
@@ -1623,6 +2274,7 @@ window.SERVICE_REPORT = (function () {
             <button type="button" class="sr-tab" data-srtab="kiosk_clinic">3. แยกตามตู้ Kiosk &amp; จุดบริการ (Pareto)</button>
             <button type="button" class="sr-tab sr-tab-staff" data-srtab="staff">4. การลงทะเบียนโดยเจ้าหน้าที่ (รายงานแยก)</button>
             <button type="button" class="sr-tab" data-srtab="services">5. แยกบริการ LAB / X-RAY / Clinic ตามช่วงเวลา</button>
+            <button type="button" class="sr-tab" data-srtab="ins_group">6. แยกตามกลุ่มสิทธิ์การรักษา</button>
           </div>
         </div>
       </div>
@@ -1631,14 +2283,33 @@ window.SERVICE_REPORT = (function () {
       <div id="sr-tooltip" class="sr-tooltip"></div>
     `;
 
+    const customWrap = root.querySelector('#sr-custom-date-wrap');
     root.querySelectorAll('#sr-range-seg [data-range]').forEach((btn) => {
       btn.onclick = () => {
-        if (state.range === btn.dataset.range) return;
-        state.range = btn.dataset.range;
+        const nextRange = btn.dataset.range;
+        if (state.range === nextRange && nextRange !== 'custom') return;
+        state.range = nextRange;
         root.querySelectorAll('#sr-range-seg [data-range]').forEach(b => b.classList.toggle('active', b.dataset.range === state.range));
-        loadData(false);
+        if (customWrap) {
+          customWrap.classList.toggle('d-none', state.range !== 'custom');
+          customWrap.classList.toggle('d-inline-flex', state.range === 'custom');
+        }
+        if (state.range !== 'custom') loadData(false);
       };
     });
+
+    const applyCustomBtn = root.querySelector('#sr-apply-custom');
+    if (applyCustomBtn) {
+      applyCustomBtn.onclick = () => {
+        const sVal = root.querySelector('#sr-start-date')?.value || '';
+        const eVal = root.querySelector('#sr-end-date')?.value || '';
+        if (!sVal || !eVal) return;
+        state.range = 'custom';
+        state.startDate = sVal;
+        state.endDate = eVal;
+        loadData(false);
+      };
+    }
 
     root.querySelectorAll('#sr-channel-seg [data-channel]').forEach((btn) => {
       btn.onclick = () => {
@@ -1658,6 +2329,21 @@ window.SERVICE_REPORT = (function () {
       state.kiosk = e.target.value || 'ALL';
       loadData(false);
     };
+
+    root.querySelector('#sr-ins-select').onchange = (e) => {
+      state.insGroup = e.target.value || 'ALL';
+      loadData(false);
+    };
+
+    const holCheck = root.querySelector('#sr-exclude-holidays');
+    const holWrap = root.querySelector('#sr-exclude-holidays-wrap');
+    if (holCheck) {
+      holCheck.onchange = (e) => {
+        state.excludeHolidays = Boolean(e.target.checked);
+        if (holWrap) holWrap.classList.toggle('is-checked', state.excludeHolidays);
+        loadData(false);
+      };
+    }
 
     root.querySelectorAll('#sr-tabs [data-srtab]').forEach((btn) => {
       btn.onclick = () => {
