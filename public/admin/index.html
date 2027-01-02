@@ -1742,6 +1742,7 @@
           <li class="nav-section-label">ภาพรวม &amp; ติดตาม</li>
           <li class="nav-item"><a class="nav-link" href="#dashboard"><i class="nav-icon fas fa-tachometer-alt"></i><p>แดชบอร์ด</p></a></li>
           <li class="nav-item"><a class="nav-link" href="#kios"><i class="nav-icon fas fa-desktop"></i><p>สถานะตู้ KIOS</p></a></li>
+          <li class="nav-item"><a class="nav-link" href="#service-report"><i class="nav-icon fas fa-chart-area"></i><p>รายงานการรับบริการ</p></a></li>
 
           <li class="nav-section-label">จัดการสิทธิ์ &amp; คิว</li>
           <li class="nav-item"><a class="nav-link" href="#map"><i class="nav-icon fas fa-id-card"></i><p>จัดการข้อมูลสิทธิ์</p></a></li>
@@ -1813,6 +1814,11 @@
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- ============ SERVICE REPORT (รายงานการรับบริการ) ============ -->
+      <div class="table-section" id="section-service-report">
+        <div id="service-report-root"></div>
       </div>
 
       <!-- ============ KIOS STATUS ============ -->
@@ -2908,6 +2914,7 @@ pm2 logs kios-api      <span class="c"># ดู log</span></div>
 <script src="/public/plugins/chart.js/Chart.min.js"></script>
 <script src="/public/plugins/pdfjs/pdf.min.js"></script>
 <script src="/public/admin/auto_pattern.js"></script>
+<script src="/public/admin/service_report.js"></script>
 <script>
 /*==================== Base helpers ====================*/
 const TOKEN_KEY = 'kios_admin_token';
@@ -2961,7 +2968,7 @@ let CURRENT_MAP_TABLE = 'kios_pttype_map';
 
 /*==================== Router ====================*/
 const SECTION_TITLES = {
-  dashboard: 'แดชบอร์ด', kios: 'สถานะตู้ KIOS',
+  dashboard: 'แดชบอร์ด', kios: 'สถานะตู้ KIOS', 'service-report': 'รายงานการรับบริการ & วิเคราะห์ภาระงานหน้างาน',
   map: 'จัดการข้อมูลสิทธิ์ (kios_pttype_map / kios_pttype_map_cln)',
   'queue-group': 'คิวรวมคลินิก (Shared Queue Group)',
   'auto-pattern': 'Auto-Insert ผูกคลินิก (Pattern ตั้งค่าลงข้อมูลอัตโนมัติ)',
@@ -2970,6 +2977,7 @@ const SECTION_TITLES = {
 const SECTION_KICKERS = {
   dashboard: 'DASHBOARD',
   kios: 'KIOSK MONITOR',
+  'service-report': 'SERVICE ANALYTICS',
   map: 'PRIVILEGE MAPPING',
   'queue-group': 'SHARED QUEUE GROUP',
   'auto-pattern': 'AUTO-INSERT PATTERN',
@@ -2991,6 +2999,7 @@ function route() {
   if (hash !== 'slides' && typeof SLIDE_MGR !== 'undefined') SLIDE_MGR.stopAutoplay();
   if (hash === 'dashboard') loadDashboard();
   if (hash === 'kios') loadKiosStatus();
+  if (hash === 'service-report' && window.SERVICE_REPORT) window.SERVICE_REPORT.ensure();
   if (hash === 'map') { MAPPER.ensure(); }
   if (hash === 'queue-group') loadQueueGroups();
   if (hash === 'auto-pattern' && window.AUTO_PATTERN) window.AUTO_PATTERN.ensure();

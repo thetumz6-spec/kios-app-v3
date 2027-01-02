@@ -11,6 +11,7 @@ const { sendLineNotify } = require('./line_notify');
 const { queryDashboardStats } = require('./dashboard');
 const { getSavedLayout, defaultPreset, renderTicketPdf, sampleBody, layoutKey } = require('./ticket_renderer');
 const { registerAutoVisitAdminRoutes } = require('./auto_visit_admin_api');
+const { registerServiceReportRoutes } = require('./service_report_api');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'kios-dev-secret-change-me';
 if (!process.env.JWT_SECRET) {
@@ -886,6 +887,9 @@ async function registerAdminRoutes(app) {
 
   // ระบบ Auto-Insert Visit Pattern ผูกกับคลินิก
   registerAutoVisitAdminRoutes(app, { authMiddleware, requireAdmin, requireHcodeConfirm });
+
+  // รายงานการรับบริการ & วิเคราะห์ภาระงานหน้างาน (1/3/6 เดือน, แยกตู้, Pareto, Heatmap, เจ้าหน้าที่ลงทะเบียน)
+  registerServiceReportRoutes(app, { authMiddleware, requireAdmin });
 
 } // ปิดฟังก์ชัน registerAdminRoutes
 
