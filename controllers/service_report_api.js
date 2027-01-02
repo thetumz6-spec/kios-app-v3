@@ -112,6 +112,32 @@ function bumpDateCount(map, key, ymd) {
   dm.set(ymd, (dm.get(ymd) || 0) + 1);
 }
 
+function normHourBucket(hr) {
+  const n = Number(hr || 0);
+  if (n < 6) return 5; // <06:00 (00:00 - 05:59)
+  if (n >= 18) return 18; // 18:00+
+  return n;
+}
+
+function normHmHour(hr) {
+  const n = Number(hr || 0);
+  if (n < 6) return 5; // <06:00
+  if (n > 17) return 17;
+  return n;
+}
+
+function hourLabel(h) {
+  if (h === 5) return '<06:00';
+  if (h === 18) return '18:00+';
+  return `${String(h).padStart(2, '0')}:00`;
+}
+
+function hourRangeLabel(h) {
+  if (h === 5) return 'ก่อน 06:00 น. (00:00 - 05:59)';
+  if (h === 18) return '18:00 น. เป็นต้นไป';
+  return `${String(h).padStart(2, '0')}:00 - ${String(h).padStart(2, '0')}:59`;
+}
+
 function emptyTypeAcc() {
   return { total: 0, slot: 0, normalAppt: 0, walkin: 0, kiosk: 0, staff: 0 };
 }
@@ -542,24 +568,24 @@ function registerServiceReportRoutes(app, { authMiddleware }) {
       const activeKioskVisits = kiosk6m.filter((v) => inActiveWin(v.d));
       const wd = denomOf(activeWin);
 
-      // Hourly & Heatmap (with P90 / Max peak stats)
+      // Hourly & Heatmap (with P90 / Max peak stats; hour 5 = <06:00)
       const hourAccMap = new Map();
       const hourDateCounts = new Map();
-      for (let h = 6; h <= 18; h++) hourAccMap.set(h, emptyTypeAcc());
+      for (let h = 5; h <= 18; h++) hourAccMap.set(h, emptyTypeAcc());
 
       const heatmapAcc = new Map();
       const heatmapDateCounts = new Map();
       const dowOrder = excludeHolidays ? [2, 3, 4, 5, 6] : [2, 3, 4, 5, 6, 7, 1];
       for (const dow of dowOrder) {
-        for (let h = 6; h <= 17; h++) heatmapAcc.set(`${dow}|${h}`, emptyTypeAcc());
+        for (let h = 5; h <= 17; h++) heatmapAcc.set(`${dow}|${h}`, emptyTypeAcc());
       }
 
       for (const v of activeVisits) {
-        const hBucket = v.hr < 6 ? 6 : (v.hr >= 18 ? 18 : v.hr);
+        const hBucket = normHourBucket(v.hr);
         addVisitToAcc(hourAccMap.get(hBucket), v.apptType, v.isKiosk, 1);
         bumpDateCount(hourDateCounts, hBucket, v.d);
 
-        const hmHr = v.hr < 6 ? 6 : (v.hr > 17 ? 17 : v.hr);
+        const hmHr = normHmHour(v.hr);
         const hmKey = `${v.dow}|${hmHr}`;
         const hmCell = heatmapAcc.get(hmKey);
         if (hmCell) {
@@ -569,13 +595,13 @@ function registerServiceReportRoutes(app, { authMiddleware }) {
       }
 
       const byHour = [];
-      for (let h = 6; h <= 18; h++) {
+      for (let h = 5; h <= 18; h++) {
         const a = hourAccMap.get(h);
         const pk = calcPeakStats(hourDateCounts.get(h), wd);
         byHour.push({
           hour: h,
-          label: h === 18 ? '18:00+' : `${String(h).padStart(2, '0')}:00`,
-          rangeLabel: h === 18 ? '18:00 น. เป็นต้นไป' : `${String(h).padStart(2, '0')}:00 - ${String(h).padStart(2, '0')}:59`,
+          label: hourLabel(h),
+          rangeLabel: hourRangeLabel(h),
           ...a,
           avgPerWorkday: round1(a.total / wd),
           p90: pk.p90,
@@ -602,7 +628,7 @@ function registerServiceReportRoutes(app, { authMiddleware }) {
       const heatmap = dowOrder.map((dow) => {
         const dCount = Math.max(1, dowCounts.get(dow) || 1);
         const cells = [];
-        for (let h = 6; h <= 17; h++) {
+        for (let h = 5; h <= 17; h++) {
           const hmKey = `${dow}|${h}`;
           const c = heatmapAcc.get(hmKey);
           const avgDay = round1(c.total / dCount);
@@ -632,10 +658,10 @@ function registerServiceReportRoutes(app, { authMiddleware }) {
         const name = v.kioskName || 'KIOS_ไม่ระบุชื่อตู้';
         if (!kioskStatsMap.has(name)) {
           const hMap = new Map();
-          for (let h = 6; h <= 17; h++) hMap.set(h, emptyTypeAcc());
+          for (let h = 5; h <= 17; h++) hMap.set(h, emptyTypeAcc());
           const dhMap = new Map();
           for (const dow of dowOrder) {
-            for (let h = 6; h <= 17; h++) dhMap.set(`${dow}|${h}`, emptyTypeAcc());
+            for (let h = 5; h <= 17; h++) dhMap.set(`${dow}|${h}`, emptyTypeAcc());
           }
           kioskStatsMap.set(name, {
             kioskName: name,
@@ -656,9 +682,9 @@ function registerServiceReportRoutes(app, { authMiddleware }) {
         if (v.d >= windows['1m'].startYmd) entry.c1m++;
         if (inActiveWin(v.d)) {
           addVisitToAcc(entry.active, v.apptType, true, 1);
-          const hr = v.hr < 6 ? 6 : (v.hr >= 18 ? 18 : v.hr);
+          const hr = normHourBucket(v.hr);
           entry.hourMap.set(hr, (entry.hourMap.get(hr) || 0) + 1);
-          const hmHr = v.hr < 6 ? 6 : (v.hr > 17 ? 17 : v.hr);
+          const hmHr = normHmHour(v.hr);
           const hAcc = entry.hourAccMap.get(hmHr);
           if (hAcc) {
             addVisitToAcc(hAcc, v.apptType, true, 1);
@@ -686,7 +712,7 @@ function registerServiceReportRoutes(app, { authMiddleware }) {
 
           let hourlyMaxAvg = 0;
           const hourlyHeatmap = [];
-          for (let h = 6; h <= 17; h++) {
+          for (let h = 5; h <= 17; h++) {
             const a = k.hourAccMap.get(h);
             const avg = round1(a.total / wd);
             const pk = calcPeakStats(k.hourDateCounts.get(h), wd);
@@ -710,7 +736,7 @@ function registerServiceReportRoutes(app, { authMiddleware }) {
           const dayHeatmap = dowOrder.map((dow) => {
             const dCount = Math.max(1, dowCounts.get(dow) || 1);
             const cells = [];
-            for (let h = 6; h <= 17; h++) {
+            for (let h = 5; h <= 17; h++) {
               const c = k.dayHourAccMap.get(`${dow}|${h}`);
               const avgDay = round1(c.total / dCount);
               if (avgDay > dayHeatmapMaxAvg) dayHeatmapMaxAvg = avgDay;
@@ -738,7 +764,7 @@ function registerServiceReportRoutes(app, { authMiddleware }) {
             avg1m: round1(k.c1m / denomOf(windows['1m'])),
             avg3m: round1(k.c3m / denomOf(windows['3m'])),
             avg6m: round1(k.c6m / denomOf(windows['6m'])),
-            peakHourLabel: peakHr !== null ? (peakHr === 18 ? '18:00+' : `${String(peakHr).padStart(2, '0')}:00`) : '-',
+            peakHourLabel: peakHr !== null ? hourLabel(peakHr) : '-',
             topClinicName: topClnEntry ? (clinicNameMap.get(topClnEntry[0]) || topClnEntry[0]) : '-',
             hourlyHeatmap,
             hourlyMaxAvg,
@@ -753,7 +779,7 @@ function registerServiceReportRoutes(app, { authMiddleware }) {
       for (const v of filtered6m) {
         if (!clinicStatsMap.has(v.cln)) {
           const hMap = new Map();
-          for (let h = 6; h <= 17; h++) hMap.set(h, emptyTypeAcc());
+          for (let h = 5; h <= 17; h++) hMap.set(h, emptyTypeAcc());
           clinicStatsMap.set(v.cln, {
             cln: v.cln,
             clinicName: clinicNameMap.get(v.cln) || v.cln,
@@ -772,9 +798,9 @@ function registerServiceReportRoutes(app, { authMiddleware }) {
         if (v.d >= windows['1m'].startYmd) entry.c1m++;
         if (inActiveWin(v.d)) {
           addVisitToAcc(entry.active, v.apptType, v.isKiosk, 1);
-          const hr = v.hr < 6 ? 6 : (v.hr >= 18 ? 18 : v.hr);
+          const hr = normHourBucket(v.hr);
           entry.hourMap.set(hr, (entry.hourMap.get(hr) || 0) + 1);
-          const hmHr = v.hr < 6 ? 6 : (v.hr > 17 ? 17 : v.hr);
+          const hmHr = normHmHour(v.hr);
           const hAcc = entry.hourAccMap.get(hmHr);
           if (hAcc) {
             addVisitToAcc(hAcc, v.apptType, v.isKiosk, 1);
@@ -801,7 +827,7 @@ function registerServiceReportRoutes(app, { authMiddleware }) {
           let hourlyHeatmap = null;
           if (idx < 15) {
             hourlyHeatmap = [];
-            for (let h = 6; h <= 17; h++) {
+            for (let h = 5; h <= 17; h++) {
               const a = c.hourAccMap.get(h);
               const avg = round1(a.total / wd);
               const pk = calcPeakStats(c.hourDateCounts.get(h), wd);
@@ -840,7 +866,7 @@ function registerServiceReportRoutes(app, { authMiddleware }) {
             avg1m: round1(c.c1m / denomOf(windows['1m'])),
             avg3m: round1(c.c3m / denomOf(windows['3m'])),
             avg6m: round1(c.c6m / denomOf(windows['6m'])),
-            peakHourLabel: peakHr !== null ? (peakHr === 18 ? '18:00+' : `${String(peakHr).padStart(2, '0')}:00`) : '-',
+            peakHourLabel: peakHr !== null ? hourLabel(peakHr) : '-',
             ...(hourlyHeatmap ? { hourlyHeatmap } : {}),
           };
         });
@@ -858,7 +884,7 @@ function registerServiceReportRoutes(app, { authMiddleware }) {
       const insStatsMap = new Map();
       for (const g of INS_GROUPS) {
         const hMap = new Map();
-        for (let h = 6; h <= 17; h++) hMap.set(h, emptyTypeAcc());
+        for (let h = 5; h <= 17; h++) hMap.set(h, emptyTypeAcc());
         insStatsMap.set(g.code, {
           ...g,
           active: emptyTypeAcc(),
@@ -882,9 +908,9 @@ function registerServiceReportRoutes(app, { authMiddleware }) {
         if (inActiveWin(v.d)) {
           totalInsActive++;
           addVisitToAcc(entry.active, v.apptType, v.isKiosk, 1);
-          const hr = v.hr < 6 ? 6 : (v.hr >= 18 ? 18 : v.hr);
+          const hr = normHourBucket(v.hr);
           entry.hourMap.set(hr, (entry.hourMap.get(hr) || 0) + 1);
-          const hmHr = v.hr < 6 ? 6 : (v.hr > 17 ? 17 : v.hr);
+          const hmHr = normHmHour(v.hr);
           const hAcc = entry.hourAccMap.get(hmHr);
           if (hAcc) addVisitToAcc(hAcc, v.apptType, v.isKiosk, 1);
           entry.topClinics.set(v.cln, (entry.topClinics.get(v.cln) || 0) + 1);
@@ -918,7 +944,7 @@ function registerServiceReportRoutes(app, { authMiddleware }) {
           }
           const topCln = [...g.topClinics.entries()].sort((a, b) => b[1] - a[1])[0];
           const hourlyHeatmap = [];
-          for (let h = 6; h <= 17; h++) {
+          for (let h = 5; h <= 17; h++) {
             const a = g.hourAccMap.get(h);
             const avg = round1(a.total / wd);
             if (avg > insGroupHeatmapMaxAvg) insGroupHeatmapMaxAvg = avg;
@@ -950,7 +976,7 @@ function registerServiceReportRoutes(app, { authMiddleware }) {
             avg1m: round1(g.c1m / denomOf(windows['1m'])),
             avg3m: round1(g.c3m / denomOf(windows['3m'])),
             avg6m: round1(g.c6m / denomOf(windows['6m'])),
-            peakHourLabel: peakHr !== null ? (peakHr === 18 ? '18:00+' : `${String(peakHr).padStart(2, '0')}:00`) : '-',
+            peakHourLabel: peakHr !== null ? hourLabel(peakHr) : '-',
             topClinicName: topCln ? (clinicNameMap.get(topCln[0]) || topCln[0]) : '-',
             hourlyHeatmap,
           };
@@ -1008,7 +1034,7 @@ function registerServiceReportRoutes(app, { authMiddleware }) {
 
       // Dedicated Staff Registration Report
       const staffHourMap = new Map();
-      for (let h = 6; h <= 18; h++) staffHourMap.set(h, emptyTypeAcc());
+      for (let h = 5; h <= 18; h++) staffHourMap.set(h, emptyTypeAcc());
       const staffMemberMap = new Map();
       const staffClinicMap = new Map();
 
@@ -1036,7 +1062,7 @@ function registerServiceReportRoutes(app, { authMiddleware }) {
         if (v.d >= windows['1m'].startYmd) sm.c1m++;
         if (inActiveWin(v.d)) {
           addVisitToAcc(sm.active, v.apptType, false, 1);
-          const hr = v.hr < 6 ? 6 : (v.hr >= 18 ? 18 : v.hr);
+          const hr = normHourBucket(v.hr);
           sm.hourMap.set(hr, (sm.hourMap.get(hr) || 0) + 1);
           sm.clinicMap.set(v.cln, (sm.clinicMap.get(v.cln) || 0) + 1);
           addVisitToAcc(staffHourMap.get(hr), v.apptType, false, 1);
@@ -1058,12 +1084,12 @@ function registerServiceReportRoutes(app, { authMiddleware }) {
       ).length;
 
       const staffByHour = [];
-      for (let h = 6; h <= 18; h++) {
+      for (let h = 5; h <= 18; h++) {
         const a = staffHourMap.get(h);
         staffByHour.push({
           hour: h,
-          label: h === 18 ? '18:00+' : `${String(h).padStart(2, '0')}:00`,
-          rangeLabel: h === 18 ? '18:00 น. เป็นต้นไป' : `${String(h).padStart(2, '0')}:00 - ${String(h).padStart(2, '0')}:59`,
+          label: hourLabel(h),
+          rangeLabel: hourRangeLabel(h),
           ...a,
           avgPerWorkday: round1(a.total / wd),
           sharePct: pct(a.total, totalActiveStaff),
@@ -1091,7 +1117,7 @@ function registerServiceReportRoutes(app, { authMiddleware }) {
             avg1m: round1(s.c1m / denomOf(windows['1m'])),
             avg3m: round1(s.c3m / denomOf(windows['3m'])),
             avg6m: round1(s.c6m / denomOf(windows['6m'])),
-            peakHourLabel: peakHr !== null ? (peakHr === 18 ? '18:00+' : `${String(peakHr).padStart(2, '0')}:00`) : '-',
+            peakHourLabel: peakHr !== null ? hourLabel(peakHr) : '-',
             topClinicName: topCln ? (clinicNameMap.get(topCln[0]) || topCln[0]) : '-',
           };
         })
@@ -1122,16 +1148,11 @@ function registerServiceReportRoutes(app, { authMiddleware }) {
       const pareto80Count = byClinic.filter((c) => c.cumPct <= 80).length || (byClinic.length ? 1 : 0);
 
       // 7. Service Type Breakdown by Time Slot: Clinic / LAB / X-RAY (Actual + Scheduled oapp)
-      const normHr = (h) => {
-        const n = Number(h || 0);
-        if (n < 6) return 6;
-        if (n >= 18) return 18;
-        return n;
-      };
+      const normHr = normHourBucket;
 
       const actualSvcHours = new Map();
       const schedSvcHours = new Map();
-      for (let h = 6; h <= 18; h++) {
+      for (let h = 5; h <= 18; h++) {
         actualSvcHours.set(h, { clinic: 0, lab: 0, labOrders: 0, xray: 0, xrayOrders: 0 });
         schedSvcHours.set(h, { clinic: 0, lab: 0, xray: 0, prcd: 0 });
       }
@@ -1240,9 +1261,9 @@ function registerServiceReportRoutes(app, { authMiddleware }) {
 
       const serviceActualByHour = [];
       const serviceSchedByHour = [];
-      for (let h = 6; h <= 18; h++) {
-        const label = h === 18 ? '18:00+' : `${String(h).padStart(2, '0')}:00`;
-        const rangeLabel = h === 18 ? '18:00 น. เป็นต้นไป' : `${String(h).padStart(2, '0')}:00 - ${String(h).padStart(2, '0')}:59`;
+      for (let h = 5; h <= 18; h++) {
+        const label = hourLabel(h);
+        const rangeLabel = hourRangeLabel(h);
         const a = actualSvcHours.get(h);
         const aTot = a.clinic + a.lab + a.xray;
         serviceActualByHour.push({

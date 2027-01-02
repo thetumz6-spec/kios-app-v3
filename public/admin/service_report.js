@@ -407,6 +407,18 @@ window.SERVICE_REPORT = (function () {
     return val > 30 ? '#ffffff' : '#0f172a';
   }
 
+  const HM_HOURS = Array.from({ length: 13 }, (_, i) => i + 5); // 5 = <06:00, 6..17
+
+  function hmColLabel(h, compact = false) {
+    if (h === 5) return compact ? '<06' : '<06:00';
+    return compact ? String(h).padStart(2, '0') : `${String(h).padStart(2, '0')}:00`;
+  }
+
+  function hmTipRange(h) {
+    if (h === 5) return 'ก่อน 06:00 น. (00:00 – 05:59)';
+    return `เวลา ${String(h).padStart(2, '0')}:00 – ${String(h).padStart(2, '0')}:59`;
+  }
+
   function formatPace(perHour) {
     if (!perHour || perHour <= 0) return '-';
     const mins = 60 / perHour;
@@ -637,14 +649,14 @@ window.SERVICE_REPORT = (function () {
 
   function renderTimeTab(d) {
     const cur = d.benchmarks[d.range];
-    const hours = [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
+    const hours = HM_HOURS;
 
     return `
       <div class="card mb-3">
         <div class="card-header d-flex justify-content-between align-items-center flex-wrap" style="gap:8px;">
           <div>
             <i class="fas fa-clock mr-1 text-primary"></i>
-            <b>กราฟจำนวนผู้รับบริการตามช่วงเวลา (06:00 – 18:00+) — ${escHtml(cur.label)}</b>
+            <b>กราฟจำนวนผู้รับบริการตามช่วงเวลา (ก่อน 06:00 – 18:00+) — ${escHtml(cur.label)}</b>
             <div class="small text-muted font-weight-normal">ดูได้ชัดเจนว่าช่วงเวลาใดมีนัดประเภทไหนมากที่สุด พร้อมเส้นค่าเฉลี่ยต่อวันทำการ</div>
           </div>
           <div class="sr-seg-group" id="sr-hour-mode-seg">
@@ -696,7 +708,7 @@ window.SERVICE_REPORT = (function () {
                 <thead>
                   <tr>
                     <th style="width:68px;">วัน \\ เวลา</th>
-                    ${hours.map(h => `<th>${String(h).padStart(2, '0')}:00</th>`).join('')}
+                    ${hours.map(h => `<th>${hmColLabel(h)}</th>`).join('')}
                   </tr>
                 </thead>
                 <tbody>
@@ -708,7 +720,7 @@ window.SERVICE_REPORT = (function () {
                         const bg = heatCellBg(val, hmMax);
                         const fg = heatCellColor(val, hmMax);
                         const tipHtml = [
-                          `<b>วัน${escHtml(row.dayLabel)} เวลา ${String(cell.hour).padStart(2, '0')}:00 – ${String(cell.hour).padStart(2, '0')}:59</b>`,
+                          `<b>วัน${escHtml(row.dayLabel)} ${hmTipRange(cell.hour)}</b>`,
                           `เฉลี่ย: <b>${fmtDec(cell.avg)}</b> | พีค P90: <b>${fmtDec(cell.p90 || 0)}</b> | สูงสุด: <b>${fmtNum(cell.max || 0)}</b> ราย/ชม.`,
                           `รวมสะสม: ${fmtNum(cell.total)} ราย (${row.dCount || '-'} วัน)`,
                           `• นัด Slot: ${fmtNum(cell.slot)} | นัดปกติ: ${fmtNum(cell.normalAppt)} | Walk-in: ${fmtNum(cell.walkin)}`,
@@ -770,7 +782,7 @@ window.SERVICE_REPORT = (function () {
   function renderKioskHeatmapCard(d) {
     const cur = d.benchmarks[d.range];
     const denom = cur.denomDays || cur.workdays || 1;
-    const hours = Array.from({ length: 12 }, (_, i) => i + 6);
+    const hours = HM_HOURS;
     const activeKiosks = (d.byKiosk || []).filter(k => k.total > 0 && Array.isArray(k.hourlyHeatmap));
     const displayKiosks = state.kiosk !== 'ALL'
       ? activeKiosks.filter(k => k.kioskName === state.kiosk)
@@ -805,7 +817,7 @@ window.SERVICE_REPORT = (function () {
                     <thead>
                       <tr>
                         <th style="width:46px;">วัน</th>
-                        ${hours.map(h => `<th>${String(h).padStart(2, '0')}</th>`).join('')}
+                        ${hours.map(h => `<th>${hmColLabel(h, true)}</th>`).join('')}
                       </tr>
                     </thead>
                     <tbody>
@@ -818,7 +830,7 @@ window.SERVICE_REPORT = (function () {
                             const fg = isCapacity ? kioskCapacityColor(val) : heatCellColor(val, kMax);
                             const tipHtml = [
                               `<b>${escHtml(k.kioskName)}</b>`,
-                              `วัน${escHtml(row.dayLabel)} เวลา ${String(cell.hour).padStart(2, '0')}:00 – ${String(cell.hour).padStart(2, '0')}:59`,
+                              `วัน${escHtml(row.dayLabel)} ${hmTipRange(cell.hour)}`,
                               `เฉลี่ย: <b>${fmtDec(val)}</b> ราย/ชม. (${formatPace(val)})`,
                               `รวมสะสม: ${fmtNum(cell.total)} ราย • Slot: ${fmtNum(cell.slot)} | นัดปกติ: ${fmtNum(cell.normalAppt)} | Walk-in: ${fmtNum(cell.walkin)}`,
                             ].join('<br>');
@@ -844,7 +856,7 @@ window.SERVICE_REPORT = (function () {
             <thead>
               <tr>
                 <th class="text-left" style="min-width:190px; padding-left:8px;">จุดตู้ Kiosk</th>
-                ${hours.map(h => `<th>${String(h).padStart(2, '0')}:00</th>`).join('')}
+                ${hours.map(h => `<th>${hmColLabel(h)}</th>`).join('')}
                 <th style="width:74px;">เฉลี่ย/วัน</th>
               </tr>
             </thead>
@@ -862,7 +874,7 @@ window.SERVICE_REPORT = (function () {
                       const fg = isCapacity ? kioskCapacityColor(val) : heatCellColor(val, matMax);
                       const tipHtml = [
                         `<b>${escHtml(k.kioskName)}</b>`,
-                        `เวลา ${String(cell.hour).padStart(2, '0')}:00 – ${String(cell.hour).padStart(2, '0')}:59`,
+                        `${hmTipRange(cell.hour)}`,
                         `เฉลี่ย: <b>${fmtDec(cell.avg)}</b> | พีค P90: <b>${fmtDec(cell.p90 || 0)}</b> | สูงสุด: <b>${fmtNum(cell.max || 0)}</b> ราย/ชม.`,
                         `ความเร็วเฉลี่ยที่ต้องรับมือ: <b>${formatPace(val)}</b>`,
                         `• นัด Slot: ${fmtNum(cell.slot)} | นัดปกติ: ${fmtNum(cell.normalAppt)} | Walk-in: ${fmtNum(cell.walkin)}`,
@@ -926,7 +938,7 @@ window.SERVICE_REPORT = (function () {
   function renderClinicHeatmapCard(d) {
     const cur = d.benchmarks[d.range];
     const denom = cur.denomDays || cur.workdays || 1;
-    const hours = Array.from({ length: 12 }, (_, i) => i + 6);
+    const hours = HM_HOURS;
     const clinics = (d.byClinic || []).filter(c => Array.isArray(c.hourlyHeatmap));
     if (!clinics.length) return '';
 
@@ -939,7 +951,7 @@ window.SERVICE_REPORT = (function () {
         <div class="card-header d-flex justify-content-between align-items-center flex-wrap" style="gap:8px;">
           <div>
             <i class="fas fa-hospital-alt mr-1 text-primary"></i>
-            <b>Heatmap ความหนาแน่นรายคลินิก / จุดบริการ (Top ${clinics.length} × ช่วงเวลา 06:00–17:00)</b>
+            <b>Heatmap ความหนาแน่นรายคลินิก / จุดบริการ (Top ${clinics.length} × ช่วงเวลา ก่อน 06:00–17:00)</b>
             <div class="small text-muted font-weight-normal">แสดง: <b>${escHtml(getHeatStatLabel(true))}</b> • ใช้จัดตารางแพทย์/พยาบาล และวางแผน Slot Time รายคลินิก (คลิกชื่อคลินิกเพื่อกรอง)</div>
           </div>
           ${renderHeatControlsHtml(true)}
@@ -949,7 +961,7 @@ window.SERVICE_REPORT = (function () {
             <thead>
               <tr>
                 <th class="text-left" style="min-width:200px; padding-left:8px;">คลินิก / จุดบริการ</th>
-                ${hours.map(h => `<th>${String(h).padStart(2, '0')}:00</th>`).join('')}
+                ${hours.map(h => `<th>${hmColLabel(h)}</th>`).join('')}
                 <th style="width:74px;">เฉลี่ย/วัน</th>
               </tr>
             </thead>
@@ -965,7 +977,7 @@ window.SERVICE_REPORT = (function () {
                     const fg = heatCellColor(val, maxVal);
                     const tipHtml = [
                       `<b>${escHtml(c.clinicName)} (${escHtml(c.cln)})</b>`,
-                      `เวลา ${String(cell.hour).padStart(2, '0')}:00 – ${String(cell.hour).padStart(2, '0')}:59`,
+                      `${hmTipRange(cell.hour)}`,
                       `เฉลี่ย: <b>${fmtDec(cell.avg)}</b> | พีค P90: <b>${fmtDec(cell.p90 || 0)}</b> | สูงสุด: <b>${fmtNum(cell.max || 0)}</b> ราย/ชม.`,
                       `• Kiosk: ${fmtNum(cell.kiosk)} | เจ้าหน้าที่: ${fmtNum(cell.staff)}`,
                       `• นัด Slot: ${fmtNum(cell.slot)} | นัดปกติ: ${fmtNum(cell.normalAppt)} | Walk-in: ${fmtNum(cell.walkin)}`,
@@ -1593,7 +1605,7 @@ window.SERVICE_REPORT = (function () {
     const cur = d.benchmarks[d.range];
     const groups = d.byInsGroup || [];
     const topPt = d.byPttypeTop || [];
-    const hours = Array.from({ length: 12 }, (_, i) => i + 6);
+    const hours = HM_HOURS;
     const totalAll = groups.reduce((s, g) => s + (g.total || 0), 0);
     const hmMax = d.insGroupHeatmapMaxAvg || 0;
 
@@ -1667,7 +1679,7 @@ window.SERVICE_REPORT = (function () {
         <div class="card-header d-flex justify-content-between align-items-center flex-wrap" style="gap:8px;">
           <div>
             <i class="fas fa-fire mr-1 text-danger"></i>
-            <b>Heatmap ความหนาแน่นตามกลุ่มสิทธิ์ × ช่วงเวลา (06:00–17:00)</b>
+            <b>Heatmap ความหนาแน่นตามกลุ่มสิทธิ์ × ช่วงเวลา (ก่อน 06:00–17:00)</b>
             <div class="small text-muted font-weight-normal">แสดงค่าเฉลี่ยผู้รับบริการต่อวันทำการของแต่ละกลุ่มสิทธิ์ เพื่อวางแผนจุดยืนยันตัวตน (Authen) และช่องบริการหน้างาน</div>
           </div>
           <div class="d-flex align-items-center small" style="gap:6px;">
@@ -1683,7 +1695,7 @@ window.SERVICE_REPORT = (function () {
             <thead>
               <tr>
                 <th class="text-left" style="min-width:190px; padding-left:8px;">กลุ่มสิทธิ์การรักษา</th>
-                ${hours.map(h => `<th>${String(h).padStart(2, '0')}:00</th>`).join('')}
+                ${hours.map(h => `<th>${hmColLabel(h)}</th>`).join('')}
                 <th style="width:74px;">เฉลี่ย/วัน</th>
               </tr>
             </thead>
@@ -1698,7 +1710,7 @@ window.SERVICE_REPORT = (function () {
                     const fg = heatCellColor(cell.avg, hmMax);
                     const tipHtml = [
                       `<b>${escHtml(g.label)}</b>`,
-                      `เวลา ${String(cell.hour).padStart(2, '0')}:00 – ${String(cell.hour).padStart(2, '0')}:59`,
+                      `${hmTipRange(cell.hour)}`,
                       `เฉลี่ย: <b>${fmtDec(cell.avg)}</b> ราย/วัน (รวมสะสม ${fmtNum(cell.total)} ราย)`,
                       `• Kiosk: ${fmtNum(cell.kiosk)} | เจ้าหน้าที่: ${fmtNum(cell.staff)}`,
                       `• นัด Slot: ${fmtNum(cell.slot)} | นัดปกติ: ${fmtNum(cell.normalAppt)} | Walk-in: ${fmtNum(cell.walkin)}`,
